@@ -287,21 +287,43 @@ class DailyHeaderDelegate extends SliverPersistentHeaderDelegate {
             textBaseline: TextBaseline.alphabetic,
             children: <Widget>[
               Text(
-                '${date.day}',
-                style: TextStyle(
-                  fontSize: _dateHeight,
-                  height: 1,
-                  fontWeight: FontWeight.w700,
-                  color: colors.onMedia,
+                date.day.toString().padLeft(2, '0'),
+                style: AppTheme.numeric(
+                  TextStyle(
+                    fontSize: _dateHeight,
+                    height: 1,
+                    fontWeight: FontWeight.w500,
+                    color: colors.onMedia,
+                  ),
                 ),
               ),
-              Text(
-                '/${date.month.toString().padLeft(2, '0')}',
-                style: TextStyle(
-                  fontSize: 15,
-                  height: 1,
-                  fontWeight: FontWeight.w500,
-                  color: daily.dateSuffix,
+              Transform.translate(
+                offset: const Offset(-4, 0),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: <Widget>[
+                    Text(
+                      '/',
+                      style: TextStyle(
+                        fontSize: 15,
+                        height: 1,
+                        color: colors.onMedia,
+                      ),
+                    ),
+                    Text(
+                      date.month.toString().padLeft(2, '0'),
+                      style: AppTheme.numeric(
+                        TextStyle(
+                          fontSize: 18,
+                          height: 1,
+                          fontWeight: FontWeight.w500,
+                          color: colors.onMedia,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
