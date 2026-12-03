@@ -1,0 +1,191 @@
+{
+ "code": 200,
+ "data": {
+  "recTitle": "相关搜索",
+  "suggests": [
+   {
+    "keyword": "海海海",
+    "highLightInfo": "[{\"text\":\"海海海\",\"highLighted\":true}]",
+    "iconUrl": "https://p6.music.126.net/obj/wonDlsKUwrLClGjCm8Kx/78866568366/ab16/448f/f661/b61695da48a052a48594b6056adf3bee.png",
+    "tagUrl": "https://p6.music.126.net/obj/wonDlsKUwrLClGjCm8Kx/78866380140/0673/77d1/a9c0/b44641ccf683b91729dbaa5387477e6a.png",
+    "tag": null,
+    "skinType": null,
+    "resourceType": null,
+    "resourceId": "",
+    "resourceName": null,
+    "showText": null,
+    "alg": "alg_suggest_phone_UserAction;Consume;Artist;Album;Song__Like_{}",
+    "bizQueryInfo": "null",
+    "logInfo": {
+     "sug_prefix": "海海海"
+    },
+    "relatedResource": null
+   },
+   {
+    "keyword": "海海海 小雪",
+    "highLightInfo": "[{\"text\":\"海海海\",\"highLighted\":true},{\"text\":\" 小雪\",\"highLighted\":false}]",
+    "iconUrl": "https://p6.music.126.net/obj/wonDlsKUwrLClGjCm8Kx/78866569396/bc5b/b70d/d770/c64240b6fe6b80c7e91f29734c12c258.png",
+    "tagUrl": null,
+    "tag": "听过",
+    "skinType": "colorPrimary1",
+    "resourceType": null,
+    "resourceId": "",
+    "resourceName": null,
+    "showText": null,
+    "alg": "alg_suggest_phone_UserAction;Consume;Song+Artist__Heard_{}",
+    "bizQueryInfo": "null",
+    "logInfo": {
+     "sug_prefix": "海海海"
+    },
+    "relatedResource": null
+   },
+   {
+    "keyword": "海海海 camellia",
+    "highLightInfo": "[{\"text\":\"海海海\",\"highLighted\":true},{\"text\":\" camellia\",\"highLighted\":false}]",
+    "iconUrl": "https://p6.music.126.net/obj/wonDlsKUwrLClGjCm8Kx/78866569396/bc5b/b70d/d770/c64240b6fe6b80c7e91f29734c12c258.png",
+    "tagUrl": null,
+    "tag": null,
+    "skinType": null,
+    "resourceType": null,
+    "resourceId": "",
+    "resourceName": null,
+    "showText": null,
+    "alg": "alg_suggest_phone_UserAction;Consume;Song+Artist___{}",
+    "bizQueryInfo": "null",
+    "logInfo": {
+     "sug_prefix": "海海海"
+    },
+    "relatedResource": null
+   },
+   {
+    "keyword": "海海海阿悄",
+    "highLightInfo": "[{\"text\":\"海海海\",\"highLighted\":true},{\"text\":\"阿悄\",\"highLighted\":false}]",
+    "iconUrl": "https://p6.music.126.net/obj/wonDlsKUwrLClGjCm8Kx/78866569396/bc5b/b70d/d770/c64240b6fe6b80c7e91f29734c12c258.png",
+    "tagUrl": null,
+    "tag": null,
+    "skinType": null,
+    "resourceType": null,
+    "resourceId": "",
+    "resourceName": null,
+    "showText": null,
+    "alg": "alg_suggest_phone_Consume;Album___{}",
+    "bizQueryInfo": "null",
+    "logInfo": {
+     "sug_prefix": "海海海"
+    },
+    "relatedResource": null
+   },
+   {
+    "keyword": "海海海dj",
+    "highLightInfo": "[{\"text\":\"海海海\",\"highLighted\":true},{\"text\":\"dj\",\"highLighted\":false}]",
+    "iconUrl": "https://p6.music.126.net/obj/wonDlsKUwrLClGjCm8Kx/78866569396/bc5b/b70d/d770/c64240b6fe6b80c7e91f29734c12c258.png",
+    "tagUrl": null,
+    "tag": null,
+    "skinType": null,
+    "resourceType": null,
+    "resourceId": "",
+    "resourceName": null,
+    "showText": null,
+    "alg": "alg_suggest_phone_Consume;Album___{}",
+    "bizQueryInfo": "null",
+    "logInfo": {
+     "sug_prefix": "海海海"
+    },
+    "relatedResource": null
+   },
+   {
+    "keyword": "海海海 纯音乐",
+    "highLightInfo": "[{\"text\":\"海海海\",\"highLighted\":true},{\"text\":\" 纯音乐\",\"highLighted\":false}]",
+    "iconUrl": "https://p6.music.126.net/obj/wonDlsKUwrLClGjCm8Kx/78866569396/bc5b/b70d/d770/c64240b6fe6b80c7e91f29734c12c258.png",
+    "tagUrl": null,
+    "tag": null,
+    "skinType": null,
+    "resourceType": null,
+    "resourceId": "",
+    "resourceName": null,
+    "showText": null,
+    "alg": "alg_suggest_phone_Consume;Artist+Song___{}",
+    "bizQueryInfo": "null",
+    "logInfo": {
+     "sug_prefix": "海海海"
+    },
+    "relatedResource": null
+   },
+   {
+    "keyword": "海海海伴奏",
+    "highLightInfo": "[{\"text\":\"海海海\",\"highLighted\":true},{\"text\":\"伴奏\",\"highLighted\":false}]",
+    "iconUrl": "https://p6.music.126.net/obj/wonDlsKUwrLClGjCm8Kx/78866569396/bc5b/b70d/d770/c64240b6fe6b80c7e91f29734c12c258.png",
+    "tagUrl": null,
+    "tag": null,
+    "skinType": null,
+    "resourceType": null,
+    "resourceId": "",
+    "resourceName": null,
+    "showText": null,
+    "alg": "alg_suggest_phone_Consume___{}",
+    "bizQueryInfo": "null",
+    "logInfo": {
+     "sug_prefix": "海海海"
+    },
+    "relatedResource": null
+   },
+   {
+    "keyword": "海海海+我知道你不爱我",
+    "highLightInfo": "[{\"text\":\"海海海\",\"highLighted\":true},{\"text\":\"+我知道你不爱我\",\"highLighted\":false}]",
+    "iconUrl": "https://p6.music.126.net/obj/wonDlsKUwrLClGjCm8Kx/78866569396/bc5b/b70d/d770/c64240b6fe6b80c7e91f29734c12c258.png",
+    "tagUrl": null,
+    "tag": null,
+    "skinType": null,
+    "resourceType": null,
+    "resourceId": "",
+    "resourceName": null,
+    "showText": null,
+    "alg": "alg_suggest_phone_Consume;Album;Song___{}",
+    "bizQueryInfo": "null",
+    "logInfo": {
+     "sug_prefix": "海海海"
+    },
+    "relatedResource": null
+   },
+   {
+    "keyword": "海海海短发女孩",
+    "highLightInfo": "[{\"text\":\"海海海\",\"highLighted\":true},{\"text\":\"短发女孩\",\"highLighted\":false}]",
+    "iconUrl": "https://p6.music.126.net/obj/wonDlsKUwrLClGjCm8Kx/78866569396/bc5b/b70d/d770/c64240b6fe6b80c7e91f29734c12c258.png",
+    "tagUrl": null,
+    "tag": null,
+    "skinType": null,
+    "resourceType": null,
+    "resourceId": "",
+    "resourceName": null,
+    "showText": null,
+    "alg": "alg_suggest_phone_Consume___{}",
+    "bizQueryInfo": "null",
+    "logInfo": {
+     "sug_prefix": "海海海"
+    },
+    "relatedResource": null
+   },
+   {
+    "keyword": "海海海不能停止我对你的爱",
+    "highLightInfo": "[{\"text\":\"海海海\",\"highLighted\":true},{\"text\":\"不能停止我对你的爱\",\"highLighted\":false}]",
+    "iconUrl": "https://p6.music.126.net/obj/wonDlsKUwrLClGjCm8Kx/78866569396/bc5b/b70d/d770/c64240b6fe6b80c7e91f29734c12c258.png",
+    "tagUrl": null,
+    "tag": null,
+    "skinType": null,
+    "resourceType": null,
+    "resourceId": "",
+    "resourceName": null,
+    "showText": null,
+    "alg": "alg_suggest_phone_Consume;Album;Song___{}",
+    "bizQueryInfo": "null",
+    "logInfo": {
+     "sug_prefix": "海海海"
+    },
+    "relatedResource": null
+   }
+  ],
+  "recs": [],
+  "demote": false
+ },
+ "message": ""
+}

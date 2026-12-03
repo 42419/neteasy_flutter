@@ -1,0 +1,866 @@
+{
+ "code": 200,
+ "message": null,
+ "data": {
+  "resources": [
+   {
+    "song": {
+     "name": "海海海",
+     "mainTitle": null,
+     "additionalTitle": null,
+     "id": 3346074369,
+     "pst": 0,
+     "t": 0,
+     "ar": [
+      {
+       "id": 99383667,
+       "name": "小雪",
+       "tns": [],
+       "alias": []
+      }
+     ],
+     "alia": [
+      "温柔女声"
+     ],
+     "pop": 100,
+     "st": 0,
+     "rt": "",
+     "fee": 0,
+     "v": 38,
+     "crbt": null,
+     "cf": "",
+     "al": {
+      "id": 360726530,
+      "name": "海海海",
+      "picUrl": "http://p3.music.126.net/swI8frh6VirJFB7fMspcVA==/109951172686923180.jpg",
+      "tns": [],
+      "pic_str": "109951172686923180",
+      "pic": 109951172686923180
+     },
+     "dt": 246732,
+     "h": {
+      "br": 320000,
+      "fid": 0,
+      "size": 9872240,
+      "vd": -40842,
+      "sr": 44100
+     },
+     "m": {
+      "br": 192000,
+      "fid": 0,
+      "size": 5923361,
+      "vd": -38249,
+      "sr": 44100
+     },
+     "l": {
+      "br": 128000,
+      "fid": 0,
+      "size": 3948922,
+      "vd": -36587,
+      "sr": 44100
+     },
+     "sq": {
+      "br": 920416,
+      "fid": 0,
+      "size": 28391668,
+      "vd": -40829,
+      "sr": 44100
+     },
+     "hr": null,
+     "a": null,
+     "cd": "01",
+     "no": 1,
+     "rtUrl": null,
+     "ftype": 0,
+     "rtUrls": [],
+     "djId": 0,
+     "copyright": 0,
+     "s_id": 0,
+     "mark": 128,
+     "originCoverType": 2,
+     "originSongSimpleData": null,
+     "tagPicList": null,
+     "resourceState": true,
+     "version": 4,
+     "songJumpInfo": null,
+     "entertainmentTags": null,
+     "awardTags": null,
+     "displayTags": null,
+     "artistClassics": false,
+     "markTags": [],
+     "songFeature": null,
+     "single": 0,
+     "noCopyrightRcmd": null,
+     "rtype": 0,
+     "rurl": null,
+     "mst": 9,
+     "cp": 2713520,
+     "mv": 0,
+     "publishTime": 0,
+     "privilege": {
+      "id": 3346074369,
+      "fee": 0,
+      "payed": 0,
+      "realPayed": 0,
+      "st": 0,
+      "pl": 999000,
+      "dl": 999000,
+      "sp": 7,
+      "cp": 1,
+      "subp": 1,
+      "cs": false,
+      "maxbr": 999000,
+      "fl": 320000,
+      "pc": null,
+      "toast": false,
+      "flag": 1540097,
+      "paidBigBang": false,
+      "preSell": false,
+      "playMaxbr": 999000,
+      "downloadMaxbr": 999000,
+      "maxBrLevel": "jymaster",
+      "playMaxBrLevel": "jymaster",
+      "downloadMaxBrLevel": "jymaster",
+      "plLevel": "jymaster",
+      "dlLevel": "jymaster",
+      "flLevel": "exhigh",
+      "rscl": null,
+      "freeTrialPrivilege": {
+       "resConsumable": false,
+       "userConsumable": false,
+       "listenType": null,
+       "cannotListenReason": null,
+       "playReason": null,
+       "freeLimitTagType": null
+      },
+      "rightSource": 0,
+      "chargeInfoList": [
+       {
+        "rate": 128000,
+        "chargeUrl": null,
+        "chargeMessage": null,
+        "chargeType": 0
+       },
+       {
+        "rate": 192000,
+        "chargeUrl": null,
+        "chargeMessage": null,
+        "chargeType": 0
+       },
+       {
+        "rate": 320000,
+        "chargeUrl": null,
+        "chargeMessage": null,
+        "chargeType": 0
+       },
+       {
+        "rate": 999000,
+        "chargeUrl": null,
+        "chargeMessage": null,
+        "chargeType": 1
+       }
+      ],
+      "code": 0,
+      "message": null,
+      "plLevels": null,
+      "dlLevels": null,
+      "ignoreCache": null,
+      "bd": null
+     }
+    },
+    "lyric": "不能停止我对你的爱\n好像时间都停止下来\n我在没有你的空间徘徊\n嗯\n突然一场大雨下来\n回忆像章鱼扑上来\n我窒息在你的心海海海\n我永远得不到你的\n躲在镜子里的身材\n我进不去只能观赏\n或打碎点燃\n你坚硬华丽的伪装\n常刺探进我的心脏\n求得原谅",
+    "matchedLyric": "我窒息在你的心海海海\n我永远得不到你的\n躲在镜子里的身材",
+    "highlightText": "海海海"
+   },
+   {
+    "song": {
+     "name": "海海海",
+     "mainTitle": null,
+     "additionalTitle": null,
+     "id": 3393068780,
+     "pst": 0,
+     "t": 0,
+     "ar": [
+      {
+       "id": 125259500,
+       "name": "Cosmo",
+       "tns": [],
+       "alias": []
+      }
+     ],
+     "alia": [
+      "DJ版"
+     ],
+     "pop": 100,
+     "st": 0,
+     "rt": "",
+     "fee": 8,
+     "v": 41,
+     "crbt": null,
+     "cf": "",
+     "al": {
+      "id": 381419782,
+      "name": "海海海",
+      "picUrl": "http://p3.music.126.net/AY5JYb6eS3ckDOkNYT9vAQ==/109951173374166353.jpg",
+      "tns": [],
+      "pic_str": "109951173374166353",
+      "pic": 109951173374166350
+     },
+     "dt": 128000,
+     "h": {
+      "br": 320003,
+      "fid": 0,
+      "size": 5122133,
+      "vd": -58491,
+      "sr": 44100
+     },
+     "m": {
+      "br": 192003,
+      "fid": 0,
+      "size": 3073297,
+      "vd": -55960,
+      "sr": 44100
+     },
+     "l": {
+      "br": 128003,
+      "fid": 0,
+      "size": 2048879,
+      "vd": -54594,
+      "sr": 44100
+     },
+     "sq": {
+      "br": 961384,
+      "fid": 0,
+      "size": 15384542,
+      "vd": -58482,
+      "sr": 44100
+     },
+     "hr": null,
+     "a": null,
+     "cd": "01",
+     "no": 1,
+     "rtUrl": null,
+     "ftype": 0,
+     "rtUrls": [],
+     "djId": 0,
+     "copyright": 0,
+     "s_id": 0,
+     "mark": 17179877376,
+     "originCoverType": 2,
+     "originSongSimpleData": null,
+     "tagPicList": null,
+     "resourceState": true,
+     "version": 7,
+     "songJumpInfo": null,
+     "entertainmentTags": null,
+     "awardTags": null,
+     "displayTags": null,
+     "artistClassics": false,
+     "markTags": [],
+     "songFeature": null,
+     "single": 0,
+     "noCopyrightRcmd": null,
+     "rtype": 0,
+     "rurl": null,
+     "mst": 9,
+     "cp": 0,
+     "mv": 0,
+     "publishTime": 0,
+     "privilege": {
+      "id": 3393068780,
+      "fee": 8,
+      "payed": 1,
+      "realPayed": 0,
+      "st": 0,
+      "pl": 999000,
+      "dl": 999000,
+      "sp": 7,
+      "cp": 1,
+      "subp": 1,
+      "cs": false,
+      "maxbr": 999000,
+      "fl": 320000,
+      "pc": null,
+      "toast": false,
+      "flag": 1540100,
+      "paidBigBang": false,
+      "preSell": false,
+      "playMaxbr": 999000,
+      "downloadMaxbr": 999000,
+      "maxBrLevel": "jymaster",
+      "playMaxBrLevel": "jymaster",
+      "downloadMaxBrLevel": "jymaster",
+      "plLevel": "jymaster",
+      "dlLevel": "jymaster",
+      "flLevel": "exhigh",
+      "rscl": null,
+      "freeTrialPrivilege": {
+       "resConsumable": false,
+       "userConsumable": false,
+       "listenType": null,
+       "cannotListenReason": null,
+       "playReason": null,
+       "freeLimitTagType": null
+      },
+      "rightSource": 0,
+      "chargeInfoList": [
+       {
+        "rate": 128000,
+        "chargeUrl": null,
+        "chargeMessage": null,
+        "chargeType": 0
+       },
+       {
+        "rate": 192000,
+        "chargeUrl": null,
+        "chargeMessage": null,
+        "chargeType": 0
+       },
+       {
+        "rate": 320000,
+        "chargeUrl": null,
+        "chargeMessage": null,
+        "chargeType": 0
+       },
+       {
+        "rate": 999000,
+        "chargeUrl": null,
+        "chargeMessage": null,
+        "chargeType": 1
+       }
+      ],
+      "code": 0,
+      "message": null,
+      "plLevels": null,
+      "dlLevels": null,
+      "ignoreCache": null,
+      "bd": null
+     }
+    },
+    "lyric": "不能停止我对你的爱\n好像时间都停止下来\n我在没有你的空间徘徊\n突然一场大雨下来\n回忆像章鱼扑上来\n我窒息在你的心海\n我永远得不到你的\n躲在镜子里的身材\n我进不去只能观赏\n或打碎点燃\n你坚硬华丽的伪装\n常刺探进我的心脏\n求得原谅\n毒药蜜糖",
+    "matchedLyric": "你就是海海海\n我游荡在你心外\n你就是海海海",
+    "highlightText": "海海海"
+   },
+   {
+    "song": {
+     "name": "海海海",
+     "mainTitle": null,
+     "additionalTitle": null,
+     "id": 3345981477,
+     "pst": 0,
+     "t": 0,
+     "ar": [
+      {
+       "id": 58108577,
+       "name": "恻隐",
+       "tns": [],
+       "alias": []
+      }
+     ],
+     "alia": [
+      "抖腿弹鼓DJ"
+     ],
+     "pop": 90,
+     "st": 0,
+     "rt": "",
+     "fee": 8,
+     "v": 38,
+     "crbt": null,
+     "cf": "",
+     "al": {
+      "id": 360699758,
+      "name": "全网超燃合集403",
+      "picUrl": "http://p4.music.126.net/B3Bh7rpPBbV6xYmfNyvzsQ==/109951172685754272.jpg",
+      "tns": [],
+      "pic_str": "109951172685754272",
+      "pic": 109951172685754270
+     },
+     "dt": 143203,
+     "h": {
+      "br": 320000,
+      "fid": 0,
+      "size": 5731309,
+      "vd": -57113,
+      "sr": 44100
+     },
+     "m": {
+      "br": 192000,
+      "fid": 0,
+      "size": 3438803,
+      "vd": -54628,
+      "sr": 44100
+     },
+     "l": {
+      "br": 128000,
+      "fid": 0,
+      "size": 2292550,
+      "vd": -53210,
+      "sr": 44100
+     },
+     "sq": {
+      "br": 1037688,
+      "fid": 0,
+      "size": 18577817,
+      "vd": -57072,
+      "sr": 44100
+     },
+     "hr": null,
+     "a": null,
+     "cd": "01",
+     "no": 3,
+     "rtUrl": null,
+     "ftype": 0,
+     "rtUrls": [],
+     "djId": 0,
+     "copyright": 0,
+     "s_id": 0,
+     "mark": 17179877376,
+     "originCoverType": 2,
+     "originSongSimpleData": null,
+     "tagPicList": null,
+     "resourceState": true,
+     "version": 4,
+     "songJumpInfo": null,
+     "entertainmentTags": null,
+     "awardTags": null,
+     "displayTags": null,
+     "artistClassics": false,
+     "markTags": [],
+     "songFeature": null,
+     "single": 0,
+     "noCopyrightRcmd": null,
+     "rtype": 0,
+     "rurl": null,
+     "mst": 9,
+     "cp": 2712508,
+     "mv": 0,
+     "publishTime": 0,
+     "privilege": {
+      "id": 3345981477,
+      "fee": 8,
+      "payed": 1,
+      "realPayed": 0,
+      "st": 0,
+      "pl": 999000,
+      "dl": 999000,
+      "sp": 7,
+      "cp": 1,
+      "subp": 1,
+      "cs": false,
+      "maxbr": 999000,
+      "fl": 320000,
+      "pc": null,
+      "toast": false,
+      "flag": 1540100,
+      "paidBigBang": false,
+      "preSell": false,
+      "playMaxbr": 999000,
+      "downloadMaxbr": 999000,
+      "maxBrLevel": "jymaster",
+      "playMaxBrLevel": "jymaster",
+      "downloadMaxBrLevel": "jymaster",
+      "plLevel": "jymaster",
+      "dlLevel": "jymaster",
+      "flLevel": "exhigh",
+      "rscl": null,
+      "freeTrialPrivilege": {
+       "resConsumable": false,
+       "userConsumable": false,
+       "listenType": null,
+       "cannotListenReason": null,
+       "playReason": null,
+       "freeLimitTagType": null
+      },
+      "rightSource": 0,
+      "chargeInfoList": [
+       {
+        "rate": 128000,
+        "chargeUrl": null,
+        "chargeMessage": null,
+        "chargeType": 0
+       },
+       {
+        "rate": 192000,
+        "chargeUrl": null,
+        "chargeMessage": null,
+        "chargeType": 0
+       },
+       {
+        "rate": 320000,
+        "chargeUrl": null,
+        "chargeMessage": null,
+        "chargeType": 0
+       },
+       {
+        "rate": 999000,
+        "chargeUrl": null,
+        "chargeMessage": null,
+        "chargeType": 1
+       }
+      ],
+      "code": 0,
+      "message": null,
+      "plLevels": null,
+      "dlLevels": null,
+      "ignoreCache": null,
+      "bd": null
+     }
+    },
+    "lyric": "你就是海 海海\n我游荡在你心外\n你就是海海海\n沉沦就无法生还\n你就像海海海\n多雨又风云变幻\n深得喜欢\n致命 扼腕\n不能停止我对你的爱\n好像时间都停止下来\n我在没有你的空间 徘徊\n嗯\n突然一场大雨下来\n回忆像章鱼扑上来",
+    "matchedLyric": "你就是海海海\n沉沦就无法生还\n你就像海海海",
+    "highlightText": "海海海"
+   },
+   {
+    "song": {
+     "name": "海海人生",
+     "mainTitle": null,
+     "additionalTitle": null,
+     "id": 219000,
+     "pst": 0,
+     "t": 0,
+     "ar": [
+      {
+       "id": 7280,
+       "name": "陈盈洁",
+       "tns": [],
+       "alias": []
+      }
+     ],
+     "alia": [],
+     "pop": 90,
+     "st": 0,
+     "rt": "",
+     "fee": 8,
+     "v": 153,
+     "crbt": null,
+     "cf": "",
+     "al": {
+      "id": 22067,
+      "name": "出色",
+      "picUrl": "http://p4.music.126.net/iZToqNREq6mSJwiNBAEa4w==/115448720934458.jpg",
+      "tns": [],
+      "pic": 115448720934458
+     },
+     "dt": 265000,
+     "h": {
+      "br": 320000,
+      "fid": 0,
+      "size": 10602623,
+      "vd": 20517,
+      "sr": 44100
+     },
+     "m": {
+      "br": 192000,
+      "fid": 0,
+      "size": 6361591,
+      "vd": 23109,
+      "sr": 44100
+     },
+     "l": {
+      "br": 128000,
+      "fid": 0,
+      "size": 4241075,
+      "vd": 24843,
+      "sr": 44100
+     },
+     "sq": {
+      "br": 812242,
+      "fid": 0,
+      "size": 26905540,
+      "vd": 20524,
+      "sr": 44100
+     },
+     "hr": null,
+     "a": null,
+     "cd": "1",
+     "no": 1,
+     "rtUrl": null,
+     "ftype": 0,
+     "rtUrls": [],
+     "djId": 0,
+     "copyright": 2,
+     "s_id": 0,
+     "mark": 17179877376,
+     "originCoverType": 1,
+     "originSongSimpleData": null,
+     "tagPicList": null,
+     "resourceState": true,
+     "version": 119,
+     "songJumpInfo": null,
+     "entertainmentTags": null,
+     "awardTags": null,
+     "displayTags": null,
+     "artistClassics": false,
+     "markTags": [],
+     "songFeature": null,
+     "single": 0,
+     "noCopyrightRcmd": null,
+     "rtype": 0,
+     "rurl": null,
+     "mst": 9,
+     "cp": 709010,
+     "mv": 468968,
+     "publishTime": 720547200000,
+     "privilege": {
+      "id": 219000,
+      "fee": 8,
+      "payed": 1,
+      "realPayed": 0,
+      "st": 0,
+      "pl": 999000,
+      "dl": 999000,
+      "sp": 7,
+      "cp": 1,
+      "subp": 1,
+      "cs": false,
+      "maxbr": 999000,
+      "fl": 320000,
+      "pc": null,
+      "toast": false,
+      "flag": 1540100,
+      "paidBigBang": false,
+      "preSell": false,
+      "playMaxbr": 999000,
+      "downloadMaxbr": 999000,
+      "maxBrLevel": "jymaster",
+      "playMaxBrLevel": "jymaster",
+      "downloadMaxBrLevel": "jymaster",
+      "plLevel": "jymaster",
+      "dlLevel": "jymaster",
+      "flLevel": "exhigh",
+      "rscl": null,
+      "freeTrialPrivilege": {
+       "resConsumable": false,
+       "userConsumable": false,
+       "listenType": null,
+       "cannotListenReason": null,
+       "playReason": null,
+       "freeLimitTagType": null
+      },
+      "rightSource": 0,
+      "chargeInfoList": [
+       {
+        "rate": 128000,
+        "chargeUrl": null,
+        "chargeMessage": null,
+        "chargeType": 0
+       },
+       {
+        "rate": 192000,
+        "chargeUrl": null,
+        "chargeMessage": null,
+        "chargeType": 0
+       },
+       {
+        "rate": 320000,
+        "chargeUrl": null,
+        "chargeMessage": null,
+        "chargeType": 0
+       },
+       {
+        "rate": 999000,
+        "chargeUrl": null,
+        "chargeMessage": null,
+        "chargeType": 1
+       }
+      ],
+      "code": 0,
+      "message": null,
+      "plLevels": null,
+      "dlLevels": null,
+      "ignoreCache": null,
+      "bd": null
+     }
+    },
+    "lyric": "人讲这心情\n罕罕 罕罕卡快活\n不通太阴沉 想着会惊\n有人真古意 定定嘛是有人变卦\n这人情怎样才看的破\n人讲这人生\n海海 海海路好行\n不通回头望 望着会茫\n有人爱着阮 偏偏阮爱的是别人\n这情债怎样计较输赢\n轻轻松松人生路途阮来行\n无人是应该永远孤单\n阮会欢喜有缘你作伴\n要离开笑笑阮没牵挂",
+    "matchedLyric": "海海 海海路好行\n不通回头望 望着会茫\n有人爱着阮 偏偏阮爱的是别人",
+    "highlightText": "海海海"
+   },
+   {
+    "song": {
+     "name": "海边探戈",
+     "mainTitle": null,
+     "additionalTitle": null,
+     "id": 2066657734,
+     "pst": 0,
+     "t": 0,
+     "ar": [
+      {
+       "id": 12462214,
+       "name": "王鹤棣",
+       "tns": [],
+       "alias": []
+      },
+      {
+       "id": 12320060,
+       "name": "王齐铭WatchMe",
+       "tns": [],
+       "alias": []
+      },
+      {
+       "id": 12481977,
+       "name": "朴鲨VPS",
+       "tns": [],
+       "alias": []
+      }
+     ],
+     "alia": [],
+     "pop": 100,
+     "st": 0,
+     "rt": "",
+     "fee": 1,
+     "v": 46,
+     "crbt": null,
+     "cf": "",
+     "al": {
+      "id": 170257283,
+      "name": "海边探戈",
+      "picUrl": "http://p4.music.126.net/tIDMBZRRA8Y7cYK_nxbylw==/109951172466978848.jpg",
+      "tns": [],
+      "pic_str": "109951172466978848",
+      "pic": 109951172466978850
+     },
+     "dt": 185606,
+     "h": {
+      "br": 320000,
+      "fid": 0,
+      "size": 7427178,
+      "vd": -53699,
+      "sr": 44100
+     },
+     "m": {
+      "br": 192000,
+      "fid": 0,
+      "size": 4456324,
+      "vd": -51093,
+      "sr": 44100
+     },
+     "l": {
+      "br": 128000,
+      "fid": 0,
+      "size": 2970897,
+      "vd": -49439,
+      "sr": 44100
+     },
+     "sq": {
+      "br": 1595846,
+      "fid": 0,
+      "size": 37024846,
+      "vd": -53689,
+      "sr": 44100
+     },
+     "hr": null,
+     "a": null,
+     "cd": "01",
+     "no": 1,
+     "rtUrl": null,
+     "ftype": 0,
+     "rtUrls": [],
+     "djId": 0,
+     "copyright": 1,
+     "s_id": 0,
+     "mark": 17179877376,
+     "originCoverType": 1,
+     "originSongSimpleData": null,
+     "tagPicList": null,
+     "resourceState": true,
+     "version": 12,
+     "songJumpInfo": null,
+     "entertainmentTags": null,
+     "awardTags": null,
+     "displayTags": null,
+     "artistClassics": false,
+     "markTags": [],
+     "songFeature": null,
+     "single": 0,
+     "noCopyrightRcmd": null,
+     "rtype": 0,
+     "rurl": null,
+     "mst": 9,
+     "cp": 7001,
+     "mv": 14646095,
+     "publishTime": 1690473600000,
+     "privilege": {
+      "id": 2066657734,
+      "fee": 1,
+      "payed": 1,
+      "realPayed": 0,
+      "st": 0,
+      "pl": 999000,
+      "dl": 999000,
+      "sp": 7,
+      "cp": 1,
+      "subp": 1,
+      "cs": false,
+      "maxbr": 999000,
+      "fl": 0,
+      "pc": null,
+      "toast": false,
+      "flag": 1540100,
+      "paidBigBang": false,
+      "preSell": false,
+      "playMaxbr": 999000,
+      "downloadMaxbr": 999000,
+      "maxBrLevel": "jymaster",
+      "playMaxBrLevel": "jymaster",
+      "downloadMaxBrLevel": "jymaster",
+      "plLevel": "jymaster",
+      "dlLevel": "jymaster",
+      "flLevel": "none",
+      "rscl": null,
+      "freeTrialPrivilege": {
+       "resConsumable": false,
+       "userConsumable": false,
+       "listenType": null,
+       "cannotListenReason": null,
+       "playReason": null,
+       "freeLimitTagType": null
+      },
+      "rightSource": 0,
+      "chargeInfoList": [
+       {
+        "rate": 128000,
+        "chargeUrl": null,
+        "chargeMessage": null,
+        "chargeType": 1
+       },
+       {
+        "rate": 192000,
+        "chargeUrl": null,
+        "chargeMessage": null,
+        "chargeType": 1
+       },
+       {
+        "rate": 320000,
+        "chargeUrl": null,
+        "chargeMessage": null,
+        "chargeType": 1
+       },
+       {
+        "rate": 999000,
+        "chargeUrl": null,
+        "chargeMessage": null,
+        "chargeType": 1
+       }
+      ],
+      "code": 0,
+      "message": null,
+      "plLevels": null,
+      "dlLevels": null,
+      "ignoreCache": null,
+      "bd": null
+     }
+    },
+    "lyric": "王齐铭:\n带你出去兜兜风然后一起去海边\n海风吹乱你的头发让我亲吻你香肩\n我看着你的眼睛 一不小心动了情\n你的笑容让我心旷神怡有一点眩晕\n王鹤棣:\n如果说爱你我肯定是最嚣张的\n今晚为你包的餐厅是最高档的\n我喊他放点metro boomin莫放肖邦的\n走到现在靠的实力不是包装的\n你晓得撒我平时都听turn歌\n哥们儿不是那些崽儿脸上粉儿多\n只有你能让我认输我说儿豁\n在你的面前我可以是个耙耳朵",
+    "matchedLyric": "带你出去兜兜风然后一起去海边\n海风吹乱你的头发让我亲吻你香肩\n我看着你的眼睛 一不小心动了情",
+    "highlightText": "海海海"
+   }
+  ],
+  "totalCount": 60,
+  "more": false,
+  "moreText": null,
+  "searchResultExtDTO": null,
+  "searchQcReminder": null,
+  "sceneTransmissionInfo": null
+ }
+}
