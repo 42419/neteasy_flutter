@@ -5,6 +5,7 @@ import '../viewmodels/home_block.dart';
 import '../viewmodels/home_entry.dart';
 import '../viewmodels/playlist.dart';
 import '../viewmodels/rank.dart';
+import '../viewmodels/search.dart';
 import '../viewmodels/song.dart';
 import '../viewmodels/song_url.dart';
 import '../viewmodels/user_profile.dart';
@@ -344,6 +345,91 @@ class NcmRepository {
     return switch (result) {
       Ok() => const Ok<void>(null),
       Err(:final AppError error) => Err<void>(error),
+    };
+  }
+
+  // ---------- 搜索 ----------
+
+  /// 搜索框的默认词（`/search/default`）。
+  Future<Result<SearchDefault>> searchDefault() async {
+    final Result<Map<String, dynamic>> result = await _api.get(
+      '/search/default',
+      const <String, String>{},
+    );
+    return switch (result) {
+      Ok(:final Map<String, dynamic> value) => switch (toSearchDefault(value)) {
+        final SearchDefault found => Ok(found),
+        null => const Err<SearchDefault>(AppError('暂无默认搜索词')),
+      },
+      Err(:final AppError error) => Err<SearchDefault>(error),
+    };
+  }
+
+  /// 输入时的联想（`/search/suggest/mobile`）：联想词带「听过」「热搜」「词」之类的标签。
+  ///
+  /// 注意参数名是 `keyword`；旧版联想接口的 `s` 在这个接口上会返回空体。
+  Future<Result<List<SearchSuggestion>>> searchSuggest(String keyword) async {
+    final Result<Map<String, dynamic>> result = await _api.get(
+      '/search/suggest/mobile',
+      <String, String>{'keyword': keyword},
+    );
+    return switch (result) {
+      Ok(:final Map<String, dynamic> value) => Ok(toSuggestions(value)),
+      Err(:final AppError error) => Err<List<SearchSuggestion>>(error),
+    };
+  }
+
+  /// 「单曲」搜索结果（`/search/song/list/page`），分页：[offset] 是已经取过的条数。
+  Future<Result<SearchSongPage>> searchSongs(
+    String keyword, {
+    int offset = 0,
+    int limit = 30,
+  }) async {
+    final Result<Map<String, dynamic>> result = await _api.get(
+      '/search/song/list/page',
+      <String, String>{
+        'keyword': keyword,
+        'offset': '$offset',
+        'limit': '$limit',
+      },
+    );
+    return switch (result) {
+      Ok(:final Map<String, dynamic> value) => Ok(toSearchSongPage(value)),
+      Err(:final AppError error) => Err<SearchSongPage>(error),
+    };
+  }
+
+  /// 「歌词」搜索结果（`/search/lyric`），分页同上。
+  Future<Result<SearchLyricPage>> searchLyrics(
+    String keyword, {
+    int offset = 0,
+    int limit = 30,
+  }) async {
+    final Result<Map<String, dynamic>> result = await _api.get(
+      '/search/lyric',
+      <String, String>{
+        'keyword': keyword,
+        'offset': '$offset',
+        'limit': '$limit',
+      },
+    );
+    return switch (result) {
+      Ok(:final Map<String, dynamic> value) => Ok(toSearchLyricPage(value)),
+      Err(:final AppError error) => Err<SearchLyricPage>(error),
+    };
+  }
+
+  /// 歌单里的歌（`/playlist/track/all`）：取前 [limit] 首。搜索首页的榜单卡用。
+  Future<Result<List<Song>>> playlistSongs(int id, {int limit = 20}) async {
+    final Result<Map<String, dynamic>> result = await _api.get(
+      '/playlist/track/all',
+      <String, String>{'id': '$id', 'limit': '$limit', 'offset': '0'},
+    );
+    return switch (result) {
+      Ok(:final Map<String, dynamic> value) => Ok(
+        mapList<Song>(value['songs'], toSong),
+      ),
+      Err(:final AppError error) => Err<List<Song>>(error),
     };
   }
 

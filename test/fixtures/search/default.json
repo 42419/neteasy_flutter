@@ -1,0 +1,22 @@
+{
+ "code": 200,
+ "message": null,
+ "data": {
+  "showKeyword": "身骑白马 - 徐佳莹",
+  "styleKeyword": {
+   "keyWord": "身骑白马",
+   "descWord": "徐佳莹"
+  },
+  "realkeyword": "身骑白马",
+  "searchType": 1,
+  "action": 0,
+  "alg": "dq_0_306664_T1_R31_4beea75fdb59ca74307c289b8b962c73_S0:7.3391_M5_H0_A0#",
+  "gap": 0,
+  "source": null,
+  "bizQueryInfo": "{\"showQuery\":\"身骑白马 - 徐佳莹\",\"source\":\"default_search\",\"intentStrategy\":\"R31\",\"bizIntentList\":[{\"searchQuery\":\"身骑白马\",\"queryTemplateType\":\"UNKNOWN\",\"itemID\":\"306664\",\"itemType\":\"song\",\"level\":1,\"dist\":null,\"tagTriggerSId\":null,\"tagTriggerSName\":null,\"tagTriggerAId\":null,\"tagTriggerAName\":null,\"triggerSRecText\":null,\"bestMatch\":true}],\"songRecIntent\":false,\"mixRecIntent\":null,\"newTotal\":true}",
+  "logInfo": null,
+  "imageUrl": null,
+  "trp_type": null,
+  "trp_id": null
+ }
+}
