@@ -324,6 +324,29 @@ class NcmRepository {
     };
   }
 
+  /// 听歌上报（`/scrobble`）：一首歌听完或被切走时调一次，带上**实际听了多少秒**。
+  ///
+  /// 服务端一次请求里会依次发 `startplay`（进「最近播放」）和 `play`（涨听歌计数），
+  /// 所以同一首歌只能报一次。需要登录才有意义。
+  Future<Result<void>> scrobble(
+    int id, {
+    int? sourceId,
+    required int seconds,
+  }) async {
+    final Result<Map<String, dynamic>> result = await _api.get(
+      '/scrobble',
+      <String, String>{
+        'id': '$id',
+        if (sourceId != null) 'sourceid': '$sourceId',
+        'time': '$seconds',
+      },
+    );
+    return switch (result) {
+      Ok() => const Ok<void>(null),
+      Err(:final AppError error) => Err<void>(error),
+    };
+  }
+
   // ---------- 播放 ----------
 
   /// 播放地址（`/song/url/v1`）。

@@ -63,11 +63,21 @@ class PlayerStore extends ChangeNotifier {
   }
 
   /// 把 [songs] 作为播放队列，从 [index] 开始放。
-  Future<void> playQueue(List<Song> songs, {int index = 0}) async {
+  ///
+  /// [sourceId] 是这个队列的来源（歌单 id、专辑 id），听歌上报时带上；
+  /// 没有明确来源（每日推荐、搜索结果）就不传。
+  Future<void> playQueue(
+    List<Song> songs, {
+    int index = 0,
+    int? sourceId,
+  }) async {
     if (songs.isEmpty) {
       return;
     }
-    await _handler.playQueue(songs.map(_toMediaItem).toList(), index);
+    await _handler.playQueue(
+      songs.map((Song song) => _toMediaItem(song, sourceId)).toList(),
+      index,
+    );
   }
 
   Future<void> toggle() => _playing ? _handler.pause() : _handler.play();
@@ -78,7 +88,7 @@ class PlayerStore extends ChangeNotifier {
 
   Future<void> seek(Duration position) => _handler.seek(position);
 
-  MediaItem _toMediaItem(Song song) {
+  MediaItem _toMediaItem(Song song, int? sourceId) {
     return MediaItem(
       id: '${song.id}',
       title: song.name,
@@ -88,6 +98,7 @@ class PlayerStore extends ChangeNotifier {
           ? Duration(milliseconds: song.durationMs)
           : null,
       artUri: _artUri(song.coverUrl),
+      extras: sourceId == null ? null : <String, Object?>{'sourceId': sourceId},
     );
   }
 

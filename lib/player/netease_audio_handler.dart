@@ -6,10 +6,15 @@ import 'package:just_audio/just_audio.dart';
 
 import '../utils/result.dart';
 import '../viewmodels/song_url.dart';
+import 'listen_tracker.dart';
 import 'play_order.dart';
 
 /// 按歌曲 id 取播放地址（由仓库提供，见 `NcmRepository.songUrl`）。
 typedef SongUrlResolver = Future<Result<SongUrl>> Function(int songId);
+
+/// 上报一次听歌（由仓库的 `scrobble` 提供）：哪首歌、来源 id、实际听了多少秒。
+typedef ScrobbleCallback =
+    Future<void> Function(int songId, int? sourceId, int seconds);
 
 /// 后台音频服务：通知栏、锁屏、耳机按键都走它。
 ///
@@ -47,6 +52,15 @@ class NeteaseAudioHandler extends BaseAudioHandler with SeekHandler {
 
   RepeatKind _repeat = RepeatKind.all;
   bool _shuffle = false;
+
+  /// 听歌上报：给当前这首计实际出声的时长，切走或播完时结算
+  final ListenTracker _listen = ListenTracker();
+
+  /// 上报听歌的函数，仓库建好后由外面注入；失败只打日志，不影响播放
+  ScrobbleCallback? scrobbler;
+
+  /// 现在能不能上报。没登录就不报，别白发一个注定无效的请求
+  bool Function()? canScrobble;
 
   void _init() {
     _player.playbackEventStream.listen(
@@ -142,6 +156,7 @@ class NeteaseAudioHandler extends BaseAudioHandler with SeekHandler {
 
   @override
   Future<void> stop() async {
+    _finishListen();
     _loadToken++;
     _resolving = false;
     await _player.stop();
@@ -176,6 +191,9 @@ class NeteaseAudioHandler extends BaseAudioHandler with SeekHandler {
     _index = index;
     final MediaItem item = items[index];
     mediaItem.add(item);
+    // 上一首还在计时就先结算上报，再开始记这一首
+    _finishListen();
+    _beginListen(item);
     _resolving = true;
     _broadcast(_player.playbackEvent);
 
@@ -234,6 +252,7 @@ class NeteaseAudioHandler extends BaseAudioHandler with SeekHandler {
     if (token != _loadToken) {
       return;
     }
+    _listen.cancel();
     _resolving = false;
     _failures++;
     _messages.add('《${item.title}》${reason ?? '暂时无法播放'}');
@@ -261,6 +280,8 @@ class NeteaseAudioHandler extends BaseAudioHandler with SeekHandler {
   }
 
   Future<void> _onCompleted() async {
+    // 这首播完了：先结算上报。单曲循环重放时，下面会重新开始记
+    _finishListen();
     final int? next = nextIndex(
       current: _index,
       length: queue.value.length,
@@ -273,6 +294,10 @@ class NeteaseAudioHandler extends BaseAudioHandler with SeekHandler {
       await _player.pause();
       await _player.seek(Duration.zero);
     } else if (next == _index) {
+      final MediaItem? current = mediaItem.value;
+      if (current != null) {
+        _beginListen(current);
+      }
       await _player.seek(Duration.zero);
       unawaited(_player.play());
     } else {
@@ -280,9 +305,52 @@ class NeteaseAudioHandler extends BaseAudioHandler with SeekHandler {
     }
   }
 
+  // ---------- 内部：听歌上报 ----------
+
+  /// 开始给 [item] 计时。来源 id 放在 `MediaItem.extras['sourceId']` 里。
+  void _beginListen(MediaItem item) {
+    final int? songId = int.tryParse(item.id);
+    if (songId == null) {
+      return;
+    }
+    final Object? source = item.extras?['sourceId'];
+    _listen.begin(
+      songId,
+      sourceId: source is int ? source : null,
+      duration: item.duration,
+    );
+  }
+
+  /// 结算当前这首的听歌时长并上报；听得不够久的不报。
+  void _finishListen() {
+    final ListenRecord? record = _listen.finish();
+    final ScrobbleCallback? report = scrobbler;
+    if (record == null || report == null) {
+      return;
+    }
+    if (!(canScrobble?.call() ?? true)) {
+      return;
+    }
+    unawaited(_report(report, record));
+  }
+
+  Future<void> _report(ScrobbleCallback report, ListenRecord record) async {
+    try {
+      await report(record.songId, record.sourceId, record.seconds);
+    } on Object catch (error) {
+      debugPrint('听歌上报失败: $error');
+    }
+  }
+
   // ---------- 内部：把播放器状态同步给系统 ----------
 
   void _broadcast(PlaybackEvent event) {
+    // 只有「播放器真的在出声」才计听歌时长：取地址、缓冲、暂停都不算
+    _listen.setPlaying(
+      !_resolving &&
+          _player.playing &&
+          _player.processingState == ProcessingState.ready,
+    );
     final bool playing = _resolving ? true : _player.playing;
     playbackState.add(
       playbackState.value.copyWith(

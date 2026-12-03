@@ -60,6 +60,11 @@ Widget getRootWidget({
 
   // 播放地址要现取：把仓库接给后台音频服务
   audioHandler.urlResolver = repo.songUrl;
+  // 听歌上报：播完或切歌时带上实际听的秒数；没登录不报
+  audioHandler.scrobbler = (int songId, int? sourceId, int seconds) async {
+    await repo.scrobble(songId, sourceId: sourceId, seconds: seconds);
+  };
+  audioHandler.canScrobble = () => api.loggedIn;
   final PlayerStore player = PlayerStore(audioHandler);
   player.messages.listen((String message) {
     final ScaffoldMessengerState? messenger = _messengerKey.currentState;
