@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../constants/app_constants.dart';
 import '../../../theme/app_theme.dart';
+import '../../search/search_page.dart';
 
 /// 首页顶部栏：左侧菜单、中间 6 个二级 tab、右侧搜索。
 /// 目前只有选中态，切 tab 还没有内容。
@@ -41,7 +42,7 @@ class HomeTopBar extends StatelessWidget {
             ),
           ),
           IconButton(
-            onPressed: () {},
+            onPressed: () => SearchPage.open(context),
             icon: SvgPicture.asset(
               'assets/icons/search.svg',
               width: 18,

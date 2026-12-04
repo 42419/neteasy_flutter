@@ -8,6 +8,7 @@ import '../../stores/session_store.dart';
 import '../../theme/app_theme.dart';
 import '../../viewmodels/feed_event.dart';
 import '../login/login_view.dart';
+import '../search/search_page.dart';
 import 'event_detail_page.dart';
 import 'widgets/follow_feed_item.dart';
 import 'widgets/follow_states.dart';
@@ -67,7 +68,7 @@ class _FollowViewState extends State<FollowView> {
       child: Column(
         children: <Widget>[
           FollowTopBar(
-            onSearch: () => _toast('搜索暂未支持'),
+            onSearch: () => SearchPage.open(context),
             onCompose: () => _toast('发布动态暂未支持'),
           ),
           Expanded(child: _buildBody(context, session, store, colors)),
