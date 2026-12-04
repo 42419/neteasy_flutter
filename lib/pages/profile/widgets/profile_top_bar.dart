@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../components/cover_image.dart';
 import '../../../theme/app_theme.dart';
 import '../../../viewmodels/user_profile.dart';
+import '../../search/search_page.dart';
 
 /// 「我的」页顶部工具栏：菜单 / 添加状态（或小头像 + 昵称）/ 新建 / 搜索 / 更多。
 ///
@@ -116,7 +117,7 @@ class ProfileTopBar extends StatelessWidget {
                   tooltip: '新建',
                 ),
                 IconButton(
-                  onPressed: () {},
+                  onPressed: () => SearchPage.open(context),
                   icon: SvgPicture.asset(
                     'assets/icons/search.svg',
                     width: 18,
