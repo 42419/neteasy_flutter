@@ -31,7 +31,7 @@ jobs:
       - name: 下载内嵌 Rust 后端（三 ABI）
         run: |
           set -euo pipefail
-          BASE="https://github.com/42419/neteasy-backend/releases/download/v0.7.0"
+          BASE="https://github.com/42419/neteasy-backend/releases/download/v0.8.0"
           DEST="android/app/src/main/jniLibs"
           for abi in arm64-v8a armeabi-v7a x86_64; do
             mkdir -p "$DEST/$abi"
@@ -40,9 +40,9 @@ jobs:
           done
           cd "$DEST"
           cat > /tmp/SHA256SUMS <<'EOF'
-          23cd799a1cdda07a8825ef035530f5bdcaa22e0cbba8b1d16513c213998511ec  arm64-v8a/libneteasy_backend.so
-          023e8e84958814de96a128023cac9188dcc881954c1362f2e15bbba238bf6e98  armeabi-v7a/libneteasy_backend.so
-          07881d2b009439ee140260d25b611a5062d903e4f2f156341e5ef2df1bd0bf24  x86_64/libneteasy_backend.so
+          bbadb2eafd57d467f55a1c7e921c04af8ce865954a5fecd40d145b2e770105c4  arm64-v8a/libneteasy_backend.so
+          666df614a075a20cb061e6aec1f2dc5a1b0ca3a46d234fd668fa00a1e6090d66  armeabi-v7a/libneteasy_backend.so
+          2a8b3c0149e6aa2855b2a5d9fa3b8dc4b4be6608b24f02a7cc6b6ce0dcc4e1e2  x86_64/libneteasy_backend.so
           EOF
           sha256sum -c /tmp/SHA256SUMS
 
