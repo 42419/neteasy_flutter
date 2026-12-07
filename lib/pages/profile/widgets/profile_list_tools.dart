@@ -1,6 +1,7 @@
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../constants/app_constants.dart';
 import '../../../theme/app_theme.dart';
 import '../../../viewmodels/profile_summary.dart';
 
@@ -23,55 +24,73 @@ class ProfileListTools extends StatelessWidget {
 
   final ValueChanged<int> onSelect;
 
+  /// 吸顶区域里的固定高度，和 [ProfileTabBar] 一起钉住。
+  static const double height = 45;
+
   @override
   Widget build(BuildContext context) {
     final AppColors colors = AppTheme.colorsOf(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppTheme.pagePadding,
-        18,
-        AppTheme.pagePadding,
-        10,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: SvgPicture.asset(
-              'assets/icons/profile/recent_tab.svg',
-              width: 15,
-              height: 15,
-              colorFilter: ColorFilter.mode(
-                colors.textSecondary,
-                BlendMode.srcIn,
+    return SizedBox(
+      height: height,
+      child: ColoredBox(
+        color: colors.background,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppTheme.pagePadding,
+            18,
+            AppTheme.pagePadding,
+            10,
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: SvgPicture.asset(
+                  AppConstants.profileRecentTabIcon,
+                  width: 15,
+                  height: 15,
+                  colorFilter: ColorFilter.mode(
+                    colors.textSecondary,
+                    BlendMode.srcIn,
+                  ),
+                ),
               ),
-            ),
+              const SizedBox(width: 2),
+              _ListTab(
+                label: '近期',
+                count: 0,
+                selected: selected == 0,
+                onTap: () => onSelect(0),
+              ),
+              const SizedBox(width: 22),
+              _ListTab(
+                label: '创建',
+                count: data.createdPlaylists,
+                selected: selected == 1,
+                onTap: () => onSelect(1),
+              ),
+              const SizedBox(width: 22),
+              _ListTab(
+                label: '收藏',
+                count: data.collectedPlaylists,
+                selected: selected == 2,
+                onTap: () => onSelect(2),
+              ),
+              const Spacer(),
+              // Icon(Icons.tune_rounded, size: 18, color: colors.textSecondary),
+              SvgPicture.asset(
+                AppConstants.moreIcon,
+                width: 13,
+                height: 13,
+                colorFilter: ColorFilter.mode(
+                  colors.textPrimary,
+                  BlendMode.srcIn,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 2),
-          _ListTab(
-            label: '近期',
-            count: 0,
-            selected: selected == 0,
-            onTap: () => onSelect(0),
-          ),
-          const SizedBox(width: 22),
-          _ListTab(
-            label: '创建',
-            count: data.createdPlaylists,
-            selected: selected == 1,
-            onTap: () => onSelect(1),
-          ),
-          const SizedBox(width: 22),
-          _ListTab(
-            label: '收藏',
-            count: data.collectedPlaylists,
-            selected: selected == 2,
-            onTap: () => onSelect(2),
-          ),
-          const Spacer(),
-          Icon(Icons.tune_rounded, size: 18, color: colors.textSecondary),
-        ],
+        ),
       ),
     );
   }

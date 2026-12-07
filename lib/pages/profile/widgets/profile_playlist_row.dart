@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../components/cover_image.dart';
 import '../../../components/cover_thumb.dart';
+import '../../../constants/app_constants.dart';
 import '../../../theme/app_theme.dart';
 import '../../../viewmodels/playlist.dart';
 
@@ -126,20 +127,21 @@ class _HeartModePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppColors colors = AppTheme.colorsOf(context);
+    final ProfileColors profileColors = AppTheme.profileOf(context);
     return GestureDetector(
       onTap: onTap,
       child: Container(
         height: 28,
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
-          color: colors.card,
+          color: profileColors.mutedCard,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             SvgPicture.asset(
-              'assets/icons/profile/heart_mode.svg',
+              AppConstants.profileHeartModeIcon,
               width: 13,
               height: 13,
               colorFilter: ColorFilter.mode(
