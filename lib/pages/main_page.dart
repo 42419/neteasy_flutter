@@ -29,13 +29,15 @@ class _MainPageState extends State<MainPage> {
     return Scaffold(
       // 内容要能滑到迷你播放器下面，底部渐隐才有东西可以淡出
       extendBody: true,
-      body: IndexedStack(
-        index: _index,
-        children: <Widget>[
-          const HomeView(),
-          const FollowView(),
-          const ProfileView(),
-        ],
+      body: MiniPlayerBodyInset(
+        child: IndexedStack(
+          index: _index,
+          children: <Widget>[
+            const HomeView(),
+            const FollowView(),
+            const ProfileView(),
+          ],
+        ),
       ),
       // 迷你播放器叠在底栏上方；放进 bottomNavigationBar，
       // Scaffold 会自动把内容区顶上去，不用各 tab 再留空白

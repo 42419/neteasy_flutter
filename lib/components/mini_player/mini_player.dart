@@ -11,6 +11,37 @@ import 'mini_player_play_button.dart';
 import 'mini_player_queue_button.dart';
 import 'mini_player_scrim.dart';
 
+/// 给页面 body 额外留出迷你播放器的渐隐高度。
+///
+/// Scaffold 的 `extendBody: true` 只把 body 的 `MediaQuery.padding.bottom`
+/// 撑到播放器胶囊顶边；列表最后一行仍会落在胶囊上方的渐变区里，看起来被盖住。
+/// 这里在播放器可见时再加一个 [MiniPlayerBar.scrimFadeHeight]，让内容停在渐变之上，
+/// 同时保留列表从播放器下方淡出的效果。
+class MiniPlayerBodyInset extends StatelessWidget {
+  const MiniPlayerBodyInset({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool visible = context.select<PlayerStore, bool>(
+      (PlayerStore player) => player.current != null,
+    );
+    if (!visible) {
+      return child;
+    }
+    final MediaQueryData media = MediaQuery.of(context);
+    return MediaQuery(
+      data: media.copyWith(
+        padding: media.padding.copyWith(
+          bottom: media.padding.bottom + MiniPlayerBar.scrimFadeHeight,
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
 /// 底部迷你播放器：黑胶唱片封面 / 歌名 - 歌手 / 带进度环的播放键 / 播放列表。
 ///
 /// 放在页面的 `bottomNavigationBar` 里，由 Scaffold 把内容区顶上去，
@@ -35,6 +66,9 @@ class MiniPlayerBar extends StatelessWidget {
 
   /// 胶囊高度，同时也是黑胶唱片的直径
   static const double height = 44;
+
+  /// 底部渐隐从透明到实色的高度（胶囊中线）
+  static const double scrimFadeHeight = _gap + height / 2;
 
   /// 封面右边到歌名的间距
   static const double _titleGap = 9;

@@ -62,56 +62,64 @@ class _DailyRecommendPageState extends State<DailyRecommendPage> {
         safeBottom: true,
         scrimColor: dailyColors.pageBackground,
       ),
-      body: CustomScrollView(
-        slivers: <Widget>[
-          // 头部吸顶：收起后只留橙色的状态栏 + 顶栏 + 「播放全部」那一行，
-          // 日期块跟着上移淡出；列表从它下面滚过
-          SliverPersistentHeader(
-            pinned: true,
-            delegate: DailyHeaderDelegate(
-              statusBarHeight: MediaQuery.paddingOf(context).top,
-              date: DateTime.now(),
-              refreshing: store.refreshing,
-              onPlayAll: songs.isEmpty
-                  ? null
-                  : () => context.read<PlayerStore>().playQueue(songs),
-              onRefresh: () => store.load(refresh: true),
-            ),
-          ),
-          if (failed)
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: ErrorRetry(message: store.error!, onRetry: store.load),
-            )
-          else if (store.waiting)
-            // 首次进入 / 跨天：骨架顶住，行高与真实列表一致，数据到了不跳
-            const SliverToBoxAdapter(child: DailySkeleton())
-          else if (songs.isEmpty)
-            // 问过接口但就是没有（未登录最常见）：别让骨架一直转
-            const SliverToBoxAdapter(
-              child: EmptyHint(
-                text: '暂无推荐',
-                padding: EdgeInsets.symmetric(vertical: 80),
-              ),
-            )
-          else ...<Widget>[
-            const SliverToBoxAdapter(child: DailyHintRow()),
-            SliverList.builder(
-              itemCount: songs.length,
-              itemBuilder: (BuildContext context, int index) => DailySongRow(
-                song: songs[index],
-                playing: songs[index].id == playingId,
-                onTap: () =>
-                    context.read<PlayerStore>().playQueue(songs, index: index),
+      body: MiniPlayerBodyInset(
+        child: CustomScrollView(
+          slivers: <Widget>[
+            // 头部吸顶：收起后只留橙色的状态栏 + 顶栏 + 「播放全部」那一行，
+            // 日期块跟着上移淡出；列表从它下面滚过
+            SliverPersistentHeader(
+              pinned: true,
+              delegate: DailyHeaderDelegate(
+                statusBarHeight: MediaQuery.paddingOf(context).top,
+                date: DateTime.now(),
+                refreshing: store.refreshing,
+                onPlayAll: songs.isEmpty
+                    ? null
+                    : () => context.read<PlayerStore>().playQueue(songs),
+                onRefresh: () => store.load(refresh: true),
               ),
             ),
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height: MediaQuery.paddingOf(context).bottom + 16,
+            if (failed)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: ErrorRetry(message: store.error!, onRetry: store.load),
+              )
+            else if (store.waiting)
+              // 首次进入 / 跨天：骨架顶住，行高与真实列表一致，数据到了不跳
+              const SliverToBoxAdapter(child: DailySkeleton())
+            else if (songs.isEmpty)
+              // 问过接口但就是没有（未登录最常见）：别让骨架一直转
+              const SliverToBoxAdapter(
+                child: EmptyHint(
+                  text: '暂无推荐',
+                  padding: EdgeInsets.symmetric(vertical: 80),
+                ),
+              )
+            else ...<Widget>[
+              const SliverToBoxAdapter(child: DailyHintRow()),
+              SliverList.builder(
+                itemCount: songs.length,
+                itemBuilder: (BuildContext context, int index) => DailySongRow(
+                  song: songs[index],
+                  playing: songs[index].id == playingId,
+                  onTap: () => context.read<PlayerStore>().playQueue(
+                    songs,
+                    index: index,
+                  ),
+                ),
               ),
-            ),
+              SliverToBoxAdapter(
+                // 这里的 context 必须在 Scaffold body 内取，才能拿到
+                // bottomNavigationBar（迷你播放器）撑出来的底部 padding。
+                child: Builder(
+                  builder: (BuildContext context) => SizedBox(
+                    height: MediaQuery.paddingOf(context).bottom + 16,
+                  ),
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

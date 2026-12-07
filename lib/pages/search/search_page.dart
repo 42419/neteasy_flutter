@@ -30,9 +30,8 @@ class SearchPage extends StatelessWidget {
 
   /// 从任意页面进入搜索。
   static Future<void> open(BuildContext context) {
-    return Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const SearchPage()));
+    return Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const SearchPage()));
   }
 
   @override
@@ -196,21 +195,23 @@ class _SearchViewState extends State<_SearchView> {
           safeBottom: true,
           scrimColor: colors.background,
         ),
-        body: SafeArea(
-          bottom: false,
-          child: Column(
-            children: <Widget>[
-              SearchInputBar(
-                controller: _input,
-                focusNode: _focus,
-                hint: hint,
-                onBack: () => Navigator.of(context).maybePop(),
-                onChanged: _onChanged,
-                onSubmit: _onSearchPressed,
-                onClear: _onClearInput,
-              ),
-              Expanded(child: _buildBody()),
-            ],
+        body: MiniPlayerBodyInset(
+          child: SafeArea(
+            bottom: false,
+            child: Column(
+              children: <Widget>[
+                SearchInputBar(
+                  controller: _input,
+                  focusNode: _focus,
+                  hint: hint,
+                  onBack: () => Navigator.of(context).maybePop(),
+                  onChanged: _onChanged,
+                  onSubmit: _onSearchPressed,
+                  onClear: _onClearInput,
+                ),
+                Expanded(child: _buildBody()),
+              ],
+            ),
           ),
         ),
       ),
