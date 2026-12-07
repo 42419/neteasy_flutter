@@ -9,14 +9,12 @@ class SongBadges extends StatelessWidget {
 
   final List<String> badges;
 
-  /// 音质角标的描边色（官方是偏橙的棕金色）
-  static const Color qualityColor = Color(0xFFC98B3A);
-
   @override
   Widget build(BuildContext context) {
     if (badges.isEmpty) {
       return const SizedBox.shrink();
     }
+    final Color qualityTag = AppTheme.searchOf(context).qualityTag;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
@@ -27,7 +25,7 @@ class SongBadges extends StatelessWidget {
               label: label,
               color: (label == '原唱' || label == 'VIP')
                   ? AppTheme.brand
-                  : qualityColor,
+                  : qualityTag,
             ),
           ),
       ],
@@ -66,6 +64,7 @@ class SearchLabelChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final Color fill = AppTheme.searchOf(context).labelChipFill;
     return Wrap(
       spacing: 6,
       runSpacing: 4,
@@ -74,7 +73,7 @@ class SearchLabelChips extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
             decoration: BoxDecoration(
-              color: AppTheme.brand.withValues(alpha: 0.08),
+              color: fill,
               borderRadius: BorderRadius.circular(2),
             ),
             child: Row(
@@ -106,21 +105,21 @@ class SearchLabelChips extends StatelessWidget {
 class LyricMark extends StatelessWidget {
   const LyricMark({super.key});
 
-  static const Color color = Color(0xFF5F77B7);
-
   @override
   Widget build(BuildContext context) {
+    final AppColors colors = AppTheme.colorsOf(context);
+    final SearchColors search = AppTheme.searchOf(context);
     return Container(
       width: 17,
       height: 17,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: color,
+        color: search.lyricMark,
         borderRadius: BorderRadius.circular(3),
       ),
-      child: const Text(
+      child: Text(
         '词',
-        style: TextStyle(fontSize: 11, height: 1, color: Color(0xFFFFFFFF)),
+        style: TextStyle(fontSize: 11, height: 1, color: colors.onMedia),
       ),
     );
   }

@@ -17,6 +17,7 @@ class _ClearHistoryDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppColors colors = AppTheme.colorsOf(context);
+    final SearchColors search = AppTheme.searchOf(context);
     return Dialog(
       backgroundColor: colors.card,
       elevation: 0,
@@ -47,8 +48,8 @@ class _ClearHistoryDialog extends StatelessWidget {
                 Expanded(
                   child: _PillButton(
                     label: '清空',
-                    textColor: const Color(0xFFFFFFFF),
-                    fillColor: const Color(0xFFFF3B3B),
+                    textColor: colors.onMedia,
+                    fillColor: search.dangerFill,
                     onTap: () => Navigator.of(context).pop(true),
                   ),
                 ),

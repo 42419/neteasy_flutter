@@ -112,7 +112,7 @@ class _TabItem extends StatelessWidget {
               width: 16,
               height: 3,
               decoration: BoxDecoration(
-                color: selected ? AppTheme.brand : const Color(0x00000000),
+                color: selected ? AppTheme.brand : AppTheme.transparent,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -328,10 +328,10 @@ class _PlayAllRow extends StatelessWidget {
                 color: AppTheme.brand,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.play_arrow_rounded,
                 size: 16,
-                color: Color(0xFFFFFFFF),
+                color: colors.onMedia,
               ),
             ),
             const SizedBox(width: 10),

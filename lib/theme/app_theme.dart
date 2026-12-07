@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// 命名口径：
 /// - `textXxx` 管文字，`divider` 管描边，`placeholder` 管图没到时的底色
-/// - `onMedia` 系列是**压在封面/渐变卡上的前景色**，不随深浅色变（底色本来就是图或渐变色）
+/// - `onMedia` 系列是**压在封面/渐变/彩色实底上的前景色**，不随深浅色变（底色是图、渐变或固定色，不跟主题走）
 /// - `xxxScrim` 是压暗/提亮的半透明层，值写死在这里，页面不要再自己 `withValues`
 @immutable
 class AppColors {
@@ -80,7 +80,7 @@ class AppColors {
   /// 底部渐隐遮罩的实色端（迷你播放器下方铺到屏幕底边的那块）
   final Color scrim;
 
-  /// 压在封面/渐变卡上的主文字与图标：纯白
+  /// 压在封面/渐变/彩色实底（红钮、角标底）上的主文字与图标：纯白
   final Color onMedia;
 
   /// 媒体卡上的次要文字：75% 白（入口卡副标题、日期后的月份）
@@ -362,6 +362,58 @@ class ProfileColors {
   );
 }
 
+/// 搜索页的专属颜色。
+///
+/// 音质角标和「词」标是官方固定色，不随深浅色变；快捷入口图标与榜单分割线
+/// 是主题色的淡化版，两套值各写各的，页面不要自己 `withValues` 拼。
+@immutable
+class SearchColors {
+  const SearchColors({
+    required this.qualityTag,
+    required this.lyricMark,
+    required this.labelChipFill,
+    required this.shortcutIcon,
+    required this.rankDivider,
+    required this.dangerFill,
+  });
+
+  /// 音质角标（超清母带 / 沉浸声 / SQ…）的金棕描边与文字
+  final Color qualityTag;
+
+  /// 歌词结果里「词」字方块的底色
+  final Color lyricMark;
+
+  /// 结果行「最近听过」「万人评论>」小标签的底：品牌红 8%
+  final Color labelChipFill;
+
+  /// 搜索首页快捷入口图标：正文色 78%，比纯正文弱一档
+  final Color shortcutIcon;
+
+  /// 榜单卡内部分割线：描边色 50%
+  final Color rankDivider;
+
+  /// 「清空历史」按钮的底：破坏性红，比品牌红更偏橙
+  final Color dangerFill;
+
+  static const SearchColors light = SearchColors(
+    qualityTag: Color(0xFFC98B3A),
+    lyricMark: Color(0xFF5F77B7),
+    labelChipFill: Color(0x14EC4141),
+    shortcutIcon: Color(0xC71A1A1A),
+    rankDivider: Color(0x80E3E5E8),
+    dangerFill: Color(0xFFFF3B3B),
+  );
+
+  static const SearchColors dark = SearchColors(
+    qualityTag: Color(0xFFC98B3A),
+    lyricMark: Color(0xFF5F77B7),
+    labelChipFill: Color(0x14EC4141),
+    shortcutIcon: Color(0xC7FFFFFF),
+    rankDivider: Color(0x802C2C2C),
+    dangerFill: Color(0xFFFF3B3B),
+  );
+}
+
 /// 应用主题与设计令牌。
 ///
 /// 尺寸类数值来自真机截图采样（1220×2712 @3x，即 406×904 dp），不是 Material 默认值——
@@ -396,6 +448,12 @@ class AppTheme {
       Theme.of(context).brightness == Brightness.dark
       ? ProfileColors.dark
       : ProfileColors.light;
+
+  /// 搜索页的专属色
+  static SearchColors searchOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? SearchColors.dark
+      : SearchColors.light;
 
   /// 全局 edge-to-edge：系统栏全透明，图标颜色跟随主题。
   ///

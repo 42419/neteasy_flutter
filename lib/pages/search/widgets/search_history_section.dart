@@ -157,7 +157,7 @@ class _SearchHistorySectionState extends State<SearchHistorySection> {
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
                             colors: <Color>[
-                              colors.background.withValues(alpha: 0),
+                              AppTheme.transparent,
                               colors.background,
                             ],
                             stops: const <double>[0, 0.4],

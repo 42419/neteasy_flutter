@@ -66,7 +66,8 @@ class _Shortcuts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppColors colors = AppTheme.colorsOf(context);
-    final Color iconColor = colors.textPrimary.withValues(alpha: 0.78);
+    final SearchColors search = AppTheme.searchOf(context);
+    final Color iconColor = search.shortcutIcon;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppTheme.pagePadding),
       child: Row(

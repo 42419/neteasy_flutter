@@ -106,6 +106,7 @@ class _RankCardState extends State<_RankCard> {
   @override
   Widget build(BuildContext context) {
     final AppColors colors = AppTheme.colorsOf(context);
+    final SearchColors search = AppTheme.searchOf(context);
     final List<Song>? songs = context.select<SearchStore, List<Song>?>(
       (SearchStore store) => store.rankSongs(widget.rank.id),
     );
@@ -141,7 +142,7 @@ class _RankCardState extends State<_RankCard> {
               ],
             ),
           ),
-          Divider(height: 1, thickness: 1, color: colors.divider.withValues(alpha: 0.5)),
+          Divider(height: 1, thickness: 1, color: search.rankDivider),
           const SizedBox(height: 6),
           if (songs == null)
             for (int i = 0; i < 8; i++) _SkeletonRow(colors: colors)
