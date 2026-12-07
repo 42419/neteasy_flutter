@@ -100,7 +100,9 @@ void main() {
   });
 
   group('单曲结果', () {
-    final SearchSongPage page = toSearchSongPage(fixture('song_list_page.json'));
+    final SearchSongPage page = toSearchSongPage(
+      fixture('song_list_page.json'),
+    );
 
     test('分页信息与高亮词', () {
       expect(page.totalCount, 306);
@@ -116,14 +118,14 @@ void main() {
       expect(hit.artistLine, '小雪 - 海海海');
       expect(hit.starCountDesc, '100w+');
       expect(hit.stared, isTrue);
-      expect(
-        hit.labels.map((SearchLabel l) => l.text),
-        <String>['最近听过', '万人评论'],
-      );
-      expect(
-        hit.labels.map((SearchLabel l) => l.clickable),
-        <bool>[false, true],
-      );
+      expect(hit.labels.map((SearchLabel l) => l.text), <String>[
+        '最近听过',
+        '万人评论',
+      ]);
+      expect(hit.labels.map((SearchLabel l) => l.clickable), <bool>[
+        false,
+        true,
+      ]);
       // 免费歌、非原唱、最高音质是超清母带
       expect(hit.badges, <String>['超清母带']);
     });

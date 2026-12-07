@@ -8,10 +8,7 @@ String flat(List<HighlightSpan> spans) =>
 
 void main() {
   test('命中的部分标出来，前后的文字保留', () {
-    expect(
-      flat(splitHighlight('我窒息在你的心海海海', <String>['海海海'])),
-      '我窒息在你的心[海海海]',
-    );
+    expect(flat(splitHighlight('我窒息在你的心海海海', <String>['海海海'])), '我窒息在你的心[海海海]');
   });
 
   test('多处命中', () {
@@ -30,10 +27,7 @@ void main() {
 
   test('多个词：各自命中；同一处取更长的', () {
     expect(flat(splitHighlight('海海海 小雪', <String>['海', '海海海'])), '[海海海] 小雪');
-    expect(
-      flat(splitHighlight('小雪的海海海', <String>['小雪', '海海海'])),
-      '[小雪]的[海海海]',
-    );
+    expect(flat(splitHighlight('小雪的海海海', <String>['小雪', '海海海'])), '[小雪]的[海海海]');
   });
 
   test('没命中：整段不高亮', () {
@@ -56,9 +50,6 @@ void main() {
   });
 
   test('中文标点、括号里的内容也能命中', () {
-    expect(
-      flat(splitHighlight('海海海 (DJ版)', <String>['海海海'])),
-      '[海海海] (DJ版)',
-    );
+    expect(flat(splitHighlight('海海海 (DJ版)', <String>['海海海'])), '[海海海] (DJ版)');
   });
 }

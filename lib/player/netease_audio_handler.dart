@@ -13,8 +13,11 @@ import 'play_order.dart';
 typedef SongUrlResolver = Future<Result<SongUrl>> Function(int songId);
 
 /// 上报一次听歌（由仓库的 `scrobble` 提供）：哪首歌、来源 id、实际听了多少秒。
-typedef ScrobbleCallback =
-    Future<void> Function(int songId, int? sourceId, int seconds);
+typedef ScrobbleCallback = Future<void> Function(
+  int songId,
+  int? sourceId,
+  int seconds,
+);
 
 /// 后台音频服务：通知栏、锁屏、耳机按键都走它。
 ///

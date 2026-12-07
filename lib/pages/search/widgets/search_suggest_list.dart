@@ -56,10 +56,7 @@ class SearchSuggestList extends StatelessWidget {
                     child: HighlightText.spans(
                       item.spans,
                       maxLines: 1,
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: colors.textPrimary,
-                      ),
+                      style: TextStyle(fontSize: 16, color: colors.textPrimary),
                     ),
                   ),
                   if (item.tagUrl.isNotEmpty) ...<Widget>[
@@ -67,9 +64,11 @@ class SearchSuggestList extends StatelessWidget {
                     CachedNetworkImage(
                       imageUrl: item.tagUrl,
                       height: 16,
-                      errorWidget:
-                          (BuildContext context, String url, Object error) =>
-                              const SizedBox.shrink(),
+                      errorWidget: (
+                        BuildContext context,
+                        String url,
+                        Object error,
+                      ) => const SizedBox.shrink(),
                     ),
                   ],
                   if (item.tag.isNotEmpty) ...<Widget>[
