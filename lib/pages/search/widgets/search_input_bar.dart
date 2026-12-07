@@ -1,6 +1,7 @@
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../constants/app_constants.dart';
 import '../../../theme/app_theme.dart';
 
 /// 搜索页顶栏：返回箭头 + 圆角输入框（放大镜、输入、清除、「搜索」）。
@@ -43,9 +44,9 @@ class SearchInputBar extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppTheme.pagePadding,
-                8,
                 10,
-                8,
+                10,
+                10,
               ),
               child: Icon(
                 Icons.arrow_back_ios_new_rounded,
@@ -66,9 +67,9 @@ class SearchInputBar extends StatelessWidget {
               child: Row(
                 children: <Widget>[
                   SvgPicture.asset(
-                    'assets/icons/search.svg',
-                    width: 20,
-                    height: 20,
+                    AppConstants.searchIcon,
+                    width: 15,
+                    height: 15,
                     colorFilter: ColorFilter.mode(
                       colors.textTertiary,
                       BlendMode.srcIn,
@@ -86,7 +87,7 @@ class SearchInputBar extends StatelessWidget {
                       decoration: InputDecoration.collapsed(
                         hintText: hint,
                         hintStyle: TextStyle(
-                          fontSize: 16,
+                          fontSize: 14,
                           color: colors.textTertiary,
                         ),
                       ),
@@ -131,8 +132,7 @@ class SearchInputBar extends StatelessWidget {
                       child: Text(
                         '搜索',
                         style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
                           color: colors.textPrimary,
                         ),
                       ),

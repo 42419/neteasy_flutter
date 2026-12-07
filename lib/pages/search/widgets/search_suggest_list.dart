@@ -22,7 +22,7 @@ class SearchSuggestList extends StatelessWidget {
   static const double rowHeight = 46;
 
   /// 行首图标的宽度，分隔线从图标之后开始画
-  static const double _iconSize = 22;
+  static const double _iconSize = 16;
   static const double _iconGap = 14;
 
   @override
@@ -57,7 +57,7 @@ class SearchSuggestList extends StatelessWidget {
                       item.spans,
                       maxLines: 1,
                       style: TextStyle(
-                        fontSize: 17,
+                        fontSize: 16,
                         color: colors.textPrimary,
                       ),
                     ),
@@ -98,7 +98,7 @@ class _LeadingIcon extends StatelessWidget {
     final Widget fallback = Icon(
       Icons.search_rounded,
       size: SearchSuggestList._iconSize,
-      color: colors.textTertiary,
+      color: colors.textDescription,
     );
     if (url.isEmpty) {
       return fallback;

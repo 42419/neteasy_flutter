@@ -129,8 +129,8 @@ class _RankCardState extends State<_RankCard> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w500,
                       color: colors.textPrimary,
                     ),
                   ),
@@ -141,7 +141,7 @@ class _RankCardState extends State<_RankCard> {
               ],
             ),
           ),
-          Divider(height: 1, thickness: 1, color: colors.divider),
+          Divider(height: 1, thickness: 1, color: colors.divider.withValues(alpha: 0.5)),
           const SizedBox(height: 6),
           if (songs == null)
             for (int i = 0; i < 8; i++) _SkeletonRow(colors: colors)
@@ -183,9 +183,9 @@ class _PlayPill extends StatelessWidget {
             Text(
               '播放',
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: 12,
                 height: 1.3,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 color: colors.textPrimary,
               ),
             ),
@@ -227,7 +227,7 @@ class _RankRow extends StatelessWidget {
                   TextStyle(
                     fontSize: 16,
                     fontWeight: top ? FontWeight.w700 : FontWeight.w400,
-                    color: top ? AppTheme.brand : colors.textTertiary,
+                    color: top ? AppTheme.brand : colors.textSecondary,
                   ),
                 ),
               ),
@@ -238,8 +238,8 @@ class _RankRow extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: top ? FontWeight.w600 : FontWeight.w400,
+                  fontSize: 14,
+                  fontWeight: top ? FontWeight.w500 : FontWeight.w400,
                   color: colors.textPrimary,
                 ),
               ),

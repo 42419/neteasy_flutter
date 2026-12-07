@@ -1,5 +1,7 @@
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../constants/app_constants.dart';
 import '../../../theme/app_theme.dart';
 
 /// 「搜索历史」：标题 + 垃圾桶，下面是胶囊形的历史词。
@@ -69,8 +71,8 @@ class _SearchHistorySectionState extends State<SearchHistorySection> {
               Text(
                 '搜索历史',
                 style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
                   color: colors.textPrimary,
                 ),
               ),
@@ -80,10 +82,14 @@ class _SearchHistorySectionState extends State<SearchHistorySection> {
                 onTap: widget.onClear,
                 child: Padding(
                   padding: const EdgeInsets.all(4),
-                  child: Icon(
-                    Icons.delete_outline_rounded,
-                    size: 22,
-                    color: colors.textTertiary,
+                  child: SvgPicture.asset(
+                    AppConstants.searchClearIcon,
+                    width: 16,
+                    height: 16,
+                    colorFilter: ColorFilter.mode(
+                      colors.textTertiary,
+                      BlendMode.srcIn,
+                    ),
                   ),
                 ),
               ),

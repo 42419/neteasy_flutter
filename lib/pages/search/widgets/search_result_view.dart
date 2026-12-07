@@ -101,8 +101,8 @@ class _TabItem extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                fontSize: 17,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+                fontSize: 16,
+                fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
                 color: selected ? colors.textPrimary : colors.textSecondary,
               ),
             ),
@@ -322,22 +322,22 @@ class _PlayAllRow extends StatelessWidget {
         child: Row(
           children: <Widget>[
             Container(
-              width: 26,
-              height: 26,
+              width: 23,
+              height: 23,
               decoration: const BoxDecoration(
                 color: AppTheme.brand,
                 shape: BoxShape.circle,
               ),
               child: const Icon(
                 Icons.play_arrow_rounded,
-                size: 19,
+                size: 16,
                 color: Color(0xFFFFFFFF),
               ),
             ),
             const SizedBox(width: 10),
             Text(
               '播放全部',
-              style: TextStyle(fontSize: 17, color: colors.textPrimary),
+              style: TextStyle(fontSize: 16, color: colors.textPrimary),
             ),
           ],
         ),

@@ -48,7 +48,7 @@ class SearchSongTile extends StatelessWidget {
                       color: colors.textPrimary,
                     ),
                   ),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 5),
                   Row(
                     children: <Widget>[
                       SongBadges(badges: hit.badges),

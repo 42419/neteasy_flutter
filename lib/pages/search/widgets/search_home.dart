@@ -1,6 +1,8 @@
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../../constants/app_constants.dart';
 import '../../../stores/search_history_store.dart';
 import '../../../stores/search_store.dart';
 import '../../../theme/app_theme.dart';
@@ -29,7 +31,7 @@ class SearchHome extends StatelessWidget {
     final SearchHistoryStore history = context.watch<SearchHistoryStore>();
     final double bottom = MediaQuery.paddingOf(context).bottom;
     return ListView(
-      padding: EdgeInsets.only(top: 4, bottom: bottom + 90),
+      padding: EdgeInsets.only(top: 20, bottom: bottom + 90),
       children: <Widget>[
         const _Shortcuts(),
         if (!history.isEmpty) ...<Widget>[
@@ -53,31 +55,33 @@ class SearchHome extends StatelessWidget {
 class _Shortcuts extends StatelessWidget {
   const _Shortcuts();
 
-  static const List<(IconData, String)> _entries = <(IconData, String)>[
-    (Icons.person_rounded, '歌手'),
-    (Icons.music_note_rounded, '曲风'),
-    (Icons.leaderboard_rounded, '排行榜'),
-    (Icons.mic_rounded, '识曲'),
-    (Icons.menu_book_rounded, '听书'),
+  static const List<(String, String)> _entries = <(String, String)>[
+    (AppConstants.searchSingerIcon, '歌手'),
+    (AppConstants.searchStyleIcon, '曲风'),
+    (AppConstants.searchRankingIcon, '排行榜'),
+    (AppConstants.searchIdentifyIcon, '识曲'),
+    (AppConstants.searchAudiobookIcon, '听书'),
   ];
 
   @override
   Widget build(BuildContext context) {
     final AppColors colors = AppTheme.colorsOf(context);
+    final Color iconColor = colors.textPrimary.withValues(alpha: 0.78);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppTheme.pagePadding),
       child: Row(
         children: <Widget>[
-          for (final (IconData icon, String label) in _entries)
+          for (final (String asset, String label) in _entries)
             Expanded(
               child: Column(
                 children: <Widget>[
-                  Icon(
-                    icon,
-                    size: 30,
-                    color: colors.textPrimary.withValues(alpha: 0.78),
+                  SvgPicture.asset(
+                    asset,
+                    width: 25,
+                    height: 25,
+                    colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 4),
                   Text(
                     label,
                     style: TextStyle(fontSize: 12, color: colors.textSecondary),
