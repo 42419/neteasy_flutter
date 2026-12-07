@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
 
 /// 语义色。浅色 / 深色两套，页面统一从这里取，不要直接写死颜色。
@@ -282,6 +283,7 @@ class ProfileColors {
     required this.onHeaderMuted,
     required this.quickChip,
     required this.quickChipContent,
+    required this.mutedCard,
     required this.avatarRing,
     required this.avatarGlow,
     required this.headerFallback,
@@ -308,6 +310,9 @@ class ProfileColors {
   /// 快捷入口里的图标和字，92% 白
   final Color quickChipContent;
 
+  /// 压在页面底色上的灰底圆角块：新建 / 导入、心动模式等
+  final Color mutedCard;
+
   /// 头像描边与外圈淡光
   final Color avatarRing;
   final Color avatarGlow;
@@ -330,6 +335,7 @@ class ProfileColors {
     onHeaderMuted: Color(0x9EFFFFFF),
     quickChip: Color(0x17FFFFFF),
     quickChipContent: Color(0xEBFFFFFF),
+    mutedCard: Color(0xFFE7E9ED),
     avatarRing: Color(0xFFFFFFFF),
     avatarGlow: Color(0x24FFFFFF),
     headerFallback: Color(0xFF7B6B65),
@@ -347,6 +353,7 @@ class ProfileColors {
     onHeaderMuted: Color(0x9EFFFFFF),
     quickChip: Color(0x17FFFFFF),
     quickChipContent: Color(0xEBFFFFFF),
+    mutedCard: Color(0xFF26262A),
     avatarRing: Color(0xFFFFFFFF),
     avatarGlow: Color(0x24FFFFFF),
     headerFallback: Color(0xFF5A4F4B),
@@ -389,6 +396,26 @@ class AppTheme {
       Theme.of(context).brightness == Brightness.dark
       ? ProfileColors.dark
       : ProfileColors.light;
+
+  /// 全局 edge-to-edge：系统栏全透明，图标颜色跟随主题。
+  ///
+  /// 各页的背景/滚动内容会一直铺到系统栏下面；需要特殊前景的页面
+  /// （如「我的」页深色头部）再自己用 `AnnotatedRegion` 覆盖图标颜色。
+  static SystemUiOverlayStyle systemUiOverlayStyle(BuildContext context) {
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    return SystemUiOverlayStyle(
+      statusBarColor: transparent,
+      statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+      statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+      systemNavigationBarColor: transparent,
+      systemNavigationBarDividerColor: transparent,
+      systemNavigationBarIconBrightness: dark
+          ? Brightness.light
+          : Brightness.dark,
+      systemNavigationBarContrastEnforced: false,
+      systemStatusBarContrastEnforced: false,
+    );
+  }
 
   /// 首页 6 张入口卡的渐变（每日推荐 / 榜单推荐 / 心动模式 / 雷达歌单 / 漫游 / 相似歌曲）。
   ///

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -114,6 +115,13 @@ Widget getRootWidget({
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: ThemeMode.system,
+      // 全局 edge-to-edge：所有路由都让内容铺到状态栏/导航栏下面，
+      // 系统栏保持透明；「我的」页会再用自己的 AnnotatedRegion 覆盖图标色。
+      builder: (BuildContext context, Widget? child) =>
+          AnnotatedRegion<SystemUiOverlayStyle>(
+            value: AppTheme.systemUiOverlayStyle(context),
+            child: child ?? const SizedBox.shrink(),
+          ),
       // 闪屏不在这里做：Android 12+ 的系统启动屏会盖到首帧绘制完成，
       // Dart 动画会在这段时间白跑，改由 MainActivity 的原生覆盖层接管。
       // 根页走 home，命名路由只登记其余页面
