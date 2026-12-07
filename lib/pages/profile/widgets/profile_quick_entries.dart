@@ -1,6 +1,7 @@
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../constants/app_constants.dart';
 import '../../../theme/app_theme.dart';
 
 /// 快捷入口：最近 / 本地 / 网盘 / 云贝 + 右侧宫格（音乐应用页）。
@@ -15,10 +16,10 @@ class ProfileQuickEntries extends StatelessWidget {
   final void Function(String label) onTapEntry;
 
   static const List<(String, String)> _entries = <(String, String)>[
-    ('assets/icons/profile/recent.svg', '最近'),
-    ('assets/icons/profile/local.svg', '本地'),
-    ('assets/icons/profile/cloud.svg', '网盘'),
-    ('assets/icons/profile/yunbei.svg', '云贝'),
+    (AppConstants.profileRecentIcon, '最近'),
+    (AppConstants.profileLocalIcon, '本地'),
+    (AppConstants.profileCloudIcon, '网盘'),
+    (AppConstants.profileYunbeiIcon, '云贝'),
   ];
 
   @override
@@ -93,7 +94,12 @@ class _QuickChip extends StatelessWidget {
                 colorFilter: ColorFilter.mode(content, BlendMode.srcIn),
               )
             else
-              Icon(Icons.grid_view_rounded, size: 16, color: content),
+              SvgPicture.asset(
+                AppConstants.profileGridIcon,
+                width: 16,
+                height: 16,
+                colorFilter: ColorFilter.mode(content, BlendMode.srcIn),
+              ),
             if (label.isNotEmpty) ...<Widget>[
               const SizedBox(width: 5),
               Text(

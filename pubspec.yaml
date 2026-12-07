@@ -76,6 +76,7 @@ flutter:
   # 底部导航图标（黑色 + alpha，颜色由 Image.asset 的 color + BlendMode.srcIn 决定）
   assets:
     - assets/icons/
+    - assets/icons/search/
     - assets/icons/vip/
     - assets/icons/vip/level/
     - assets/icons/profile/

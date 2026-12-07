@@ -1,3 +1,4 @@
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../constants/app_constants.dart';
@@ -42,7 +43,7 @@ class DailyActionBar extends StatelessWidget {
                   const SizedBox(width: 10),
                   Text(
                     '播放全部',
-                    style: TextStyle(fontSize: 17, color: colors.textPrimary),
+                    style: TextStyle(fontSize: 16, color: colors.textPrimary),
                   ),
                 ],
               ),
@@ -51,7 +52,7 @@ class DailyActionBar extends StatelessWidget {
             GestureDetector(
               onTap: refreshing ? null : onRefresh,
               child: Container(
-                height: 32,
+                height: 28,
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
@@ -72,12 +73,11 @@ class DailyActionBar extends StatelessWidget {
             ),
             const SizedBox(width: 5),
             // 多选还没实现，先只放图标占位
-            Image.asset(
+            SvgPicture.asset(
               AppConstants.multiselectIcon,
               width: 25,
               height: 25,
-              color: colors.iconPlay,
-              colorBlendMode: BlendMode.srcIn,
+              colorFilter: ColorFilter.mode(colors.iconPlay, BlendMode.srcIn),
             ),
           ],
         ),
@@ -93,15 +93,15 @@ class _BrandPlayButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 24,
-      height: 24,
+      width: 20,
+      height: 20,
       decoration: const BoxDecoration(
         color: AppTheme.brand,
         shape: BoxShape.circle,
       ),
       child: Icon(
         Icons.play_arrow_rounded,
-        size: 18,
+        size: 13,
         color: AppTheme.colorsOf(context).onMedia,
       ),
     );

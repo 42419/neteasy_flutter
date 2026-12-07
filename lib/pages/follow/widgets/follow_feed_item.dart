@@ -393,12 +393,14 @@ class _ActionRow extends StatelessWidget {
           behavior: HitTestBehavior.opaque,
           child: Padding(
             padding: const EdgeInsets.only(left: 8),
-            child: Image.asset(
+            child: SvgPicture.asset(
               AppConstants.moreIcon,
               width: 18,
               height: 18,
-              color: colors.textTertiary,
-              colorBlendMode: BlendMode.srcIn,
+              colorFilter: ColorFilter.mode(
+                colors.textTertiary,
+                BlendMode.srcIn,
+              ),
             ),
           ),
         ),

@@ -1,3 +1,4 @@
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../components/cover_thumb.dart';
@@ -62,7 +63,7 @@ class DailySongRow extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 16,
+                        fontSize: 15,
                         height: 1.25,
                         color: playing ? AppTheme.brand : colors.textPrimary,
                       ),
@@ -95,11 +96,14 @@ class DailySongRow extends StatelessWidget {
               const SizedBox(width: 8),
               if (song.mvId > 0) ...<Widget>[
                 // 有 MV 才画徽章：实测 19×17dp，右边距 16 接 ⋮
-                Image.asset(
+                SvgPicture.asset(
                   AppConstants.mvIcon,
+                  width: 19,
                   height: 17,
-                  color: colors.textSecondary,
-                  colorBlendMode: BlendMode.srcIn,
+                  colorFilter: ColorFilter.mode(
+                    colors.textSecondary,
+                    BlendMode.srcIn,
+                  ),
                 ),
                 const SizedBox(width: 16),
               ],
@@ -107,12 +111,14 @@ class DailySongRow extends StatelessWidget {
                 width: 24,
                 height: 40,
                 child: Center(
-                  child: Image.asset(
+                  child: SvgPicture.asset(
                     AppConstants.moreIcon,
                     width: 4,
                     height: 20,
-                    color: colors.textSecondary,
-                    colorBlendMode: BlendMode.srcIn,
+                    colorFilter: ColorFilter.mode(
+                      colors.textSecondary,
+                      BlendMode.srcIn,
+                    ),
                   ),
                 ),
               ),

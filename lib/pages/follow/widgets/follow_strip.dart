@@ -1,3 +1,4 @@
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../components/cover_image.dart';
@@ -141,12 +142,11 @@ class _AllFriendsAvatar extends StatelessWidget {
       alignment: Alignment.center,
       child: RotatedBox(
         quarterTurns: 1,
-        child: Image.asset(
+        child: SvgPicture.asset(
           AppConstants.moreIcon,
-          width: 18,
-          height: 18,
-          color: colors.textTertiary,
-          colorBlendMode: BlendMode.srcIn,
+          width: 25,
+          height: 25,
+          colorFilter: ColorFilter.mode(colors.textTertiary, BlendMode.srcIn),
         ),
       ),
     );

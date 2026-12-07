@@ -1,6 +1,7 @@
 import 'package:lottie/lottie.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../constants/app_constants.dart';
 import '../theme/app_theme.dart';
 
 /// 网易云式的下拉刷新。
@@ -305,7 +306,7 @@ class _PullToRefreshState extends State<PullToRefresh>
             // 动画里只有一条纯黑描边，深色底必须整体换色，否则等于隐形
             colorFilter: ColorFilter.mode(tint, BlendMode.srcIn),
             child: Lottie.asset(
-              'assets/anim/netease_loading.json',
+              AppConstants.loadingAnimation,
               controller: _scrub,
               width: _noteBox,
               height: _noteBox,

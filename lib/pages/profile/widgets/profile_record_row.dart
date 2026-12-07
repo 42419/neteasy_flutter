@@ -2,6 +2,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../components/cover_image.dart';
+import '../../../constants/app_constants.dart';
 import '../../../theme/app_theme.dart';
 import '../../../viewmodels/profile_summary.dart';
 import '../../../viewmodels/user_profile.dart';
@@ -49,7 +50,7 @@ class ProfileRecordRow extends StatelessWidget {
                   // 柱状图标志压在封面正中间
                   Center(
                     child: SvgPicture.asset(
-                      'assets/icons/profile/rank.svg',
+                      AppConstants.profileRankIcon,
                       width: 19,
                       height: 19,
                       colorFilter: ColorFilter.mode(
@@ -73,7 +74,7 @@ class ProfileRecordRow extends StatelessWidget {
                     children: <Widget>[
                       if (user.recordPrivate) ...<Widget>[
                         SvgPicture.asset(
-                          'assets/icons/profile/lock.svg',
+                          AppConstants.profileLockIcon,
                           width: 12,
                           height: 12,
                           colorFilter: ColorFilter.mode(
@@ -96,7 +97,7 @@ class ProfileRecordRow extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 SvgPicture.asset(
-                  'assets/icons/profile/pin.svg',
+                  AppConstants.profilePinIcon,
                   width: 13,
                   height: 13,
                   colorFilter: ColorFilter.mode(

@@ -2,6 +2,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../components/cover_image.dart';
+import '../../../constants/app_constants.dart';
 import '../../../theme/app_theme.dart';
 import '../../../viewmodels/profile_summary.dart';
 import '../../../viewmodels/user_profile.dart';
@@ -59,8 +60,8 @@ class ProfileIdentity extends StatelessWidget {
             if (user.gender != 0)
               SvgPicture.asset(
                 user.isFemale
-                    ? 'assets/icons/profile/gender_female.svg'
-                    : 'assets/icons/profile/gender_male.svg',
+                    ? AppConstants.profileGenderFemaleIcon
+                    : AppConstants.profileGenderMaleIcon,
                 width: 11,
                 height: 11,
                 colorFilter: ColorFilter.mode(
@@ -74,10 +75,14 @@ class ProfileIdentity extends StatelessWidget {
               Text(' · ', style: _onHeaderCaption(colors, profileColors)),
             // 徽章数拿不到就整段不画，不显示「0枚徽章」
             if (data.badgeCount != null) ...<Widget>[
-              Icon(
-                Icons.workspace_premium_outlined,
-                size: 14,
-                color: profileColors.onHeaderSecondary,
+              SvgPicture.asset(
+                AppConstants.profileBadgeIcon,
+                width: 13,
+                height: 14,
+                colorFilter: ColorFilter.mode(
+                  profileColors.onHeaderSecondary,
+                  BlendMode.srcIn,
+                ),
               ),
               const SizedBox(width: 3),
               Text(
@@ -137,10 +142,7 @@ class _VipLevelBadge extends StatelessWidget {
     final String kind = data.svipActive ? 'svip' : 'vip';
     // 图标只做到 7 级，更高的等级先按 7 显示
     final int level = data.vipLevel.clamp(1, 7);
-    return SvgPicture.asset(
-      'assets/icons/vip/level/$kind$level.svg',
-      height: 16,
-    );
+    return SvgPicture.asset(AppConstants.vipLevelIcon(kind, level), height: 16);
   }
 }
 

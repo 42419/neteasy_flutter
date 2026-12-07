@@ -2,6 +2,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../components/cover_image.dart';
+import '../../../constants/app_constants.dart';
 import '../../../theme/app_theme.dart';
 import '../../../viewmodels/user_profile.dart';
 import '../../search/search_page.dart';
@@ -112,14 +113,18 @@ class ProfileTopBar extends StatelessWidget {
               children: <Widget>[
                 IconButton(
                   onPressed: () {},
-                  icon: const Icon(Icons.add_rounded, size: 26),
-                  color: color,
+                  icon: SvgPicture.asset(
+                    AppConstants.addIcon,
+                    width: 18,
+                    height: 18,
+                    colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+                  ),
                   tooltip: '新建',
                 ),
                 IconButton(
                   onPressed: () => SearchPage.open(context),
                   icon: SvgPicture.asset(
-                    'assets/icons/search.svg',
+                    AppConstants.searchIcon,
                     width: 18,
                     height: 18,
                     colorFilter: ColorFilter.mode(color, BlendMode.srcIn),

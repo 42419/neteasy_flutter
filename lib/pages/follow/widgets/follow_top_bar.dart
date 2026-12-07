@@ -47,7 +47,7 @@ class FollowTopBar extends StatelessWidget {
               style: TextStyle(
                 fontSize: 17,
                 height: 1.2,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 color: colors.textPrimary,
               ),
             ),
@@ -60,7 +60,7 @@ class FollowTopBar extends StatelessWidget {
                 IconButton(
                   onPressed: onSearch ?? () {},
                   icon: SvgPicture.asset(
-                    'assets/icons/search.svg',
+                    AppConstants.searchIcon,
                     width: 20,
                     height: 20,
                     colorFilter: ColorFilter.mode(
@@ -84,7 +84,7 @@ class FollowTopBar extends StatelessWidget {
   }
 }
 
-/// 红底白加号。官方是 32dp 的实心圆，比图标按钮更靠右、更醒目
+/// 红底白加号。
 class _ComposeButton extends StatelessWidget {
   const _ComposeButton({this.onTap});
 
@@ -92,6 +92,7 @@ class _ComposeButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppColors colors = AppTheme.colorsOf(context);
     return Semantics(
       button: true,
       label: '发布动态',
@@ -99,17 +100,18 @@ class _ComposeButton extends StatelessWidget {
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
         child: Container(
-          width: 32,
-          height: 32,
+          width: 25,
+          height: 25,
           decoration: const BoxDecoration(
             color: AppTheme.brand,
             shape: BoxShape.circle,
           ),
           alignment: Alignment.center,
           child: SvgPicture.asset(
-            AppConstants.feedPlusIcon,
-            width: 18,
-            height: 18,
+            AppConstants.addIcon,
+            width: 13,
+            height: 13,
+            colorFilter: ColorFilter.mode(colors.onMedia, BlendMode.srcIn),
           ),
         ),
       ),

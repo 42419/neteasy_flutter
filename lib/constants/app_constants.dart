@@ -25,23 +25,75 @@ class AppConstants {
   /// 底部导航：三个图标、没有文字标签，颜色运行时着色（见 `assets/icons/`）。
   static const List<String> bottomTabLabels = <String>['首页', '关注', '我的'];
 
-  static const String tabIconHome = 'assets/icons/tab_home.png';
-  static const String tabIconFollow = 'assets/icons/tab_follow.png';
-  static const String tabIconMine = 'assets/icons/tab_mine.png';
+  static const String tabIconHome = 'assets/icons/tab_home.svg';
+  static const String tabIconFollow = 'assets/icons/tab_follow.svg';
+  static const String tabIconMine = 'assets/icons/tab_mine.svg';
 
   /// VIP / SVIP 徽章：横条状，viewBox 36×16 与 40×16，按高度 16 显示
   static const String vipBadge = 'assets/icons/vip/vip.svg';
   static const String svipBadge = 'assets/icons/vip/svip.svg';
 
-  /// 以下三个是「黑 + alpha」位图，运行时用 srcIn 染色
+  /// 等级徽章按 kind（vip/svip）和等级取图，页面不要自己拼路径。
+  static String vipLevelIcon(String kind, int level) =>
+      'assets/icons/vip/level/$kind$level.svg';
+
+  /// 以下三个是单色 SVG，运行时用 srcIn 染色
   /// 多选：三横 + 勾
-  static const String multiselectIcon = 'assets/icons/multiselect.png';
+  static const String multiselectIcon = 'assets/icons/multiselect.svg';
 
   /// 行内 MV 徽章：圆角方框 + 播放三角
-  static const String mvIcon = 'assets/icons/mv.png';
+  static const String mvIcon = 'assets/icons/mv.svg';
 
   /// 行尾更多（⋮）
-  static const String moreIcon = 'assets/icons/more.png';
+  static const String moreIcon = 'assets/icons/more.svg';
+
+  /// 加号：发布动态、新建歌单、我的页新建等所有入口
+  static const String addIcon = 'assets/icons/add.svg';
+
+  // ---------- 搜索页 ----------
+
+  /// 顶栏 / 搜索框的放大镜（首页、关注、我的、搜索页共用）
+  static const String searchIcon = 'assets/icons/search.svg';
+
+  /// 搜索首页五个快捷入口
+  static const String searchSingerIcon =
+      'assets/icons/search/search_singer.svg';
+  static const String searchStyleIcon = 'assets/icons/search/search_style.svg';
+  static const String searchRankingIcon =
+      'assets/icons/search/search_ranking.svg';
+  static const String searchIdentifyIcon =
+      'assets/icons/search/search_identify.svg';
+  static const String searchAudiobookIcon =
+      'assets/icons/search/search_audiobook.svg';
+
+  /// 搜索历史右侧的清空
+  static const String searchClearIcon = 'assets/icons/search/clear.svg';
+
+  // ---------- 我的页 ----------
+
+  /// 身份区：性别、勋章数
+  static const String profileGenderFemaleIcon =
+      'assets/icons/profile/gender_female.svg';
+  static const String profileGenderMaleIcon =
+      'assets/icons/profile/gender_male.svg';
+  static const String profileBadgeIcon = 'assets/icons/profile/badge.svg';
+
+  /// 最近 / 本地 / 网盘 / 云贝与右侧宫格
+  static const String profileRecentIcon = 'assets/icons/profile/recent.svg';
+  static const String profileLocalIcon = 'assets/icons/profile/local.svg';
+  static const String profileCloudIcon = 'assets/icons/profile/cloud.svg';
+  static const String profileYunbeiIcon = 'assets/icons/profile/yunbei.svg';
+  static const String profileGridIcon = 'assets/icons/profile/grid.svg';
+
+  /// 歌单 / 听歌排行 / 底部操作
+  static const String profileRecentTabIcon =
+      'assets/icons/profile/recent_tab.svg';
+  static const String profileHeartModeIcon =
+      'assets/icons/profile/heart_mode.svg';
+  static const String profileImportIcon = 'assets/icons/profile/import.svg';
+  static const String profileRankIcon = 'assets/icons/profile/rank.svg';
+  static const String profileLockIcon = 'assets/icons/profile/lock.svg';
+  static const String profilePinIcon = 'assets/icons/profile/pin.svg';
 
   // ---------- 关注页 ----------
   // 代码与文件对应关系见图标库的 names.csv，代号即文件名：
@@ -57,15 +109,15 @@ class AppConstants {
   /// 转发 / 分享
   static const String feedForwardIcon = 'assets/icons/share.svg';
 
-  /// 顶栏右侧的加号（自带白色，压在品牌红圆底上）
-  static const String feedPlusIcon = 'assets/icons/add.svg';
-
   /// 大图页左上角的关闭（描边色，靠 srcIn 染白）
   static const String viewerCloseIcon = 'assets/icons/close.svg';
 
   /// 迷你播放器：封面底下的黑胶唱片，以及右侧的播放列表图标
   static const String vinylDisc = 'assets/images/vinyl.webp';
   static const String queueIcon = 'assets/icons/mini_player/queue.svg';
+
+  /// 下拉刷新的音符描边动画
+  static const String loadingAnimation = 'assets/anim/netease_loading.json';
 
   /// 请求网易云图片 CDN（music.126.net）时必须带的头。
   ///

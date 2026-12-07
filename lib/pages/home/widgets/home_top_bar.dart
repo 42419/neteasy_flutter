@@ -44,7 +44,7 @@ class HomeTopBar extends StatelessWidget {
           IconButton(
             onPressed: () => SearchPage.open(context),
             icon: SvgPicture.asset(
-              'assets/icons/search.svg',
+              AppConstants.searchIcon,
               width: 18,
               height: 18,
               colorFilter: ColorFilter.mode(

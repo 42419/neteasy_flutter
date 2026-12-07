@@ -1,3 +1,4 @@
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../components/mini_player/mini_player.dart';
@@ -85,8 +86,7 @@ class _MainPageState extends State<MainPage> {
     );
   }
 
-  /// 图标是「黑色 + alpha」的透明位图，
-  /// 用 srcIn 直接染色，选中/未选中只改 color。
+  /// 图标是单色 SVG，用 srcIn 染色，选中/未选中只改颜色。
   Widget _buildNavItem({
     required int index,
     required String asset,
@@ -102,12 +102,14 @@ class _MainPageState extends State<MainPage> {
         child: InkWell(
           onTap: () => setState(() => _index = index),
           child: Center(
-            child: Image.asset(
+            child: SvgPicture.asset(
               asset,
               width: 24,
               height: 24,
-              color: selected ? colors.textPrimary : colors.textTertiary,
-              colorBlendMode: BlendMode.srcIn,
+              colorFilter: ColorFilter.mode(
+                selected ? colors.textPrimary : colors.textTertiary,
+                BlendMode.srcIn,
+              ),
             ),
           ),
         ),
