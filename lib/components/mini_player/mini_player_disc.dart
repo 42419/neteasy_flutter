@@ -1,4 +1,5 @@
 import 'package:audio_service/audio_service.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../constants/app_constants.dart';
@@ -28,10 +29,10 @@ class _MiniPlayerDiscState extends State<MiniPlayerDisc>
   /// 唱片上盖的封面直径：截图量出来是 89/132 ≈ 三分之二
   static const double _coverSize = 30;
 
-  /// 唱片素材自带一圈透明留白：只有中间 83% 是不透明的。
-  /// 按 44dp 原样画，可见唱片只剩 36.6dp，黑环细得几乎看不出来，
-  /// 所以放大到 1/0.83，让可见直径正好等于胶囊高度。
-  static const double _discScale = 1 / 0.832;
+  /// 唱片素材自带一圈透明留白：1200 的画布上唱片直径约 1107，
+  /// 只有中间 92.3% 是不透明的。按 44dp 原样画，可见唱片只剩 40.6dp，
+  /// 黑环细得几乎看不出来，所以放大到 1/0.9225，让可见直径正好等于胶囊高度。
+  static const double _discScale = 1 / 0.9225;
 
   late final AnimationController _spin = AnimationController(
     vsync: this,
@@ -81,11 +82,10 @@ class _MiniPlayerDiscState extends State<MiniPlayerDisc>
             // 放大到可见直径 44dp，多出来的透明边被胶囊的圆角裁掉
             Transform.scale(
               scale: _discScale,
-              child: Image.asset(
+              child: SvgPicture.asset(
                 AppConstants.vinylDisc,
                 width: MiniPlayerMetrics.height,
                 height: MiniPlayerMetrics.height,
-                filterQuality: FilterQuality.medium,
               ),
             ),
             ClipOval(

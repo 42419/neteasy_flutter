@@ -1,5 +1,7 @@
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../constants/app_constants.dart';
 import '../../../theme/app_theme.dart';
 import '../../../utils/format.dart';
 import '../../../viewmodels/rank.dart';
@@ -58,7 +60,15 @@ class RankCard extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
-                        Icon(Icons.headphones, size: 13, color: colors.onMedia),
+                        SvgPicture.asset(
+                          AppConstants.headphonesIcon,
+                          width: 11,
+                          height: 11,
+                          colorFilter: ColorFilter.mode(
+                            colors.onMedia,
+                            BlendMode.srcIn,
+                          ),
+                        ),
                         const SizedBox(width: 1),
                         Text(
                           formatCount(rank.playCount),

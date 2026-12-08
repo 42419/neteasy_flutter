@@ -37,12 +37,15 @@ class AppConstants {
   static String vipLevelIcon(String kind, int level) =>
       'assets/icons/vip/level/$kind$level.svg';
 
-  /// 以下三个是单色 SVG，运行时用 srcIn 染色
+  /// 以下几个是单色 SVG，运行时用 srcIn 染色
   /// 多选：三横 + 勾
   static const String multiselectIcon = 'assets/icons/multiselect.svg';
 
   /// 行内 MV 徽章：圆角方框 + 播放三角
   static const String mvIcon = 'assets/icons/mv.svg';
+
+  /// 首页卡片的播放量耳机（排行榜卡、歌单卡共用）
+  static const String headphonesIcon = 'assets/icons/headphones.svg';
 
   /// 行尾更多（⋮）
   static const String moreIcon = 'assets/icons/more.svg';
@@ -113,7 +116,7 @@ class AppConstants {
   static const String viewerCloseIcon = 'assets/icons/close.svg';
 
   /// 迷你播放器：封面底下的黑胶唱片，以及右侧的播放列表图标
-  static const String vinylDisc = 'assets/images/vinyl.webp';
+  static const String vinylDisc = 'assets/images/vinyl.svg';
   static const String queueIcon = 'assets/icons/mini_player/queue.svg';
 
   /// 下拉刷新的音符描边动画

@@ -1,6 +1,8 @@
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../components/cover_image.dart';
+import '../../../constants/app_constants.dart';
 import '../../../theme/app_theme.dart';
 import '../../../utils/format.dart';
 import '../../../viewmodels/home_block.dart';
@@ -57,10 +59,14 @@ class CoverCard extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: <Widget>[
-                            Icon(
-                              Icons.headphones,
-                              size: 12,
-                              color: colors.onMedia,
+                            SvgPicture.asset(
+                              AppConstants.headphonesIcon,
+                              width: 11,
+                              height: 11,
+                              colorFilter: ColorFilter.mode(
+                                colors.onMedia,
+                                BlendMode.srcIn,
+                              ),
                             ),
                             const SizedBox(width: 2),
                             Text(
