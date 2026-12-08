@@ -14,21 +14,43 @@ class SongBadges extends StatelessWidget {
     if (badges.isEmpty) {
       return const SizedBox.shrink();
     }
+
     final Color qualityTag = AppTheme.searchOf(context).qualityTag;
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         for (final String label in badges)
           Padding(
             padding: const EdgeInsets.only(right: 4),
-            child: OutlineTag(
-              label: label,
-              color: (label == '原唱' || label == 'VIP')
-                  ? AppTheme.brand
-                  : qualityTag,
-            ),
+            child: (label == '原唱' || label == 'VIP')
+                ? FilledTag(label: label, color: AppTheme.brand)
+                : OutlineTag(label: label, color: qualityTag),
           ),
       ],
+    );
+  }
+}
+
+/// 红底白字标签：原唱、VIP。
+class FilledTag extends StatelessWidget {
+  const FilledTag({super.key, required this.label, required this.color});
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(2),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(fontSize: 10, height: 1.5, color: Colors.white),
+      ),
     );
   }
 }
@@ -43,14 +65,14 @@ class OutlineTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 1.5),
       decoration: BoxDecoration(
         border: Border.all(color: color, width: 0.8),
         borderRadius: BorderRadius.circular(2),
       ),
       child: Text(
         label,
-        style: TextStyle(fontSize: 10, height: 1.5, color: color),
+        style: TextStyle(fontSize: 10, height: 1.4, color: color),
       ),
     );
   }
@@ -71,7 +93,7 @@ class SearchLabelChips extends StatelessWidget {
       children: <Widget>[
         for (final SearchLabel label in labels)
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
             decoration: BoxDecoration(
               color: fill,
               borderRadius: BorderRadius.circular(2),
@@ -83,7 +105,7 @@ class SearchLabelChips extends StatelessWidget {
                   label.text,
                   style: const TextStyle(
                     fontSize: 10.5,
-                    height: 1.4,
+                    height: 1.2,
                     color: AppTheme.brand,
                   ),
                 ),

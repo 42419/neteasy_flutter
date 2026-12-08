@@ -170,12 +170,16 @@ class MiniPlayerBar extends StatelessWidget {
         children: <InlineSpan>[
           TextSpan(
             text: item.title,
-            style: TextStyle(fontSize: 15, color: colors.textPrimary),
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: colors.textPrimary,
+            ),
           ),
           if (artist.isNotEmpty)
             TextSpan(
               text: ' - $artist',
-              style: TextStyle(fontSize: 15, color: colors.textDescription),
+              style: TextStyle(fontSize: 14, color: colors.textSecondary),
             ),
         ],
       ),

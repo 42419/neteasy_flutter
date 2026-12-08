@@ -58,7 +58,7 @@ class SearchLyricTile extends StatelessWidget {
                         words: words,
                         maxLines: 1,
                         style: TextStyle(
-                          fontSize: 17,
+                          fontSize: 16,
                           height: 1.3,
                           color: colors.textPrimary,
                         ),
@@ -90,7 +90,7 @@ class SearchLyricTile extends StatelessWidget {
                   size: 26,
                   color: colors.textTertiary,
                 ),
-                const SizedBox(width: 2),
+                const SizedBox(width: 10),
                 Icon(
                   Icons.more_vert_rounded,
                   size: 22,
@@ -116,7 +116,7 @@ class SearchLyricTile extends StatelessWidget {
                     (expanded ? hit.lyric : hit.matchedLyric).trim(),
                     words: lyricWords,
                     style: TextStyle(
-                      fontSize: 16,
+                      fontSize: 15,
                       height: 1.6,
                       color: colors.textPrimary,
                     ),

@@ -138,37 +138,43 @@ class _SearchHistorySectionState extends State<SearchHistorySection> {
                 height: _chipHeight,
                 child: Stack(
                   children: <Widget>[
+                    // 1. 底层：渲染所有标签，并使用 ShaderMask 做平滑渐隐
                     Positioned.fill(
-                      child: ClipRect(
-                        child: OverflowBox(
-                          alignment: Alignment.topLeft,
-                          minHeight: 0,
-                          maxHeight: double.infinity,
-                          child: chips,
+                      child: ShaderMask(
+                        shaderCallback: (Rect bounds) {
+                          return const LinearGradient(
+                            begin: Alignment.centerLeft,
+                            end: Alignment.centerRight,
+                            colors: <Color>[
+                              Colors.white, // 完全不透明
+                              Colors.white, // 渐变开始前保持完全不透明
+                              Colors.transparent, // 完全透明
+                            ],
+                            stops: <double>[0.0, 0.7, 0.9],
+                          ).createShader(bounds);
+                        },
+                        blendMode: BlendMode.dstIn,
+                        child: ClipRect(
+                          child: OverflowBox(
+                            alignment: Alignment.topLeft,
+                            minHeight: 0,
+                            maxHeight: double.infinity,
+                            child: chips,
+                          ),
                         ),
                       ),
                     ),
+
+                    // 2. 顶层：固定的展开按钮，不受渐隐影响
                     Positioned(
                       right: 0,
                       top: 0,
                       bottom: 0,
-                      child: Container(
-                        padding: const EdgeInsets.only(left: 36),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: <Color>[
-                              AppTheme.transparent,
-                              colors.background,
-                            ],
-                            stops: const <double>[0, 0.4],
-                          ),
-                        ),
-                        child: Center(
-                          child: _ChevronButton(
-                            up: false,
-                            colors: colors,
-                            onTap: () => setState(() => _expanded = true),
-                          ),
+                      child: Center(
+                        child: _ChevronButton(
+                          up: false,
+                          colors: colors,
+                          onTap: () => setState(() => _expanded = true),
                         ),
                       ),
                     ),
@@ -204,10 +210,9 @@ class _Chip extends StatelessWidget {
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxWidth),
         child: Container(
-          height: _SearchHistorySectionState._chipHeight,
-          alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(
             horizontal: _SearchHistorySectionState._chipPadding,
+            vertical: 5,
           ),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),

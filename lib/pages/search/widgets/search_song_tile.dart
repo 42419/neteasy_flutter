@@ -43,7 +43,7 @@ class SearchSongTile extends StatelessWidget {
                     words: words,
                     maxLines: 1,
                     style: TextStyle(
-                      fontSize: 17,
+                      fontSize: 16,
                       height: 1.3,
                       color: colors.textPrimary,
                     ),

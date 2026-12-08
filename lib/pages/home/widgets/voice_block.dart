@@ -165,7 +165,7 @@ class BookTile extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 16,
                   height: 1.25,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   color: colors.textPrimary,
                 ),
               ),
@@ -223,7 +223,7 @@ class BookTile extends StatelessWidget {
                 book.score,
                 style: AppTheme.numeric(
                   TextStyle(
-                    fontSize: 21,
+                    fontSize: 18,
                     height: 1.1,
                     fontWeight: FontWeight.w700,
                     color: colors.textPrimary,
