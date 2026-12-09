@@ -14,14 +14,24 @@ object RustBackend {
     /**
      * 启动本地 HTTP 后端（只监听 127.0.0.1）。
      *
-     * 端口绑定成功后才返回 `true`；已经在运行、参数无效或绑定失败（比如端口被占用）时返回 `false`。
+     * [port] 传 0 表示由系统分配空闲端口。返回实际监听端口，0 表示参数无效或绑定失败；
+     * 已经在运行时直接返回当前端口（幂等）。
      * 设备 ID、xeapi 公钥、游客 token 缓存在 [dataDir]，热启动不需要再联网初始化。
      */
     @JvmStatic
-    external fun start(dataDir: String, port: Int): Boolean
+    external fun start(dataDir: String, port: Int): Int
 
     /**
-     * 停止后端并等待它的线程退出；之后可以再次 [start]（同一个端口可以立刻重新监听）。
+     * 当前监听的端口；没在运行时返回 0。
+     *
+     * 诊断用：运行期查端口走 `BackendLauncher.currentPort()`（它缓存了启动结果，
+     * 不依赖这个符号——旧版 .so 没有导出它）。
+     */
+    @JvmStatic
+    external fun port(): Int
+
+    /**
+     * 停止后端并等待它的线程退出；之后可以再次 [start]。
      * 确实停掉了一个正在运行的后端返回 `true`，本来就没在运行返回 `false`。
      */
     @JvmStatic

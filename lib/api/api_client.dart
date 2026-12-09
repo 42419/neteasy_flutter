@@ -2,12 +2,14 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import '../constants/app_constants.dart';
 import '../utils/cookie_store.dart';
 import '../utils/result.dart';
+import 'backend_launcher.dart';
 
-/// 访问内嵌 Rust 后端（`127.0.0.1:19800`）的客户端。
+/// 访问内嵌 Rust 后端（`127.0.0.1:<系统分配的端口>`）的客户端。
 ///
 /// 三条约定：
 /// - 自动携带/回传 cookie，并持久化到 [CookieStore]，登录态跨重启不丢
@@ -16,6 +18,10 @@ import '../utils/result.dart';
 ///   会吞掉真正的 HTTP 错误，还可能重复提交。
 /// - 错误信息优先用后端的 `neteasyHint`（例如触发风控），其次 `msg`，最后才是状态码
 ///
+/// 端口不写死：后端监听系统分配的空闲端口，首次请求前通过 [BackendLauncher] 取回
+/// 实际值再覆盖 Dio 的 baseUrl（Android 上端口每次启动都可能不同）。
+/// 注入 [dio] 且不传 `resolveBaseUrl` 时，视为调用方自带地址（测试用），不再解析端口。
+///
 /// 本地 cookie 由调用方在启动时读好（[CookieStore.load] 要解 Keystore，
 /// 没法在同步构造器里完成），通过 `initialCookies` 传进来。
 class ApiClient {
@@ -23,7 +29,10 @@ class ApiClient {
     Dio? dio,
     CookieStore? cookieStore,
     Map<String, String> initialCookies = const <String, String>{},
+    Future<String> Function()? resolveBaseUrl,
   }) : _cookieStorage = cookieStore,
+       _resolveBaseUrl =
+           resolveBaseUrl ?? (dio == null ? BackendLauncher.baseUrl : null),
        _dio =
            dio ??
            Dio(
@@ -47,6 +56,12 @@ class ApiClient {
 
   final Dio _dio;
   final CookieStore? _cookieStorage;
+
+  /// 解析后端地址；注入 dio 时为 null（地址由调用方负责）。
+  final Future<String> Function()? _resolveBaseUrl;
+
+  /// 端口只解析一次；失败时置回 null，下次请求再试。
+  Future<String>? _baseUrlFuture;
 
   final Map<String, String> _cookies = <String, String>{};
 
@@ -78,6 +93,7 @@ class ApiClient {
   Future<Result<Map<String, dynamic>>> _execute(
     Future<Response<dynamic>> Function() send,
   ) async {
+    await _ensureBaseUrl();
     DioException? lastConnectError;
     for (int attempt = 0; attempt < _maxConnectRetries; attempt++) {
       try {
@@ -118,6 +134,21 @@ class ApiClient {
         cause: lastConnectError,
       ),
     );
+  }
+
+  /// 解析后端地址并写回 Dio；失败时保留原 baseUrl，下一次请求会再试。
+  Future<void> _ensureBaseUrl() async {
+    final Future<String> Function()? resolve = _resolveBaseUrl;
+    if (resolve == null) {
+      return;
+    }
+    try {
+      final String baseUrl = await (_baseUrlFuture ??= resolve());
+      _dio.options.baseUrl = baseUrl;
+    } catch (e) {
+      _baseUrlFuture = null;
+      debugPrint('解析后端端口失败：$e');
+    }
   }
 
   /// 解析 Set-Cookie（Dio 给的是原始头，自己拆 name=value）

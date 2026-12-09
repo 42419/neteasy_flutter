@@ -2,11 +2,15 @@
 class AppConstants {
   AppConstants._();
 
-  /// 内嵌 Rust 后端的本地端口，必须与 `BackendService.kt` 的 `PORT` 一致。
-  static const int backendPort = 19800;
+  /// 桌面调试与单元测试用的默认端口。
+  ///
+  /// Android 上不再写死端口：后端监听系统分配的空闲端口，实际值由
+  /// `api/backend_launcher.dart` 通过 MethodChannel 取回后再拼地址。
+  static const int backendFallbackPort = 19800;
 
-  /// 后端地址（只监听本机回环）。
-  static const String backendBaseUrl = 'http://127.0.0.1:$backendPort';
+  /// 默认后端地址（桌面调试 / 测试）；Android 上以 `api/backend_launcher.dart`
+  /// 解析出的实际端口为准，这里只是兜底。
+  static String get backendBaseUrl => 'http://127.0.0.1:$backendFallbackPort';
 
   /// 首页二级 tab
   /// 当前只有「推荐」有内容，其余仅保留选中态。

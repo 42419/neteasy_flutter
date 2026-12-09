@@ -7,8 +7,8 @@ import top.yunov.neteasy.bridge.BackendService
 /**
  * 进程启动时拉起本地 Rust 后端（neteasy-backend）。
  *
- * Flutter 侧不感知 Kotlin 的存在，只请求 http://127.0.0.1:19800。
- * 冷启动就绪由 Dart 侧的 ApiClient 轮询等待（只对"连不上"重试）。
+ * 后端监听系统分配的空闲端口（见 `bridge/BackendLauncher.kt`），Flutter 侧启动后
+ * 通过 MethodChannel 取回实际端口再拼 baseUrl，不再依赖写死的 19800。
  */
 class NeteasyApplication : Application() {
     override fun onCreate() {

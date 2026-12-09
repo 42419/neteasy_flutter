@@ -128,4 +128,29 @@ void main() {
     await api.get('/homepage/block/page');
     expect(adapter.requests.first.headers['cookie'], 'MUSIC_U=saved42');
   });
+
+  test('解析出的端口会覆盖 Dio 的 baseUrl（后端端口随机）', () async {
+    final _FakeAdapter adapter = _FakeAdapter(
+      (RequestOptions options) async => ResponseBody.fromString(
+        jsonEncode(<String, dynamic>{'ok': true}),
+        200,
+      ),
+    );
+
+    final ApiClient api = ApiClient(
+      dio: Dio(
+        BaseOptions(
+          baseUrl: AppConstants.backendBaseUrl,
+          validateStatus: (int? status) => status != null,
+        ),
+      )..httpClientAdapter = adapter,
+      resolveBaseUrl: () async => 'http://127.0.0.1:41234',
+    );
+
+    await api.get('/banner');
+    expect(
+      adapter.requests.single.uri.toString(),
+      'http://127.0.0.1:41234/banner',
+    );
+  });
 }

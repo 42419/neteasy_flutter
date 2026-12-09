@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'api/backend_launcher.dart';
 import 'player/netease_audio_handler.dart';
 import 'routes/app_router.dart';
 import 'utils/cookie_store.dart';
@@ -11,6 +12,9 @@ import 'viewmodels/home_snapshot.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // 后端端口由系统分配（见 api/backend_launcher.dart），先把解析跑起来；
+  // 下面的快照/Keystore/音频服务都要 await，正好把这些耗时叠在一起。
+  BackendLauncher.warmUp();
   // 内容延伸到状态栏下方，由各页自己补安全区
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   // 首页快照必须在第一帧之前读出来，否则会先闪一下骨架屏。

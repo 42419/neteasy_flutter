@@ -8,17 +8,18 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
-import java.io.File
-import top.yunov.neteasy.RustBackend
 
 /**
  * 前台服务：运行内嵌的 Rust 后端（neteasy-backend）。
  *
- * - 直接调用 JNI 的 [RustBackend.start]，端口 127.0.0.1:19800 绑定成功后才返回
+ * - 端口交给 [BackendLauncher] 决定（系统分配的空闲端口），绑定成功后才返回
+ * - 实际端口写进通知文本，方便对照 logcat 与外部工具
  * - 设备 ID / xeapi 公钥 / 游客 token 缓存在 filesDir/neteasy-backend，热启动即刻可用
  *
  * 来源：`D:/Documents/AndroidProjects/neteasy`（Kotlin 版）的
@@ -29,13 +30,9 @@ class BackendService : Service() {
     companion object {
         private const val TAG = "BackendService"
         private const val CHANNEL_ID = "backend_service"
+
+        /** 通知 id，与端口无关（端口是系统分配的，见 [BackendLauncher]） */
         private const val NOTIF_ID = 19800
-
-        /** 后端监听的端口，Dart 侧 ApiClient 的 baseUrl 必须与它一致 */
-        const val PORT = 19800
-
-        /** 后端的数据目录名；存设备 ID 等运行必需的状态，清理缓存时要跳过 */
-        const val DATA_DIR_NAME = "neteasy-backend"
 
         /** 拉起后端服务。Android 8+ 必须走 startForegroundService。 */
         fun start(context: Context) {
@@ -48,54 +45,58 @@ class BackendService : Service() {
         }
     }
 
+    private val mainHandler = Handler(Looper.getMainLooper())
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
         Log.i(TAG, "BackendService onCreate")
-        startAsForeground()
+        ensureChannel()
+        // Android 要求 startForegroundService 之后 5 秒内必须 startForeground，
+        // 而此刻端口还没绑定，先挂「启动中」的通知，拿到端口后再更新文本。
+        startAsForeground(port = 0)
         Thread {
-            try {
-                val dataDir = File(filesDir, DATA_DIR_NAME).apply { mkdirs() }
-                if (RustBackend.isRunning()) {
-                    // 服务被系统重建/重复拉起时，后端线程其实一直在跑，不需要再启动
-                    Log.i(TAG, "后端已在运行，跳过启动")
-                    return@Thread
-                }
-                val startedAt = System.nanoTime()
-                val started = RustBackend.start(dataDir.absolutePath, PORT)
-                val cost = (System.nanoTime() - startedAt) / 1_000_000
-                if (started) {
-                    Log.i(TAG, "后端已启动（端口已绑定，耗时 ${cost}ms）")
-                } else {
-                    // 多半是端口被别的进程占用；Dart 侧会连接失败并把错误展示出来
-                    Log.e(TAG, "后端启动失败（端口 $PORT 可能被占用）")
-                }
-            } catch (t: Throwable) {
-                Log.e(TAG, "启动 Rust 后端失败", t)
+            val port = BackendLauncher.startBlocking(applicationContext)
+            if (port > 0) {
+                Log.i(TAG, "后端已启动（http://127.0.0.1:$port）")
+            } else {
+                Log.e(TAG, "后端启动失败，详见 neteasy-backend 日志")
             }
+            mainHandler.post { startAsForeground(port) }
         }.start()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
 
     override fun onDestroy() {
+        mainHandler.removeCallbacksAndMessages(null)
         Log.i(TAG, "BackendService onDestroy（后端线程不受服务生命周期管理，进程存活时仍会运行）")
         super.onDestroy()
     }
 
-    private fun startAsForeground() {
-        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.createNotificationChannel(
+    private fun ensureChannel() {
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        manager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, "neteasy 后端服务", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "运行本地后端（localhost:$PORT）"
+                description = "运行本地后端（127.0.0.1）"
             }
         )
+    }
+
+    /** [port] 为 0 表示还在启动中。 */
+    private fun startAsForeground(port: Int) {
+        val text =
+            if (port > 0) {
+                "后端运行中（http://127.0.0.1:$port）"
+            } else {
+                "后端启动中…"
+            }
         val notification: Notification =
             NotificationCompat
                 .Builder(this, CHANNEL_ID)
                 .setContentTitle("neteasy 后端服务")
-                .setContentText("后端运行中（http://127.0.0.1:$PORT）")
+                .setContentText(text)
                 .setSmallIcon(applicationInfo.icon)
                 .setOngoing(true)
                 .build()

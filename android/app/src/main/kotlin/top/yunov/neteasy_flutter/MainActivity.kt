@@ -15,6 +15,9 @@ import com.airbnb.lottie.LottieProperty
 import com.airbnb.lottie.model.KeyPath
 import com.airbnb.lottie.value.LottieValueCallback
 import com.ryanheise.audioservice.AudioServiceActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+import top.yunov.neteasy.bridge.BackendLauncher
 
 // audio_service 要求 Activity 与后台播放服务共用同一个 FlutterEngine，
 // 继承 AudioServiceActivity 即可，它本身就是 FlutterActivity。
@@ -24,6 +27,40 @@ class MainActivity : AudioServiceActivity() {
     private var splashStarted = false
     private val handler = Handler(Looper.getMainLooper())
     private val splashFallback = Runnable { startSplashAnimation() }
+
+    /**
+     * 把内嵌后端的实际端口交给 Dart。
+     *
+     * 端口由系统分配（见 [BackendLauncher]），Dart 侧拼 baseUrl 前必须问一次；
+     * `startServer` 是幂等的，前台服务已经在跑时直接返回同一个端口。
+     */
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, BACKEND_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "startServer" -> {
+                        // JNI 会阻塞到端口绑定完成，不能占住平台主线程
+                        Thread {
+                            val port = BackendLauncher.startBlocking(applicationContext)
+                            handler.post {
+                                // Activity 可能已经销毁，回复失败不该再抛出去
+                                runCatching {
+                                    if (port > 0) {
+                                        result.success(port)
+                                    } else {
+                                        result.error("START_FAILED", "内嵌后端启动失败", null)
+                                    }
+                                }
+                            }
+                        }.start()
+                    }
+                    "serverPort" -> result.success(BackendLauncher.currentPort())
+                    "isRunning" -> result.success(BackendLauncher.currentPort() > 0)
+                    else -> result.notImplemented()
+                }
+            }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -163,5 +200,8 @@ class MainActivity : AudioServiceActivity() {
         const val SPLASH_END_FRAME = 42
         const val FADE_OUT_MS = 250L
         const val SPLASH_TIMEOUT_MS = 3000L
+
+        /** 与 `lib/api/backend_launcher.dart` 里的 channel 名字必须一致 */
+        const val BACKEND_CHANNEL = "top.yunov.neteasy_flutter/backend"
     }
 }
