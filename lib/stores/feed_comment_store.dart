@@ -98,7 +98,7 @@ class FeedCommentStore extends ChangeNotifier {
     switch (result) {
       case Ok(:final FeedCommentPage value):
         _page = FeedCommentPage(
-          // 后端偶尔不给 total，别把已有的数字冲成 0
+          // 后端偶尔不给 total，不要把已有的数字冲成 0
           total: value.total == 0 ? (_page?.total ?? 0) : value.total,
           comments: <FeedComment>[...comments, ...value.comments],
           more: value.more,

@@ -118,6 +118,44 @@ class FeedEvent {
     this.topEvent = false,
   });
 
+  /// 局部更新。`id` / `type` / `timeMs` / `user` 是身份，不参与更新。
+  ///
+  /// 点赞这类「同一条动态改一个字段」的操作靠它，不要在页面里重建整个对象
+  /// ——漏一个字段就会把正文或配图清掉。
+  FeedEvent copyWith({
+    String? text,
+    String? title,
+    List<FeedPic>? pics,
+    FeedPlaylist? playlist,
+    FeedSong? song,
+    bool? liked,
+    int? likedCount,
+    int? commentCount,
+    int? shareCount,
+    String? threadId,
+    String? location,
+    bool? topEvent,
+  }) {
+    return FeedEvent(
+      id: id,
+      type: type,
+      timeMs: timeMs,
+      user: user,
+      text: text ?? this.text,
+      title: title ?? this.title,
+      pics: pics ?? this.pics,
+      playlist: playlist ?? this.playlist,
+      song: song ?? this.song,
+      liked: liked ?? this.liked,
+      likedCount: likedCount ?? this.likedCount,
+      commentCount: commentCount ?? this.commentCount,
+      shareCount: shareCount ?? this.shareCount,
+      threadId: threadId ?? this.threadId,
+      location: location ?? this.location,
+      topEvent: topEvent ?? this.topEvent,
+    );
+  }
+
   /// 图文动态（实测关注流里最多的一类）
   static const int typeText = 35;
 

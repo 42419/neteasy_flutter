@@ -11,20 +11,17 @@ import 'backend_launcher.dart';
 
 /// 访问内嵌 Rust 后端（`127.0.0.1:<系统分配的端口>`）的客户端。
 ///
-/// 三条约定：
-/// - 自动携带/回传 cookie，并持久化到 [CookieStore]，登录态跨重启不丢
-/// - **只对「连接建立失败」重试**：后端在进程内由 [BackendLauncher] 异步拉起，冷启动时
-///   第一批请求可能比端口绑定更早，此时是 connection refused 而不是超时。放宽成「任何错误都重试」
-///   会吞掉真正的 HTTP 错误，还可能重复提交。
-/// - 错误信息优先用后端的 `neteasyHint`（例如触发风控），其次 `msg`，最后才是状态码
+/// 约定：
+/// - cookie 自动携带/回传并持久化到 [CookieStore]，登录态跨重启不丢；
+///   启动时读好的那份由调用方通过 `initialCookies` 传入（解 Keystore 是异步的，
+///   同步构造器里读不了）。
+/// - **只对「连接建立失败」重试**：冷启动时第一批请求可能早于端口绑定，此时是
+///   connection refused 而不是超时；放宽成「任何错误都重试」会吞掉真正的 HTTP 错误，
+///   还可能重复提交。
+/// - 错误文案优先 `neteasyHint`（例如触发风控），其次 `msg`，最后才是状态码。
 ///
-/// 端口不写死：每次尝试前把最新解析到的地址写到 Dio 上（Android 上端口每次启动都可能不同，
-/// 后端被重启后还会变），由 [BackendLauncher] 解析。连不上时通知它重启后端——
-/// 重启后端口可能变了，下一次重试用的就是新值。
-/// 注入 [dio] 且不传 `resolveBaseUrl` 时，视为调用方自带地址（测试用），不再解析端口。
-///
-/// 本地 cookie 由调用方在启动时读好（[CookieStore.load] 要解 Keystore，
-/// 没法在同步构造器里完成），通过 `initialCookies` 传进来。
+/// 端口由 [BackendLauncher] 解析，每次尝试前重新写进 Dio：后端重启后端口会变，
+/// 连不上时由它负责重启。注入 [dio] 且不传 `resolveBaseUrl` 时按「调用方自带地址」处理。
 class ApiClient {
   ApiClient({
     Dio? dio,

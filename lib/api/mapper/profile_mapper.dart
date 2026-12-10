@@ -33,7 +33,7 @@ UserProfile? toUserDetail(Map<dynamic, dynamic> json, {int fallbackUid = 0}) {
     followeds: asInt(profile?['followeds']),
     level: asInt(json['level'] ?? profile?['level']),
     listenSongs: asInt(json['listenSongs'] ?? profile?['listenSongs']),
-    // 字段缺失时按「公开」处理：拿不到就别挂锁，免得误导
+    // 字段缺失时按「公开」处理：拿不到时不显示锁，避免误导
     recordPrivate: json['peopleCanSeeMyPlayRecord'] == false,
   );
 }

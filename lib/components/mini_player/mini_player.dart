@@ -10,6 +10,7 @@ import 'mini_player_disc.dart';
 import 'mini_player_play_button.dart';
 import 'mini_player_queue_button.dart';
 import 'mini_player_scrim.dart';
+import '../app_toast.dart';
 
 /// 给页面 body 额外留出迷你播放器的渐隐高度。
 ///
@@ -93,13 +94,13 @@ class MiniPlayerBar extends StatelessWidget {
     final double bottomInset = safeBottom
         ? MediaQuery.paddingOf(context).bottom
         : 0;
-    // 三键导航的 inset 比目标距离还大时，别算出负留白
+    // 三键导航的 inset 比目标距离还大时，避免算出负留白
     final double bottomGap = safeBottom
         ? math.max(_gap, _bottomDistance - bottomInset)
         : _gap;
 
     // 没有歌就彻底不占位置；有歌立刻出现。
-    // 别用 AnimatedSize 做 0 → 60dp 的高度动画：页面被别的路由盖住时
+    // 不要用 AnimatedSize 做 0 → 60dp 的高度动画：页面被别的路由盖住时
     // TickerMode 是关的，动画推不动，回到这个页面就可能卡在 0 高度，
     // 看起来像「迷你播放器没了」。
     if (item == null) {
@@ -138,22 +139,28 @@ class MiniPlayerBar extends StatelessWidget {
                 ),
               ],
             ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(height / 2),
-              child: Row(
-                children: <Widget>[
-                  MiniPlayerDisc(item: item, playing: player.playing),
-                  const SizedBox(width: _titleGap),
-                  Expanded(child: _buildTitle(item, colors)),
-                  MiniPlayerPlayButton(
-                    player: player,
-                    item: item,
-                    colors: colors,
-                  ),
-                  const SizedBox(width: 2),
-                  MiniPlayerQueueButton(colors: colors),
-                  const SizedBox(width: _trailingPadding),
-                ],
+            // 整条胶囊可点：以后进播放页只换这个回调，不用再动布局。
+            // 播放键与队列键各自有手势，会先吃掉自己的点击。
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => showAppToast(context, '播放页暂未支持'),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(height / 2),
+                child: Row(
+                  children: <Widget>[
+                    MiniPlayerDisc(item: item, playing: player.playing),
+                    const SizedBox(width: _titleGap),
+                    Expanded(child: _buildTitle(item, colors)),
+                    MiniPlayerPlayButton(
+                      player: player,
+                      item: item,
+                      colors: colors,
+                    ),
+                    const SizedBox(width: 2),
+                    MiniPlayerQueueButton(colors: colors),
+                    const SizedBox(width: _trailingPadding),
+                  ],
+                ),
               ),
             ),
           ),

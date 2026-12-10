@@ -95,6 +95,15 @@ HomeSnapshot _sample() {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  // 序列化对称性：写 → 读 → 再写，两份 JSON 必须完全一致。
+  // 只要某个字段只写不读，第二次写就会丢它——手写 mapper 最容易犯的错。
+  test('快照往返稳定，两份 JSON 一致', () {
+    final Map<String, dynamic> first = snapshotToJson(_sample());
+    final HomeSnapshot? back = snapshotFromJson(first);
+    expect(back, isNotNull);
+    expect(snapshotToJson(back!), first, reason: '有字段只写不读（或只读不写），往返就会丢数据');
+  });
+
   group('快照编解码', () {
     test('往返后字段不变', () {
       final Map<String, dynamic> json = snapshotToJson(_sample());

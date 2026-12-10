@@ -9,7 +9,7 @@ import 'feed_action_count.dart';
 /// 动态详情底部：「说点什么」输入框占位 + 点赞 / 评论数。
 ///
 /// 三个动作都还是占位（后端 `/comment/new`、`/resource/like` 已就绪，
-/// 前端没接），点了给一句提示，别静默无反应。
+/// 前端没接），点了给一句提示，不静默无反馈。
 class EventBottomBar extends StatelessWidget {
   const EventBottomBar({super.key, required this.event});
 

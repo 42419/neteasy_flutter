@@ -35,7 +35,7 @@ class FeedActionCount extends StatelessWidget {
   final double gap;
   final double fontSize;
 
-  /// 自带配色的图标（已点赞的红心）传 false，别再染一次
+  /// 自带配色的图标（已点赞的红心）传 false，不要再染一次
   final bool tinted;
 
   final VoidCallback? onTap;

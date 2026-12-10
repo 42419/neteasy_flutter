@@ -12,7 +12,7 @@ import 'package:neteasy_flutter/theme/app_theme.dart';
 void main() {
   const double threshold = 64;
 
-  /// 手势起点：落在列表靠上的位置，别用 find.text 的居中点——
+  /// 手势起点：落在列表靠上的位置，不要用 find.text 的居中点——
   /// 那个点可能已经在视口外，拖了也没人接
   const Offset startAt = Offset(400, 200);
   // 描边在第 42 帧长满，整段 78 帧

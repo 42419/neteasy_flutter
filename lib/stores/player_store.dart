@@ -57,11 +57,14 @@ class PlayerStore extends ChangeNotifier {
   /// 当前歌曲 id，列表据此高亮正在播放的那一行
   int? get currentSongId => int.tryParse(_current?.id ?? '');
 
-  /// 播放进度，只给进度环这类局部组件用，别拿它 watch 整页
+  /// 播放进度，只给进度环这类局部组件用，不要拿它 watch 整页
   Stream<Duration> get position => AudioService.position;
 
   /// 要提示用户的话（无法播放、只能试听）
   Stream<String> get messages => _handler.messages;
+
+  /// 当前队列（歌曲信息，不含播放地址）。播放页与队列页用它排版
+  Stream<List<MediaItem>> get queue => _handler.queue;
 
   void _onPlaybackState(PlaybackState state) {
     final bool changed =

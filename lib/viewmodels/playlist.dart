@@ -101,23 +101,45 @@ class Playlist {
   }
 
   /// 只用来回填共享者头像：列表接口不给头像，其余字段不变
-  Playlist withSharedAvatar(String avatarUrl) {
+  Playlist withSharedAvatar(String avatarUrl) =>
+      copyWith(sharedAvatarUrl: avatarUrl);
+
+  /// 局部更新。`id` 是身份，不参与更新——要换歌单就换对象。
+  ///
+  /// 可空字段（[copywriter]）用「传值才改」的语义，无法借此置空；
+  /// 目前没有需要置空的字段，等真出现再加 clear 标志，别提前铺。
+  Playlist copyWith({
+    String? name,
+    String? coverUrl,
+    int? playCount,
+    int? trackCount,
+    int? cloudTrackCount,
+    String? copywriter,
+    int? specialType,
+    String? creatorName,
+    int? creatorId,
+    bool? subscribed,
+    int? updateTime,
+    String? sharedAvatarUrl,
+    List<int>? sharedUserIds,
+    String? creatorAvatarUrl,
+  }) {
     return Playlist(
       id: id,
-      name: name,
-      coverUrl: coverUrl,
-      playCount: playCount,
-      trackCount: trackCount,
-      cloudTrackCount: cloudTrackCount,
-      copywriter: copywriter,
-      specialType: specialType,
-      creatorName: creatorName,
-      creatorId: creatorId,
-      subscribed: subscribed,
-      updateTime: updateTime,
-      sharedAvatarUrl: avatarUrl,
-      sharedUserIds: sharedUserIds,
-      creatorAvatarUrl: creatorAvatarUrl,
+      name: name ?? this.name,
+      coverUrl: coverUrl ?? this.coverUrl,
+      playCount: playCount ?? this.playCount,
+      trackCount: trackCount ?? this.trackCount,
+      cloudTrackCount: cloudTrackCount ?? this.cloudTrackCount,
+      copywriter: copywriter ?? this.copywriter,
+      specialType: specialType ?? this.specialType,
+      creatorName: creatorName ?? this.creatorName,
+      creatorId: creatorId ?? this.creatorId,
+      subscribed: subscribed ?? this.subscribed,
+      updateTime: updateTime ?? this.updateTime,
+      sharedAvatarUrl: sharedAvatarUrl ?? this.sharedAvatarUrl,
+      sharedUserIds: sharedUserIds ?? this.sharedUserIds,
+      creatorAvatarUrl: creatorAvatarUrl ?? this.creatorAvatarUrl,
     );
   }
 }

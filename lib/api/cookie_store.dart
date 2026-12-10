@@ -85,7 +85,7 @@ class CookieStore {
     try {
       await _storage.delete(key: _key);
     } on Object {
-      // 删不掉也别让登出流程炸；内存里的 cookie 已被调用方清掉
+      // 删不掉也不要让登出流程炸；内存里的 cookie 已被调用方清掉
     }
     await _legacyPrefs?.remove(_key);
   }

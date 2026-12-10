@@ -52,7 +52,7 @@ class _MiniPlayerDiscState extends State<MiniPlayerDisc>
     super.didUpdateWidget(oldWidget);
     if (widget.playing != oldWidget.playing) {
       if (widget.playing) {
-        // 从当前角度接着转，别跳回 0
+        // 从当前角度继续转，不跳回 0
         _spin.repeat();
       } else {
         _spin.stop();
@@ -76,7 +76,7 @@ class _MiniPlayerDiscState extends State<MiniPlayerDisc>
         child: Stack(
           alignment: Alignment.center,
           // 放大的唱片会超出这 44dp，交给胶囊的圆角去裁，
-          // 别让 Stack 先按硬边切一刀把唱片边缘切平
+          // 不要让 Stack 先按硬边切一刀把唱片边缘切平
           clipBehavior: Clip.none,
           children: <Widget>[
             // 放大到可见直径 44dp，多出来的透明边被胶囊的圆角裁掉

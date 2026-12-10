@@ -48,7 +48,7 @@ class HomeBlock {
   /// `uiElement.mainTitle.title`，常为空
   final String title;
 
-  /// `uiElement.subTitle.title`，「推荐歌单」「新歌新碟」其实在这里
+  /// `uiElement.subTitle.title`，「推荐歌单」「新歌新碟」实际取自这里
   final String subtitle;
 
   /// 区块头是否带「更多」跳转（`button.action` 是 `orpheus://`），

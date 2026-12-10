@@ -18,6 +18,9 @@ abstract interface class PlaybackFeed {
   /// 要给用户看的提示（放不了、只能试听）
   Stream<String> get messages;
 
+  /// 当前队列。播放页 / 队列页要按它排版，取的是歌曲信息而不是地址
+  Stream<List<MediaItem>> get queue;
+
   Future<void> playQueue(List<MediaItem> items, int index);
 
   Future<void> play();

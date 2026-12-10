@@ -8,7 +8,7 @@ import '../../../viewmodels/feed_event.dart';
 ///
 /// 和「我的」页用同一套等级资源，高度 16。
 /// 本地只有 1–7 七档，超出范围按 7 画，至少不会空着。
-/// 动态卡和大图页都用它，别再各写一份。
+/// 动态卡和大图页都用它，不要再各写一份。
 class FeedVipBadge extends StatelessWidget {
   const FeedVipBadge({super.key, required this.user, this.height = 16});
 

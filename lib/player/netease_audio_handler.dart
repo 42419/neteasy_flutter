@@ -56,7 +56,7 @@ class NeteaseAudioHandler extends BaseAudioHandler
   int _index = -1;
 
   /// 每次切歌 +1。取地址、加载都是异步的，回来时发现 token 变了
-  /// 就说明用户已经切走了，结果直接丢掉，别把旧歌放出来。
+  /// 就说明用户已经切走了，结果直接丢掉，避免放出已经切走的歌。
   int _loadToken = 0;
 
   /// 正在取地址 / 加载：对外报告 loading，别露出播放器内部的 idle

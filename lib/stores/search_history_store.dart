@@ -40,7 +40,7 @@ class SearchHistoryStore extends ChangeNotifier {
 
   bool get isEmpty => _items.isEmpty;
 
-  /// 是否已经从本地读过（读之前 [items] 是空的，别把它当成「没有历史」）
+  /// 是否已经从本地读过（读之前 [items] 是空的，不要当作「没有历史」）
   bool get loaded => _loaded;
 
   Future<void> load() async {

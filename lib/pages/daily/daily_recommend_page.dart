@@ -88,7 +88,7 @@ class _DailyRecommendPageState extends State<DailyRecommendPage> {
               // 首次进入 / 跨天：骨架顶住，行高与真实列表一致，数据到了不跳
               const SliverToBoxAdapter(child: DailySkeleton())
             else if (songs.isEmpty)
-              // 问过接口但就是没有（未登录最常见）：别让骨架一直转
+              // 问过接口但就是没有（未登录最常见）：不要让骨架一直转
               const SliverToBoxAdapter(
                 child: EmptyHint(
                   text: '暂无推荐',

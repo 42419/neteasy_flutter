@@ -22,6 +22,9 @@ class _FakeFeed implements PlaybackFeed {
   @override
   Stream<String> get messages => const Stream<String>.empty();
 
+  @override
+  Stream<List<MediaItem>> get queue => const Stream<List<MediaItem>>.empty();
+
   void emitItem(MediaItem item) => _items.add(item);
 
   void emitState({required bool playing, required AudioProcessingState state}) {

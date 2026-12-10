@@ -112,7 +112,7 @@ class BackendLauncher {
     final Future<String> future = _resolvePort().then((int port) {
       final String url = _applyPort(port);
       if (_needsNativePort && port == AppConstants.backendFallbackPort) {
-        // 没拿到真实端口（原生侧起不来）：按退避继续试，别让 App 一直对着 19800
+        // 没拿到真实端口（原生侧起不来）：按退避继续试，不要让 App 一直对着 19800
         _scheduleAutoRetry();
       } else {
         _autoRetryAttempt = 0;

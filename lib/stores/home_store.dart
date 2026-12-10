@@ -48,7 +48,7 @@ class HomeStore extends ChangeNotifier {
   /// 当前登录用户昵称的来源
   final String? Function()? nicknameProvider;
 
-  /// 首次加载才显示整页转圈；之后的刷新保留旧内容，别把列表和滚动位置换掉
+  /// 首次加载才显示整页转圈；之后的刷新保留旧内容，不要替换列表与滚动位置
   bool _loading = true;
   String? _error;
   List<HomeBlock> _blocks = const <HomeBlock>[];
@@ -242,7 +242,7 @@ class HomeStore extends ChangeNotifier {
     return top;
   }
 
-  /// 异步返回后 store 可能已随页面销毁，别再调 notifyListeners
+  /// 异步返回后 store 可能已随页面销毁，不要再调 notifyListeners
   void _safeNotify() {
     if (!_disposed) {
       notifyListeners();

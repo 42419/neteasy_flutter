@@ -10,6 +10,7 @@ import '../viewmodels/song.dart';
 import '../viewmodels/song_url.dart';
 import '../viewmodels/user_profile.dart';
 import 'api_client.dart';
+import 'ncm_endpoints.dart';
 import 'ncm_mapper.dart';
 
 /// 网易云数据仓库：只调用后端已实现的路由，返回 `Result`，不抛裸异常。
@@ -30,7 +31,7 @@ class NcmRepository {
   /// 需要登录态，游客返回空数组；调用方拿到空列表就用内置配置兜底。
   Future<Result<List<HomeEntry>>> homeEntries() async {
     final Result<Map<String, dynamic>> result = await _api.get(
-      '/homepage/dragon/ball',
+      NcmEndpoints.homepageDragonBall,
     );
     return switch (result) {
       Ok(:final Map<String, dynamic> value) => Ok(toHomeEntries(value)),
@@ -44,7 +45,7 @@ class NcmRepository {
   /// 后端对读接口缓存 2 分钟，[refresh] 为 true 时额外带时间戳绕过缓存。
   Future<Result<List<HomeBlock>>> homeBlocks({bool refresh = false}) async {
     final Result<Map<String, dynamic>> result = await _api.get(
-      '/homepage/block/page',
+      NcmEndpoints.homepageBlock,
       <String, String>{
         'refresh': refresh ? 'true' : 'false',
         if (refresh) 'timestamp': _stamp,
@@ -62,7 +63,7 @@ class NcmRepository {
     int limit = 30,
   }) async {
     final Result<Map<String, dynamic>> result = await _api.get(
-      '/user/playlist',
+      NcmEndpoints.userPlaylist,
       <String, String>{'uid': '$uid', 'limit': '$limit'},
     );
     return switch (result) {
@@ -75,7 +76,9 @@ class NcmRepository {
 
   /// 排行榜（`/toplist`）。字段在不同版本里叫 `list` 或 `data`，都试一下。
   Future<Result<List<Rank>>> toplists({int limit = 10}) async {
-    final Result<Map<String, dynamic>> result = await _api.get('/toplist');
+    final Result<Map<String, dynamic>> result = await _api.get(
+      NcmEndpoints.toplist,
+    );
     return switch (result) {
       Ok(:final Map<String, dynamic> value) => Ok(
         mapList<Rank>(
@@ -94,7 +97,7 @@ class NcmRepository {
     int limit = 3,
   }) async {
     final Result<Map<String, dynamic>> result = await _api.get(
-      '/playlist/track/all',
+      NcmEndpoints.playlistTrackAll,
       <String, String>{'id': '$id', 'limit': '$limit'},
     );
     return switch (result) {
@@ -112,7 +115,7 @@ class NcmRepository {
   /// 上游照旧返回同一批，看起来就像按钮没反应。
   Future<Result<List<Song>>> dailySongs({bool refresh = false}) async {
     final Result<Map<String, dynamic>> result = await _api.get(
-      '/recommend/songs',
+      NcmEndpoints.recommendSongs,
       refresh ? <String, String>{'afresh': 'true', 'timestamp': _stamp} : null,
     );
     return switch (result) {
@@ -133,7 +136,7 @@ class NcmRepository {
   /// 二维码 unikey（`/login/qr/key`）
   Future<Result<String>> qrKey() async {
     final Result<Map<String, dynamic>> result = await _api.get(
-      '/login/qr/key',
+      NcmEndpoints.loginQrKey,
       <String, String>{'timestamp': _stamp},
     );
     return switch (result) {
@@ -145,7 +148,7 @@ class NcmRepository {
   /// 二维码图片：后端返回 `data:image/png;base64,...` 的 data url（`/login/qr/create`）
   Future<Result<String>> qrImage(String key) async {
     final Result<Map<String, dynamic>> result = await _api.get(
-      '/login/qr/create',
+      NcmEndpoints.loginQrCreate,
       <String, String>{'key': key, 'qrimg': 'true', 'timestamp': _stamp},
     );
     return switch (result) {
@@ -157,7 +160,7 @@ class NcmRepository {
   /// 轮询扫码状态（`/login/qr/check`），返回 801/800/802/803
   Future<Result<int>> qrCheck(String key) async {
     final Result<Map<String, dynamic>> result = await _api.get(
-      '/login/qr/check',
+      NcmEndpoints.loginQrCheck,
       <String, String>{'key': key, 'timestamp': _stamp},
     );
     return switch (result) {
@@ -171,7 +174,9 @@ class NcmRepository {
   /// 这里的 `account.id` 是真实 uid，用户详情、歌单列表都要用它。
   /// `/login/status` 不能用：登录后它返回的仍是设备游客 id，拿去查详情会 404。
   Future<Result<UserProfile?>> accountProfile() async {
-    final Result<Map<String, dynamic>> result = await _api.get('/user/account');
+    final Result<Map<String, dynamic>> result = await _api.get(
+      NcmEndpoints.userAccount,
+    );
     return switch (result) {
       Ok(:final Map<String, dynamic> value) => Ok(toAccountProfile(value)),
       Err(:final AppError error) => Err<UserProfile?>(error),
@@ -185,7 +190,7 @@ class NcmRepository {
   /// 和 `/login/status` 的区别：那个只回答「当前是谁」，这里带上「我的」页要展示的统计。
   Future<Result<UserProfile>> userDetailNew(int uid) async {
     final Result<Map<String, dynamic>> result = await _api.get(
-      '/user/detail/new',
+      NcmEndpoints.userDetailNew,
       <String, String>{'uid': '$uid'},
     );
     return switch (result) {
@@ -202,7 +207,9 @@ class NcmRepository {
 
   /// 会员等级与 SVIP 状态（`/vip/info/v2`）
   Future<Result<({int level, bool svipActive})>> vipStatus() async {
-    final Result<Map<String, dynamic>> result = await _api.get('/vip/info/v2');
+    final Result<Map<String, dynamic>> result = await _api.get(
+      NcmEndpoints.vipInfoV2,
+    );
     return switch (result) {
       Ok(:final Map<String, dynamic> value) => Ok(toVipStatus(value)),
       Err(:final AppError error) => Err<({int level, bool svipActive})>(error),
@@ -214,7 +221,7 @@ class NcmRepository {
   /// 必须带 uid：不传时上游按「当前会话」查，拿到的是 499 用户信息获取失败。
   Future<Result<int>> badgeCount(int uid) async {
     final Result<Map<String, dynamic>> result = await _api.get(
-      '/user/medal',
+      NcmEndpoints.userMedal,
       <String, String>{'uid': '$uid'},
     );
     return switch (result) {
@@ -226,7 +233,7 @@ class NcmRepository {
   /// 累计听歌小时数（`/listen/data/total`，接口给秒）
   Future<Result<int>> listenHours() async {
     final Result<Map<String, dynamic>> result = await _api.get(
-      '/listen/data/total',
+      NcmEndpoints.listenDataTotal,
     );
     return switch (result) {
       Ok(:final Map<String, dynamic> value) => Ok(toListenHours(value)),
@@ -237,7 +244,7 @@ class NcmRepository {
   /// 创建 / 收藏的歌单数（`/user/subcount`）
   Future<Result<({int created, int collected})>> subcount() async {
     final Result<Map<String, dynamic>> result = await _api.get(
-      '/user/subcount',
+      NcmEndpoints.userSubcount,
     );
     return switch (result) {
       Ok(:final Map<String, dynamic> value) => Ok(toSubcount(value)),
@@ -250,7 +257,7 @@ class NcmRepository {
   /// `type=1` 才是最近一周（weekData），`type=0` 是全部时间；「听歌排行」封面用前者。
   Future<Result<Song?>> weeklyTopSong(int uid) async {
     final Result<Map<String, dynamic>> result = await _api.get(
-      '/user/record',
+      NcmEndpoints.userRecord,
       <String, String>{'uid': '$uid', 'type': '1'},
     );
     return switch (result) {
@@ -274,7 +281,7 @@ class NcmRepository {
     bool refresh = false,
   }) async {
     final Result<Map<String, dynamic>> result = await _api.get(
-      '/event',
+      NcmEndpoints.event,
       <String, String>{
         'pagesize': '$pagesize',
         if (lasttime != null && lasttime > 0) 'lasttime': '$lasttime',
@@ -293,7 +300,7 @@ class NcmRepository {
   /// 所以固定用 0（全部），由页面按记录自己筛。
   Future<Result<List<FollowContact>>> followContacts({int size = 30}) async {
     final Result<Map<String, dynamic>> result = await _api.get(
-      '/user/follow/mixed',
+      NcmEndpoints.userFollowMixed,
       <String, String>{'scene': '0', 'size': '$size'},
     );
     return switch (result) {
@@ -305,14 +312,14 @@ class NcmRepository {
   /// 动态的评论（`/comment/event`）。
   ///
   /// [threadId] 取自 `event.info.threadId`（形如 `A_EV_2_<动态id>_<用户id>`），
-  /// 不是动态 id，别混。
+  /// 不是动态 id，不要混用。
   Future<Result<FeedCommentPage>> eventComments(
     String threadId, {
     int limit = 20,
     int offset = 0,
   }) async {
     final Result<Map<String, dynamic>> result = await _api.get(
-      '/comment/event',
+      NcmEndpoints.commentEvent,
       <String, String>{
         'threadId': threadId,
         'limit': '$limit',
@@ -335,7 +342,7 @@ class NcmRepository {
     required int seconds,
   }) async {
     final Result<Map<String, dynamic>> result = await _api.get(
-      '/scrobble',
+      NcmEndpoints.scrobble,
       <String, String>{
         'id': '$id',
         if (sourceId != null) 'sourceid': '$sourceId',
@@ -353,7 +360,7 @@ class NcmRepository {
   /// 搜索框的默认词（`/search/default`）。
   Future<Result<SearchDefault>> searchDefault() async {
     final Result<Map<String, dynamic>> result = await _api.get(
-      '/search/default',
+      NcmEndpoints.searchDefault,
       const <String, String>{},
     );
     return switch (result) {
@@ -370,7 +377,7 @@ class NcmRepository {
   /// 注意参数名是 `keyword`；旧版联想接口的 `s` 在这个接口上会返回空体。
   Future<Result<List<SearchSuggestion>>> searchSuggest(String keyword) async {
     final Result<Map<String, dynamic>> result = await _api.get(
-      '/search/suggest/mobile',
+      NcmEndpoints.searchSuggestMobile,
       <String, String>{'keyword': keyword},
     );
     return switch (result) {
@@ -386,7 +393,7 @@ class NcmRepository {
     int limit = 30,
   }) async {
     final Result<Map<String, dynamic>> result = await _api.get(
-      '/search/song/list/page',
+      NcmEndpoints.searchSongListPage,
       <String, String>{
         'keyword': keyword,
         'offset': '$offset',
@@ -406,7 +413,7 @@ class NcmRepository {
     int limit = 30,
   }) async {
     final Result<Map<String, dynamic>> result = await _api.get(
-      '/search/lyric',
+      NcmEndpoints.searchLyric,
       <String, String>{
         'keyword': keyword,
         'offset': '$offset',
@@ -422,7 +429,7 @@ class NcmRepository {
   /// 歌单里的歌（`/playlist/track/all`）：取前 [limit] 首。搜索首页的榜单卡用。
   Future<Result<List<Song>>> playlistSongs(int id, {int limit = 20}) async {
     final Result<Map<String, dynamic>> result = await _api.get(
-      '/playlist/track/all',
+      NcmEndpoints.playlistTrackAll,
       <String, String>{'id': '$id', 'limit': '$limit', 'offset': '0'},
     );
     return switch (result) {
@@ -442,7 +449,7 @@ class NcmRepository {
   /// standard / higher / exhigh（极高，320k）/ lossless …
   Future<Result<SongUrl>> songUrl(int id, {String level = 'exhigh'}) async {
     final Result<Map<String, dynamic>> result = await _api.get(
-      '/song/url/v1',
+      NcmEndpoints.songUrlV1,
       <String, String>{'id': '$id', 'level': level},
     );
     return switch (result) {

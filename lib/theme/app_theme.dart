@@ -431,7 +431,7 @@ class AppTheme {
   /// 页面里不许写 `Colors.transparent` / `Color(0x…)`，统一从这里取。
   static const Color transparent = Color(0x00000000);
 
-  /// ShaderMask 的「不透明端」权重色：不是可见颜色，别拿来填充。
+  /// ShaderMask 的「不透明端」权重色：不是可见颜色，不要拿来填充。
   /// 遮罩的另一端用 [transparent]。
   static const Color maskOpaque = Color(0xFFFFFFFF);
 

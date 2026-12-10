@@ -25,7 +25,7 @@ class _MainPageState extends State<MainPage> {
   @override
   Widget build(BuildContext context) {
     final AppColors colors = AppTheme.colorsOf(context);
-    // 背景交给主题（浅 #F4F7FA / 深 #151515），别再写死浅色
+    // 背景交给主题（浅 #F4F7FA / 深 #151515），不要再写死浅色
     return Scaffold(
       // 内容要能滑到迷你播放器下面，底部渐隐才有东西可以淡出
       extendBody: true,

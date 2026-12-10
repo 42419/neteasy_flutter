@@ -4,13 +4,12 @@ import 'package:provider/provider.dart';
 import '../../components/app_toast.dart';
 import '../../components/error_retry.dart';
 import '../../components/pull_to_refresh.dart';
+import '../../routes/app_nav.dart';
 import '../../stores/follow_store.dart';
 import '../../stores/session_store.dart';
 import '../../theme/app_theme.dart';
 import '../../viewmodels/feed_event.dart';
-import '../login/login_view.dart';
 import '../search/search_page.dart';
-import 'event_detail_page.dart';
 import 'widgets/follow_feed_item.dart';
 import 'widgets/follow_states.dart';
 import 'widgets/follow_strip.dart';
@@ -154,7 +153,7 @@ class _FollowViewState extends State<FollowView> {
                 onOpenDetail: () => _openDetail(visible[i]),
                 onPraise: () => _toast('点赞暂未支持'),
                 onMore: () => _toast('更多操作暂未支持'),
-                onPlaylist: () => _toast('歌单详情暂未支持'),
+                onPlaylist: () => _openPlaylist(visible[i]),
                 onSong: () => _toast('播放页暂未支持'),
               ),
               separatorBuilder: (BuildContext context, int index) =>
@@ -192,20 +191,25 @@ class _FollowViewState extends State<FollowView> {
 
   /// 打开动态详情：评论按钮进来时直接滚到评论区
   void _openDetail(FeedEvent event, {bool openAtComments = false}) {
-    Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (BuildContext context) =>
-            EventDetailPage(event: event, openAtComments: openAtComments),
-      ),
-    );
+    AppNav.openEventDetail(context, event, atComments: openAtComments);
   }
 
-  void _openLogin() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (BuildContext context) => const LoginView(),
-      ),
-    );
+  void _openLogin() => AppNav.openLogin(context);
+
+  /// 动态里分享的歌单：详情页还没有，先给一句提示（统一走 AppNav）
+  void _openPlaylist(FeedEvent event) {
+    final FeedPlaylist? playlist = event.playlist;
+    if (playlist == null) {
+      return;
+    }
+    if (!AppNav.openResource(
+      context,
+      ResourceKind.playlist,
+      id: playlist.id,
+      title: playlist.name,
+    )) {
+      _toast('歌单详情暂未支持');
+    }
   }
 
   void _toast(String message) => showAppToast(context, message);

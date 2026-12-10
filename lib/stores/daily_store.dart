@@ -67,7 +67,7 @@ class DailyStore extends ChangeNotifier {
   /// 可显示的歌曲。跨天后返回空列表，页面据此画骨架
   List<Song> get songs => isFresh ? _songs : const <Song>[];
 
-  /// 今天已经问过接口了（空结果也算，别把「没有推荐」当成「还在加载」）
+  /// 今天已经问过接口了（空结果也算，不要把「没有推荐」当成「还在加载」）
   bool get _askedToday => _attempted && _dayKey == dayKeyOf(_clock());
 
   /// 该画骨架：列表空，而且今天还没问过或正在问

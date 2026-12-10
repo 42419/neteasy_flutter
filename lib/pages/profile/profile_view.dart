@@ -6,13 +6,13 @@ import '../../components/app_toast.dart';
 import '../../components/empty_hint.dart';
 import '../../components/error_retry.dart';
 import '../../components/pull_to_refresh.dart';
+import '../../routes/app_nav.dart';
 import '../../stores/profile_store.dart';
 import '../../stores/session_store.dart';
 import '../../theme/app_theme.dart';
 import '../../viewmodels/playlist.dart';
 import '../../viewmodels/profile_summary.dart';
 import '../../viewmodels/user_profile.dart';
-import '../login/login_view.dart';
 import 'widgets/profile_action_rows.dart';
 import 'widgets/profile_blur_backdrop.dart';
 import 'widgets/profile_identity.dart';
@@ -358,13 +358,7 @@ class _ProfileViewState extends State<ProfileView> {
 
   /// 未登录：保留原来的登录引导卡片
   Widget _buildLoginEntry(BuildContext context) {
-    return ProfileLoginEntry(
-      onLogin: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (BuildContext context) => const LoginView(),
-        ),
-      ),
-    );
+    return ProfileLoginEntry(onLogin: () => AppNav.openLogin(context));
   }
 
   void _selectTab(int index) {

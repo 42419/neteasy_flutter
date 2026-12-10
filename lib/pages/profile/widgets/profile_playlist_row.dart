@@ -1,9 +1,11 @@
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../components/app_toast.dart';
 import '../../../components/cover_image.dart';
 import '../../../components/cover_thumb.dart';
 import '../../../constants/app_constants.dart';
+import '../../../routes/app_nav.dart';
 import '../../../theme/app_theme.dart';
 import '../../../viewmodels/playlist.dart';
 
@@ -22,11 +24,22 @@ class ProfilePlaylistRow extends StatelessWidget {
   /// 「心动模式」胶囊的回调（该功能未实现，页面只弹提示）
   final VoidCallback onHeartMode;
 
+  void _open(BuildContext context) {
+    if (!AppNav.openResource(
+      context,
+      ResourceKind.playlist,
+      id: playlist.id,
+      title: playlist.name,
+    )) {
+      showAppToast(context, '歌单详情暂未支持');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppColors colors = AppTheme.colorsOf(context);
     return InkWell(
-      onTap: () {},
+      onTap: () => _open(context),
       child: SizedBox(
         height: AppTheme.listRowHeight,
         child: Padding(

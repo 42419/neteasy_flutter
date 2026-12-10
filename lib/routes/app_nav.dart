@@ -1,0 +1,65 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../pages/daily/daily_recommend_page.dart';
+import '../pages/follow/event_detail_page.dart';
+import '../pages/login/login_view.dart';
+import '../viewmodels/feed_event.dart';
+
+/// 资源的种类。入口只知道「这是个歌单」，具体开哪个页面由 [AppNav] 决定。
+enum ResourceKind { playlist, album, artist, user, mv }
+
+/// 全应用的页面入口。
+///
+/// 为什么集中：`MaterialPageRoute` 散在各页面时，一改转场、双栏布局或加深链，
+/// 就要挨个调用点改。集中后只改这里——但**新代码必须走这里**，否则又会散回去。
+///
+/// 目前只有四个页面有入口（搜索、登录、每日推荐、动态详情）。
+/// 命名路由表也登记了同样四条，给以后的通知点击 / 深链用。
+class AppNav {
+  AppNav._();
+
+  /// 推一个普通页面。以后要上双栏或统一转场，只改这一处。
+  static Future<T?> openDetail<T>(BuildContext context, WidgetBuilder builder) {
+    return Navigator.of(context)
+        .push<T>(MaterialPageRoute<T>(builder: builder));
+  }
+
+  static Future<void> openLogin(BuildContext context) =>
+      openDetail<void>(context, (BuildContext _) => const LoginView());
+
+  static Future<void> openDaily(BuildContext context) =>
+      openDetail<void>(context, (BuildContext _) => const DailyRecommendPage());
+
+  static Future<void> openEventDetail(
+    BuildContext context,
+    FeedEvent event, {
+    bool atComments = false,
+  }) {
+    return openDetail<void>(
+      context,
+      (BuildContext _) =>
+          EventDetailPage(event: event, openAtComments: atComments),
+    );
+  }
+
+  /// 按资源类型打开对应页面，返回是否真的打开了。
+  ///
+  /// 现在这五种页面都还没做，所以一律返回 false、由调用方给一句提示。
+  /// **加页面时只改这里的一行**，不要回到各个入口各写一遍 push——
+  /// 详情页一旦有 5 个以上入口，写法就会分叉。
+  static bool openResource(
+    BuildContext context,
+    ResourceKind kind, {
+    required int id,
+    String title = '',
+  }) {
+    switch (kind) {
+      case ResourceKind.playlist:
+      case ResourceKind.album:
+      case ResourceKind.artist:
+      case ResourceKind.user:
+      case ResourceKind.mv:
+        return false;
+    }
+  }
+}

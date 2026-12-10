@@ -180,7 +180,7 @@ class FollowStore extends ChangeNotifier {
     _hasMore = page.more && page.lasttime > 0;
   }
 
-  /// 登出时清干净，别把上一个账号的关心流留给下一个人
+  /// 登出时清干净，不要把上一个账号的关心流留给下一个人
   void reset() {
     _generation++;
     _events = const <FeedEvent>[];

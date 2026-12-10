@@ -27,7 +27,7 @@ class HomeSnapshotStore {
     return File('${dir.path}${Platform.pathSeparator}$fileName');
   }
 
-  /// 读快照。文件不存在、损坏、版本不符都按「没有缓存」处理，顺手删掉脏数据
+  /// 读快照。文件不存在、损坏、版本不符都按「没有缓存」处理，一并删除脏数据
   Future<HomeSnapshot?> load() async {
     HomeSnapshot? snapshot;
     File? file;

@@ -3,8 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../api/api_client.dart';
+import '../viewmodels/feed_event.dart';
 import '../api/backend_launcher.dart';
 import '../api/ncm_repository.dart';
+import '../pages/daily/daily_recommend_page.dart';
+import '../pages/follow/event_detail_page.dart';
+import '../pages/login/login_view.dart';
+import '../pages/search/search_page.dart';
 import '../pages/main_page.dart';
 import '../player/netease_audio_handler.dart';
 import '../stores/daily_store.dart';
@@ -126,7 +131,7 @@ Widget getRootWidget({
             child: child ?? const SizedBox.shrink(),
           ),
       // 闪屏不在这里做：Android 12+ 的系统启动屏会盖到首帧绘制完成，
-      // Dart 动画会在这段时间白跑，改由 MainActivity 的原生覆盖层接管。
+      // Dart 动画在这段时间不会显示，改由 MainActivity 的原生覆盖层接管。
       // 根页走 home，命名路由只登记其余页面
       home: const MainPage(),
       routes: getRootRoute(),
@@ -134,7 +139,31 @@ Widget getRootWidget({
   );
 }
 
-/// 命名路由表。根页在 MaterialApp.home，这里不登记 '/'。
+/// 命名路由表。根页在 `MaterialApp.home`，这里不登记 '/'。
+///
+/// 目前没有调用方，登记它是为了以后的通知点击 / 深链有落点：
+/// 外部只需带一个路由名和可选参数，不必知道页面的构造签名。
+/// 新增页面的入口请优先走 `AppNav`，需要按名字跳转时再补一条。
 Map<String, WidgetBuilder> getRootRoute() {
-  return <String, WidgetBuilder>{};
+  return <String, WidgetBuilder>{
+    AppRoutes.login: (BuildContext context) => const LoginView(),
+    AppRoutes.daily: (BuildContext context) => const DailyRecommendPage(),
+    AppRoutes.search: (BuildContext context) => const SearchPage(),
+    AppRoutes.eventDetail: (BuildContext context) {
+      final Object? args = ModalRoute.of(context)?.settings.arguments;
+      return args is FeedEvent
+          ? EventDetailPage(event: args)
+          : const SizedBox.shrink();
+    },
+  };
+}
+
+/// 命名路由的名字。只放这里，不要在调用点裸写字符串。
+class AppRoutes {
+  AppRoutes._();
+
+  static const String login = '/login';
+  static const String daily = '/daily';
+  static const String search = '/search';
+  static const String eventDetail = '/event';
 }

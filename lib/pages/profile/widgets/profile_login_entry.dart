@@ -4,7 +4,7 @@ import '../../../theme/app_theme.dart';
 
 /// 未登录时的「我的」页：标题 + 一张登录引导卡。
 ///
-/// 卡片里只放一个入口，别在这加别的营销位——官方未登录态也是这么素。
+/// 卡片里只放一个入口，不要在这加别的营销位——官方未登录态也是这么素。
 class ProfileLoginEntry extends StatelessWidget {
   const ProfileLoginEntry({super.key, required this.onLogin});
 

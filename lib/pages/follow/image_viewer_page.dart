@@ -180,7 +180,7 @@ class _ImageViewerPageState extends State<ImageViewerPage> {
       onTap: () => setState(() {
         _attempt++;
         if (_origin) {
-          // 原图拉不下来就退回预览，别让整页空着；
+          // 原图拉不下来就退回预览，不要让整页空着；
           // 同时撤销记账，下次还会给「原图」按钮
           ImageOriginCache.forget(_pic?.originUrl ?? '');
           _origin = false;

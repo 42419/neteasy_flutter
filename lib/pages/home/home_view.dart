@@ -3,10 +3,10 @@ import 'package:provider/provider.dart';
 
 import '../../components/error_retry.dart';
 import '../../components/pull_to_refresh.dart';
+import '../../routes/app_nav.dart';
 import '../../stores/home_store.dart';
 import '../../viewmodels/home_block.dart';
 import '../../viewmodels/playlist.dart';
-import '../daily/daily_recommend_page.dart';
 import 'widgets/entry_cards.dart';
 import 'widgets/home_skeleton.dart';
 import 'widgets/home_top_bar.dart';
@@ -135,33 +135,37 @@ class HomeView extends StatelessWidget {
     return sections;
   }
 
+  /// 区块的渲染方式表。
+  ///
+  /// 加一种区块只在这里加一行，不用动 [_buildBlock] 的分发流程；
+  /// 表里没有的 blockCode 一律不画（接口加了新板块、前端还没适配时就是这种情况）。
+  static final Map<String, Widget Function(HomeBlock)>
+  _blockBuilders = <String, Widget Function(HomeBlock)>{
+    // 官方推荐歌单卡不带播放量，只有播放键
+    HomeBlock.playlistRcmd: (HomeBlock block) =>
+        PlaylistRow(block: block, showCount: false),
+    HomeBlock.mgcPlaylist: (HomeBlock block) => PlaylistRow(block: block),
+    HomeBlock.officialPlaylist: (HomeBlock block) => PlaylistRow(block: block),
+    HomeBlock.videoPlaylist: (HomeBlock block) => PlaylistRow(block: block),
+    // 热门播客：卡片只有封面和名字，没有播放量与播放键
+    HomeBlock.voicelistRcmd: (HomeBlock block) =>
+        PlaylistRow(block: block, showCount: false, showPlay: false),
+    HomeBlock.styleRcmd: (HomeBlock block) => SongBlock(block: block),
+    HomeBlock.newAlbumNewSong: (HomeBlock block) => SongBlock(block: block),
+    HomeBlock.musicPodcastRcmd: (HomeBlock block) => VoiceBlock(block: block),
+    HomeBlock.voicebookRcmd: (HomeBlock block) => BookBlock(block: block),
+  };
+
   /// 按 blockCode 选渲染方式；不认识或没内容返回 null（整块不画）。
   Widget? _buildBlock(HomeBlock block, int occurrence) {
     if (block.isEmpty) {
       return null;
     }
-    final Widget body;
-    switch (block.blockCode) {
-      case HomeBlock.playlistRcmd:
-        // 官方推荐歌单卡不带播放量，只有播放键
-        body = PlaylistRow(block: block, showCount: false);
-      case HomeBlock.mgcPlaylist:
-      case HomeBlock.officialPlaylist:
-      case HomeBlock.videoPlaylist:
-        body = PlaylistRow(block: block);
-      case HomeBlock.voicelistRcmd:
-        // 热门播客：卡片只有封面和名字，没有播放量与播放键
-        body = PlaylistRow(block: block, showCount: false, showPlay: false);
-      case HomeBlock.styleRcmd:
-      case HomeBlock.newAlbumNewSong:
-        body = SongBlock(block: block);
-      case HomeBlock.musicPodcastRcmd:
-        body = VoiceBlock(block: block);
-      case HomeBlock.voicebookRcmd:
-        body = BookBlock(block: block);
-      default:
-        return null;
+    final Widget Function(HomeBlock)? build = _blockBuilders[block.blockCode];
+    if (build == null) {
+      return null;
     }
+    final Widget body = build(block);
     return Column(
       key: ValueKey<String>('${block.blockCode}#$occurrence'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -178,14 +182,11 @@ class HomeView extends StatelessWidget {
   /// DailyStore 挂在全局：首页加载时已经把同一份 `/recommend/songs` 灌进去了，
   /// 这里直接 push，进页面不用再等一次请求。
   void _openEntry(BuildContext context, int index) {
+    // 只有第一张「每日推荐」有目标页；其余入口卡的 action 后端已下发但前端还没适配
     if (index != 0) {
       return;
     }
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (BuildContext context) => const DailyRecommendPage(),
-      ),
-    );
+    AppNav.openDaily(context);
   }
 
   Widget _buildMyPlaylistSection(HomeStore store) {

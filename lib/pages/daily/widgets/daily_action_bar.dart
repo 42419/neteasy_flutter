@@ -7,7 +7,7 @@ import '../../../theme/app_theme.dart';
 /// 播放全部 / 换一批 / 多选。
 ///
 /// 画在吸顶头部的底边上（见 [DailyHeaderDelegate]）：头部收起后这一行仍然钉在
-/// 顶栏下面，歌曲列表从它下面滚过——官方录屏里就是这样，别把它挪进列表。
+/// 顶栏下面，歌曲列表从它下面滚过——官方录屏里就是这样，不要把它挪进列表。
 /// 底边 52 = 8 + 40 + 4，改 padding 要同步 `actionBarHeight`。
 class DailyActionBar extends StatelessWidget {
   const DailyActionBar({

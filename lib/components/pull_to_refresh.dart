@@ -64,7 +64,7 @@ class _PullToRefreshState extends State<PullToRefresh>
   static const double _noteBox = _size;
 
   /// 拉过这个距离指示器才开始露头，之前完全不出现。
-  /// 和 `threshold` 是同一把尺子（下拉距离），注意别取到比 threshold 还大
+  /// 和 `threshold` 是同一把尺子（下拉距离），注意不要取到比 threshold 还大
   static const double _appearAt = 28;
 
   /// 描边在第 42 帧长满（整段 78 帧），之后是呼吸。
@@ -73,7 +73,7 @@ class _PullToRefreshState extends State<PullToRefresh>
 
   /// 松手后收回用的时长。
   ///
-  /// 别指望物理回弹：`BouncingScrollPhysics` 在「零速度松手 + 越界」时走的是
+  /// 不要依赖物理回弹：`BouncingScrollPhysics` 在「零速度松手 + 越界」时走的是
   /// 一条半衰期 70ms 的指数衰减，80ms 就冲过大半，等到被留白接住那一刻
   /// 速度还有八九百 px/s，等于硬生生截停。所以可见位置不听物理的，
   /// 按这条曲线自己走，起止速度都是 0。
@@ -100,7 +100,7 @@ class _PullToRefreshState extends State<PullToRefresh>
   /// 手指还按在屏幕上
   bool _dragging = false;
 
-  /// 这一轮手势已经判过松手了，别重复触发
+  /// 这一轮手势已经判过松手了，不要重复触发
   bool _decided = false;
 
   bool _refreshing = false;
@@ -113,7 +113,7 @@ class _PullToRefreshState extends State<PullToRefresh>
   double _over = 0;
 
   /// 最近一次的视觉位移（留白 + 越界），收回曲线的起点要取它。
-  /// 别在松手那一帧现算：那时物理已经先跑掉几十像素，起点会被吃掉一截，
+  /// 不要在松手那一帧现算：那时物理已经先跑掉几十像素，起点会丢失一截，
   /// 表现为松手瞬间内容先蹦一下
   double _visual = 0;
 
@@ -162,7 +162,7 @@ class _PullToRefreshState extends State<PullToRefresh>
     _pad.value = pad;
     _visual = pad + _over;
     _pull.value = _visual;
-    // 刷新中描边自己在呼吸，别被这里覆盖
+    // 刷新中描边自己在呼吸，不要被这里覆盖
     if (!_refreshing) {
       _scrub.value = (_visual / widget.threshold).clamp(0.0, 1.0) * _growth;
     }
