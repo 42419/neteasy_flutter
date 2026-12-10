@@ -1,3 +1,5 @@
+import '../utils/highlight.dart';
+
 import 'song.dart';
 
 /// 搜索框的默认词（`/search/default`）。
@@ -9,14 +11,6 @@ class SearchDefault {
 
   /// 搜索框是空的时点「搜索」，实际去搜的词，如「情非得已」
   final String keyword;
-}
-
-/// 一段带「是否高亮」的文字。联想词、歌名里命中的部分画成红色。
-class HighlightSpan {
-  const HighlightSpan(this.text, {this.highlighted = false});
-
-  final String text;
-  final bool highlighted;
 }
 
 /// 搜索联想的一条（`/search/suggest/mobile`）。

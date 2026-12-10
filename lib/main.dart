@@ -6,8 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'api/backend_launcher.dart';
 import 'player/netease_audio_handler.dart';
 import 'routes/app_router.dart';
-import 'utils/cookie_store.dart';
-import 'utils/home_snapshot_store.dart';
+import 'api/cookie_store.dart';
+import 'api/home_snapshot_store.dart';
 import 'viewmodels/home_snapshot.dart';
 
 Future<void> main() async {

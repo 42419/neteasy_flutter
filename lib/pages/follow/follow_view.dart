@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../components/app_toast.dart';
 import '../../components/error_retry.dart';
 import '../../components/pull_to_refresh.dart';
 import '../../stores/follow_store.dart';
@@ -207,12 +208,5 @@ class _FollowViewState extends State<FollowView> {
     );
   }
 
-  void _toast(String message) {
-    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message), duration: const Duration(seconds: 1)),
-      );
-  }
+  void _toast(String message) => showAppToast(context, message);
 }

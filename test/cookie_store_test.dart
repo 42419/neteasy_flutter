@@ -2,7 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/test/test_flutter_secure_storage_platform.dart';
 import 'package:flutter_secure_storage_platform_interface/flutter_secure_storage_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:neteasy_flutter/utils/cookie_store.dart';
+import 'package:neteasy_flutter/api/cookie_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 加密存储换成包自带的内存实现：单元测试里没有 Keystore，也不该真写磁盘。

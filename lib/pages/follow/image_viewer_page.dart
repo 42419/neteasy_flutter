@@ -1,13 +1,13 @@
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../components/viewer_close_button.dart';
 import '../../components/cover_image.dart';
 import '../../constants/app_constants.dart';
 import '../../theme/app_theme.dart';
-import '../../utils/format.dart';
 import '../../viewmodels/feed_event.dart';
 import 'image_origin_cache.dart';
+import 'widgets/feed_action_count.dart';
 import 'widgets/feed_vip_badge.dart';
 
 /// 动态配图的大图页。
@@ -86,7 +86,7 @@ class _ImageViewerPageState extends State<ImageViewerPage> {
                 child: Row(
                   children: <Widget>[
                     const SizedBox(width: 4),
-                    _CloseButton(onTap: () => Navigator.of(context).pop()),
+                    ViewerCloseButton(onTap: () => Navigator.of(context).pop()),
                     const Spacer(),
                     if (pic != null && !_origin)
                       _OriginButton(onTap: _loadOrigin),
@@ -262,58 +262,38 @@ class _ImageViewerPageState extends State<ImageViewerPage> {
                   FeedVipBadge(user: event.user),
                 ],
                 const Spacer(),
-                _ViewerAction(
+                FeedActionCount(
                   asset: event.liked
                       ? AppConstants.feedPraisedIcon
                       : AppConstants.feedPraiseIcon,
                   count: event.likedCount,
+                  color: colors.onMedia,
+                  iconSize: 24,
+                  gap: 6,
+                  fontSize: 15,
                   tinted: !event.liked,
                 ),
                 const SizedBox(width: 22),
-                _ViewerAction(
+                FeedActionCount(
                   asset: AppConstants.feedCommentIcon,
                   count: event.commentCount,
+                  color: colors.onMedia,
+                  iconSize: 24,
+                  gap: 6,
+                  fontSize: 15,
                 ),
                 const SizedBox(width: 22),
-                _ViewerAction(
+                FeedActionCount(
                   asset: AppConstants.feedForwardIcon,
                   count: event.shareCount,
+                  color: colors.onMedia,
+                  iconSize: 24,
+                  gap: 6,
+                  fontSize: 15,
                 ),
               ],
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// 左上角关闭：白色 X，点击面积给到 48
-class _CloseButton extends StatelessWidget {
-  const _CloseButton({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppColors colors = AppTheme.colorsOf(context);
-    return Semantics(
-      button: true,
-      label: '关闭',
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: SizedBox(
-          width: 48,
-          height: 48,
-          child: Center(
-            child: SvgPicture.asset(
-              AppConstants.viewerCloseIcon,
-              width: 16,
-              height: 16,
-              colorFilter: ColorFilter.mode(colors.onMedia, BlendMode.srcIn),
-            ),
-          ),
         ),
       ),
     );
@@ -354,46 +334,6 @@ class _OriginButton extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// 底部右侧的互动数：白色描边图标 + 数字
-class _ViewerAction extends StatelessWidget {
-  const _ViewerAction({
-    required this.asset,
-    required this.count,
-    this.tinted = true,
-  });
-
-  final String asset;
-  final int count;
-
-  /// 已点赞的图标自带红色，不染色
-  final bool tinted;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppColors colors = AppTheme.colorsOf(context);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        SvgPicture.asset(
-          asset,
-          width: 24,
-          height: 24,
-          colorFilter: tinted
-              ? ColorFilter.mode(colors.onMedia, BlendMode.srcIn)
-              : null,
-        ),
-        const SizedBox(width: 6),
-        Text(
-          formatCount(count),
-          style: AppTheme.numeric(
-            TextStyle(fontSize: 15, height: 1.2, color: colors.onMedia),
-          ),
-        ),
-      ],
     );
   }
 }

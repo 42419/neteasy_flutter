@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../components/page_snap_physics.dart';
 import '../../../theme/app_theme.dart';
 
 /// 区块标题。箭头只在这个区块有「更多」入口时才画。
@@ -131,7 +132,7 @@ class _RowPagesState extends State<RowPages> {
   /// 看不到，所以让它每次吸附时回来读这里的最新值。
   double _pageExtent = 0;
 
-  late final _PageSnapPhysics _physics = _PageSnapPhysics(
+  late final PageSnapPhysics _physics = PageSnapPhysics(
     pageExtent: () => _pageExtent,
   );
 
@@ -206,72 +207,4 @@ class _RowPagesState extends State<RowPages> {
       ),
     );
   }
-}
-
-/// 按**固定页宽**整页吸附的滚动物理效果。
-///
-/// 逻辑照搬 Flutter 的 `PageScrollPhysics`（拖过半页或甩一下就翻页，否则回弹），
-/// 区别只在页宽：`PageScrollPhysics` 用视口宽度当页宽，这里用 [pageExtent]
-/// 给的页宽，因为我们的一页比屏幕窄 32dp。
-class _PageSnapPhysics extends ScrollPhysics {
-  const _PageSnapPhysics({required this.pageExtent, super.parent});
-
-  /// 当前页宽。用函数而不是数值：物理效果实例会被滚动位置长期持有，
-  /// 宽度变了得能读到最新的。
-  final double Function() pageExtent;
-
-  @override
-  _PageSnapPhysics applyTo(ScrollPhysics? ancestor) {
-    return _PageSnapPhysics(
-      pageExtent: pageExtent,
-      parent: buildParent(ancestor),
-    );
-  }
-
-  double _targetPixels(
-    ScrollMetrics position,
-    Tolerance tolerance,
-    double velocity,
-    double extent,
-  ) {
-    double page = position.pixels / extent;
-    if (velocity < -tolerance.velocity) {
-      page -= 0.5;
-    } else if (velocity > tolerance.velocity) {
-      page += 0.5;
-    }
-    return (page.roundToDouble() * extent).clamp(
-      position.minScrollExtent,
-      position.maxScrollExtent,
-    );
-  }
-
-  @override
-  Simulation? createBallisticSimulation(
-    ScrollMetrics position,
-    double velocity,
-  ) {
-    final double extent = pageExtent();
-    // 越界且没在往回走：交给父类的回弹；页宽还没量出来也走父类
-    if (extent <= 0 ||
-        (velocity <= 0.0 && position.pixels <= position.minScrollExtent) ||
-        (velocity >= 0.0 && position.pixels >= position.maxScrollExtent)) {
-      return super.createBallisticSimulation(position, velocity);
-    }
-    final Tolerance tolerance = toleranceFor(position);
-    final double target = _targetPixels(position, tolerance, velocity, extent);
-    if (target != position.pixels) {
-      return ScrollSpringSimulation(
-        spring,
-        position.pixels,
-        target,
-        velocity,
-        tolerance: tolerance,
-      );
-    }
-    return null;
-  }
-
-  @override
-  bool get allowImplicitScrolling => false;
 }

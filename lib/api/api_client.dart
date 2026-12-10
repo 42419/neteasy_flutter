@@ -5,7 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../constants/app_constants.dart';
-import '../utils/cookie_store.dart';
+import 'cookie_store.dart';
 import '../utils/result.dart';
 import 'backend_launcher.dart';
 

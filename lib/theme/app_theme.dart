@@ -431,6 +431,20 @@ class AppTheme {
   /// 页面里不许写 `Colors.transparent` / `Color(0x…)`，统一从这里取。
   static const Color transparent = Color(0x00000000);
 
+  /// ShaderMask 的「不透明端」权重色：不是可见颜色，别拿来填充。
+  /// 遮罩的另一端用 [transparent]。
+  static const Color maskOpaque = Color(0xFFFFFFFF);
+
+  /// 透明度令牌。页面里不许直接 `withValues(alpha:)`：要么用 [faded] + 这里的常量，
+  /// 要么是动画进度这类连续值。
+  static const double alphaHidden = 0;
+  static const double alphaTint = 0.06;
+  static const double alphaBadgeBorder = 0.33;
+
+  /// 把已有语义色调成指定不透明度——页面里唯一的透明度入口。
+  static Color faded(Color color, double alpha) =>
+      color.withValues(alpha: alpha);
+
   /// 当前主题的语义色。页面在 build 里取一次，往下传
   static AppColors colorsOf(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark

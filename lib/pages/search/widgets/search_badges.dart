@@ -41,6 +41,8 @@ class FilledTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 压在彩色实底上的前景色，深浅色都是白（不走 colorsOf 的主题切换）
+    final Color onFill = AppTheme.colorsOf(context).onMedia;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       decoration: BoxDecoration(
@@ -49,7 +51,7 @@ class FilledTag extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: const TextStyle(fontSize: 10, height: 1.5, color: Colors.white),
+        style: TextStyle(fontSize: 10, height: 1.5, color: onFill),
       ),
     );
   }

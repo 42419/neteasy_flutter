@@ -35,9 +35,9 @@ class Shimmer extends StatelessWidget {
               begin: Alignment(-1.8 + 3.4 * t, 0),
               end: Alignment(-0.8 + 3.4 * t, 0),
               colors: <Color>[
-                shine.withValues(alpha: 0),
+                AppTheme.faded(shine, AppTheme.alphaHidden),
                 shine,
-                shine.withValues(alpha: 0),
+                AppTheme.faded(shine, AppTheme.alphaHidden),
               ],
               stops: const <double>[0, 0.5, 1],
             ).createShader(bounds);

@@ -14,8 +14,8 @@ import '../stores/player_store.dart';
 import '../stores/profile_store.dart';
 import '../stores/session_store.dart';
 import '../theme/app_theme.dart';
-import '../utils/cookie_store.dart';
-import '../utils/home_snapshot_store.dart';
+import '../api/cookie_store.dart';
+import '../api/home_snapshot_store.dart';
 import '../viewmodels/home_snapshot.dart';
 
 /// 全局的 SnackBar 入口：播放器的提示（无法播放、只能试听）不属于任何一个页面，

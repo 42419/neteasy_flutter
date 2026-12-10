@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neteasy_flutter/api/mapper/snapshot_mapper.dart';
-import 'package:neteasy_flutter/utils/home_snapshot_store.dart';
+import 'package:neteasy_flutter/api/home_snapshot_store.dart';
 import 'package:neteasy_flutter/viewmodels/home_block.dart';
 import 'package:neteasy_flutter/viewmodels/home_entry.dart';
 import 'package:neteasy_flutter/viewmodels/home_snapshot.dart';

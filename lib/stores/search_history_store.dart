@@ -19,6 +19,22 @@ class SearchHistoryStore extends ChangeNotifier {
   List<String> _items = const <String>[];
   bool _loaded = false;
 
+  /// 已经 dispose 过。历史词会在页面退出后还有在途的写盘，那之后 notify 就是
+  /// "used after being disposed"。
+  bool _disposed = false;
+
+  void _safeNotify() {
+    if (!_disposed) {
+      notifyListeners();
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
   /// 历史词，最新的在前
   List<String> get items => _items;
 
@@ -28,12 +44,17 @@ class SearchHistoryStore extends ChangeNotifier {
   bool get loaded => _loaded;
 
   Future<void> load() async {
-    final SharedPreferences prefs = await _prefs();
-    _items = List<String>.unmodifiable(
-      prefs.getStringList(storageKey) ?? const <String>[],
-    );
+    try {
+      final SharedPreferences prefs = await _prefs();
+      _items = List<String>.unmodifiable(
+        prefs.getStringList(storageKey) ?? const <String>[],
+      );
+    } catch (error) {
+      // 读失败按「没有历史」处理，不该把异常抛给页面初始化
+      debugPrint('搜索历史读取失败：$error');
+    }
     _loaded = true;
-    notifyListeners();
+    _safeNotify();
   }
 
   /// 记一条：去掉首尾空白，已经有的挪到最前面，不会重复。
@@ -71,8 +92,13 @@ class SearchHistoryStore extends ChangeNotifier {
   Future<void> _save(List<String> next) async {
     // 先更新内存再落盘：界面立刻变，落盘失败也只是下次启动时丢，不影响本次使用
     _items = List<String>.unmodifiable(next);
-    notifyListeners();
-    final SharedPreferences prefs = await _prefs();
-    await prefs.setStringList(storageKey, next);
+    _safeNotify();
+    try {
+      final SharedPreferences prefs = await _prefs();
+      await prefs.setStringList(storageKey, next);
+    } catch (error) {
+      // 调用方是 unawaited，这里必须吞掉，否则写盘失败会变成未处理异常
+      debugPrint('搜索历史落盘失败：$error');
+    }
   }
 }

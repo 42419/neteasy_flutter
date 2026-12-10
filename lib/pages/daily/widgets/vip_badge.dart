@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/app_theme.dart';
+import '../../../theme/app_theme.dart';
 
 /// VIP 小徽章：白底 + 浅红描边 + 红字。
 ///
@@ -37,7 +37,7 @@ class VipBadge extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         border: Border.all(
-          color: color.withValues(alpha: 0.33),
+          color: AppTheme.faded(color, AppTheme.alphaBadgeBorder),
           width: height * 0.058,
         ),
         borderRadius: BorderRadius.circular(height * 0.25),

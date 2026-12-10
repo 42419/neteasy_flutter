@@ -146,9 +146,9 @@ class _SearchHistorySectionState extends State<SearchHistorySection> {
                             begin: Alignment.centerLeft,
                             end: Alignment.centerRight,
                             colors: <Color>[
-                              Colors.white, // 完全不透明
-                              Colors.white, // 渐变开始前保持完全不透明
-                              Colors.transparent, // 完全透明
+                              AppTheme.maskOpaque, // 完全不透明
+                              AppTheme.maskOpaque, // 渐变开始前保持完全不透明
+                              AppTheme.transparent, // 完全透明
                             ],
                             stops: <double>[0.0, 0.7, 0.9],
                           ).createShader(bounds);

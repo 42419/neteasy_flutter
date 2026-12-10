@@ -2,6 +2,7 @@ import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../components/app_toast.dart';
 import '../../components/empty_hint.dart';
 import '../../components/error_retry.dart';
 import '../../components/pull_to_refresh.dart';
@@ -160,7 +161,7 @@ class _ProfileViewState extends State<ProfileView> {
             builder: (BuildContext context, Widget? child) {
               final double p = _barProgress(barBottom);
               // 只变 alpha，不插值 RGB；否则中间会混出偏暗的颜色。
-              return ColoredBox(color: colors.background.withValues(alpha: p));
+              return ColoredBox(color: AppTheme.faded(colors.background, p));
             },
           ),
         ),
@@ -340,7 +341,7 @@ class _ProfileViewState extends State<ProfileView> {
 
   /// 一页歌单：内容自然排在顶部，页面高度由「近期」决定，短列表下方留白。
   Widget _buildPlaylistPage(ProfileSummary data, UserProfile user, int index) {
-    final List<Playlist> playlists = _visiblePlaylists(data, index);
+    final List<Playlist> playlists = data.playlistsFor(index);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -402,34 +403,11 @@ class _ProfileViewState extends State<ProfileView> {
     }
   }
 
-  /// 按小标签过滤：创建 = 自己建的（含「我喜欢的音乐」），收藏 = subscribed 为 true
-  List<Playlist> _visiblePlaylists(ProfileSummary data, int index) {
-    switch (index) {
-      case 1:
-        return data.playlists
-            .where(
-              (Playlist p) => p.creatorId == data.user.uid || !p.subscribed,
-            )
-            .toList();
-      case 2:
-        return data.playlists.where((Playlist p) => p.subscribed).toList();
-      default:
-        return data.playlists;
-    }
-  }
-
   /// 当前滚动偏移；还没挂上 clients 时按 0 算
   double get _scrollOffset =>
       _scrollController.hasClients ? _scrollController.offset : 0;
 
   void _onQuickEntry(String label) => _toast('$label暂未支持');
 
-  void _toast(String message) {
-    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message), duration: const Duration(seconds: 1)),
-      );
-  }
+  void _toast(String message) => showAppToast(context, message);
 }

@@ -37,6 +37,23 @@ class ProfileSummary {
   final int? createdPlaylists;
   final int? collectedPlaylists;
 
+  /// 按「创建 / 收藏」小标签筛歌单。
+  ///
+  /// 创建 = 自己建的（含「我喜欢的音乐」）或没订阅的；收藏 = 订阅了的。
+  /// 口径来自官方「我的歌单」那三个小标签，原来是页面里的一段 switch。
+  List<Playlist> playlistsFor(int index) {
+    switch (index) {
+      case ProfilePlaylistTab.created:
+        return playlists
+            .where((Playlist p) => p.creatorId == user.uid || !p.subscribed)
+            .toList();
+      case ProfilePlaylistTab.collected:
+        return playlists.where((Playlist p) => p.subscribed).toList();
+      default:
+        return playlists;
+    }
+  }
+
   /// 最近一周播放最多那首歌的封面，「听歌排行」那行的封面用它
   final String topSongCover;
 
@@ -82,4 +99,13 @@ class ProfileSummary {
       playlists: playlists,
     );
   }
+}
+
+/// 「我的」页歌单小标签的下标，和 `ProfileTabs` 的顺序一致。
+class ProfilePlaylistTab {
+  ProfilePlaylistTab._();
+
+  static const int all = 0;
+  static const int created = 1;
+  static const int collected = 2;
 }

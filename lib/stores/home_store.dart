@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../api/ncm_repository.dart';
-import '../utils/home_snapshot_store.dart';
+import '../api/home_snapshot_store.dart';
 import '../utils/result.dart';
 import '../viewmodels/home_block.dart';
 import '../viewmodels/home_entry.dart';
@@ -252,6 +252,9 @@ class HomeStore extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    // 递增代次：在途的 load() 回来后会看到代次不符直接退出，
+    // 否则它仍会走完流程、把一份属于已销毁实例的快照写盘
+    _generation++;
     super.dispose();
   }
 }

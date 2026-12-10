@@ -1,4 +1,12 @@
-import '../viewmodels/search.dart';
+/// 一段带「是否高亮」的文字。联想词、歌名里命中的部分画成红色。
+///
+/// 放在 utils 而不是 viewmodel：它是搜索切词的返回值，viewmodel 反过来依赖它。
+class HighlightSpan {
+  const HighlightSpan(this.text, {this.highlighted = false});
+
+  final String text;
+  final bool highlighted;
+}
 
 /// 把 [text] 里出现的 [words] 切成片段，命中的标成高亮。
 ///

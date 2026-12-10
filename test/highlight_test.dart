@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neteasy_flutter/utils/highlight.dart';
-import 'package:neteasy_flutter/viewmodels/search.dart';
 
 /// 把片段摊平成 `[命中]` 的文字，断言起来一目了然
 String flat(List<HighlightSpan> spans) =>

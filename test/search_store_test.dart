@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neteasy_flutter/api/ncm_repository.dart';
 import 'package:neteasy_flutter/stores/search_store.dart';
+import 'package:neteasy_flutter/utils/highlight.dart';
 import 'package:neteasy_flutter/utils/result.dart';
 import 'package:neteasy_flutter/viewmodels/rank.dart';
 import 'package:neteasy_flutter/viewmodels/search.dart';

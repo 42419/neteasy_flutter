@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../theme/app_theme.dart';
 import '../../../utils/highlight.dart';
-import '../../../viewmodels/search.dart';
 
 /// 带关键词高亮的一行（或几行）文字：命中的部分画成品牌红，其余按 [style]。
 class HighlightText extends StatelessWidget {

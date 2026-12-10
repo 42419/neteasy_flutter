@@ -9,6 +9,7 @@ import '../viewmodels/song_url.dart';
 import 'listen_tracker.dart';
 import 'play_order.dart';
 import 'playback_locks.dart';
+import 'playback_policy.dart';
 
 /// 按歌曲 id 取播放地址（由仓库提供，见 `NcmRepository.songUrl`）。
 typedef SongUrlResolver = Future<Result<SongUrl>> Function(int songId);
@@ -118,7 +119,7 @@ class NeteaseAudioHandler extends BaseAudioHandler with SeekHandler {
       }
       return;
     }
-    unawaited(_player.play());
+    unawaited(_playQuietly());
   }
 
   @override
@@ -253,13 +254,26 @@ class NeteaseAudioHandler extends BaseAudioHandler with SeekHandler {
         _messages.add('《${item.title}》只能试听片段');
       }
       _broadcast(_player.playbackEvent);
-      unawaited(_player.play());
+      unawaited(_playQuietly());
     } on PlayerInterruptedException {
       // 加载被下一次 setUrl 打断，说明用户已经切歌了，不是错误
       return;
     } on Object catch (error) {
       debugPrint('加载失败: $error');
       await _onUnplayable(token, item, null);
+    }
+  }
+
+  /// 发起播放，吞掉播放器异常。
+  ///
+  /// `just_audio` 的 `play()` 可能以 `PlayerException` 完成（例如地址过期），
+  /// 直接 `unawaited` 会让异常进 Zone 无人处理；这里按「这首放不了」记一行日志，
+  /// 真正的降级由 `playbackEventStream` 的 `onError` 负责。
+  Future<void> _playQuietly() async {
+    try {
+      await _player.play();
+    } on Object catch (error) {
+      debugPrint('播放失败: $error');
     }
   }
 
@@ -280,9 +294,12 @@ class NeteaseAudioHandler extends BaseAudioHandler with SeekHandler {
       shuffle: _shuffle,
       manual: true,
     );
-    final bool canSkip =
-        _failures < 3 && queue.value.length > 1 && next != null;
-    if (!canSkip) {
+    final bool canSkip = shouldSkipAfterFailure(
+      failures: _failures,
+      queueLength: queue.value.length,
+      nextIndex: next,
+    );
+    if (!canSkip || next == null) {
       _failures = 0;
       await _player.stop();
       _broadcast(_player.playbackEvent);
@@ -315,7 +332,7 @@ class NeteaseAudioHandler extends BaseAudioHandler with SeekHandler {
         _beginListen(current);
       }
       await _player.seek(Duration.zero);
-      unawaited(_player.play());
+      unawaited(_playQuietly());
     } else {
       await _playAt(next);
     }

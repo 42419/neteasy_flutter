@@ -4,7 +4,7 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
-import '../api/mapper/snapshot_mapper.dart';
+import 'mapper/snapshot_mapper.dart';
 import '../viewmodels/home_snapshot.dart';
 
 /// 首页首屏快照的本地持久化。

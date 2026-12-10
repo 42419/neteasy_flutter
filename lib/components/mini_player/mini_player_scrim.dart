@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../theme/app_theme.dart';
+
 /// 迷你播放器底下那层渐隐。
 ///
 /// 中线以上从透明渐到实色、中线以下实色铺到屏幕底边，
@@ -33,7 +35,10 @@ class MiniPlayerScrim extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: <Color>[color.withValues(alpha: 0), color],
+                colors: <Color>[
+                  AppTheme.faded(color, AppTheme.alphaHidden),
+                  color,
+                ],
               ),
             ),
           ),

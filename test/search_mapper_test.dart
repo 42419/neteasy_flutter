@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neteasy_flutter/api/ncm_mapper.dart';
+import 'package:neteasy_flutter/utils/highlight.dart';
 import 'package:neteasy_flutter/viewmodels/search.dart';
 
 /// 夹具取自真实接口返回（搜索词「海海海」/「海」），去掉了带账号信息的字段。

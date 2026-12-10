@@ -299,7 +299,7 @@ class _PullToRefreshState extends State<PullToRefresh>
       child: DecoratedBox(
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: tint.withValues(alpha: 0.06),
+          color: AppTheme.faded(tint, AppTheme.alphaTint),
         ),
         child: ClipOval(
           child: ColorFiltered(

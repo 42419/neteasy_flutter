@@ -16,7 +16,7 @@ class PlayerStore extends ChangeNotifier {
     _subscriptions.addAll(<StreamSubscription<Object?>>[
       _handler.mediaItem.listen((MediaItem? item) {
         _current = item;
-        notifyListeners();
+        _safeNotify();
       }),
       _handler.playbackState.listen(_onPlaybackState),
     ]);
@@ -29,6 +29,17 @@ class PlayerStore extends ChangeNotifier {
   MediaItem? _current;
   bool _playing = false;
   AudioProcessingState _processing = AudioProcessingState.idle;
+
+  /// 已经 dispose 过：流是音频服务推过来的，取消订阅又是异步的，
+  /// 取消完成前可能还有一帧事件到达，这之后再 notify 就是
+  /// "used after being disposed"。
+  bool _disposed = false;
+
+  void _safeNotify() {
+    if (!_disposed) {
+      notifyListeners();
+    }
+  }
 
   /// 当前这首（含放到一半被暂停的）；还没放过任何歌时为 null
   MediaItem? get current => _current;
@@ -58,7 +69,7 @@ class PlayerStore extends ChangeNotifier {
     _playing = state.playing;
     _processing = state.processingState;
     if (changed) {
-      notifyListeners();
+      _safeNotify();
     }
   }
 
@@ -118,6 +129,7 @@ class PlayerStore extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     for (final StreamSubscription<Object?> sub in _subscriptions) {
       unawaited(sub.cancel());
     }

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../../utils/highlight.dart';
 import '../../viewmodels/search.dart';
 import '../../viewmodels/song.dart';
 import 'json_utils.dart';
