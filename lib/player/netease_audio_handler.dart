@@ -8,6 +8,7 @@ import '../utils/result.dart';
 import '../viewmodels/song_url.dart';
 import 'listen_tracker.dart';
 import 'play_order.dart';
+import 'playback_locks.dart';
 
 /// 按歌曲 id 取播放地址（由仓库提供，见 `NcmRepository.songUrl`）。
 typedef SongUrlResolver = Future<Result<SongUrl>> Function(int songId);
@@ -33,6 +34,12 @@ class NeteaseAudioHandler extends BaseAudioHandler with SeekHandler {
 
   /// 取播放地址的函数，仓库建好之后由外面注入
   SongUrlResolver? urlResolver;
+
+  /// 取地址前先确认本地后端还在（不通就重启）。由外面注入，见 `app_router`。
+  Future<void> Function()? ensureServerReady;
+
+  /// 当前是否持着播放锁，避免每个播放事件都过一遍 MethodChannel
+  bool _locksHeld = false;
 
   final StreamController<String> _messages =
       StreamController<String>.broadcast();
@@ -215,6 +222,12 @@ class NeteaseAudioHandler extends BaseAudioHandler with SeekHandler {
       await _onUnplayable(token, item, null);
       return;
     }
+    // 切歌前先确认本地后端可达：息屏或进程被回收后可能「缓存了端口但没人监听」，
+    // 不通就重启（JNI 幂等，后端还活着只是一次本地握手）
+    await ensureServerReady?.call();
+    if (token != _loadToken) {
+      return;
+    }
     final Result<SongUrl> result = await resolver(songId);
     if (token != _loadToken) {
       return;
@@ -347,7 +360,18 @@ class NeteaseAudioHandler extends BaseAudioHandler with SeekHandler {
 
   // ---------- 内部：把播放器状态同步给系统 ----------
 
+  /// 只在状态翻转时过 MethodChannel；拿不到锁不影响播放。
+  void _syncPlaybackLocks(bool want) {
+    if (want == _locksHeld) {
+      return;
+    }
+    _locksHeld = want;
+    unawaited(want ? PlaybackLocks.acquire() : PlaybackLocks.release());
+  }
+
   void _broadcast(PlaybackEvent event) {
+    // 播放期间（含正在取地址）持 CPU / Wi-Fi 锁，暂停或停止立即释放
+    _syncPlaybackLocks(_resolving || _player.playing);
     // 只有「播放器真的在出声」才计听歌时长：取地址、缓冲、暂停都不算
     _listen.setPlaying(
       !_resolving &&

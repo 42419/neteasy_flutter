@@ -153,4 +153,73 @@ void main() {
       'http://127.0.0.1:41234/banner',
     );
   });
+
+  test('连接失败会通知重启，重试用新端口', () async {
+    int attempt = 0;
+    final _FakeAdapter adapter = _FakeAdapter((RequestOptions options) async {
+      attempt++;
+      if (attempt <= 2) {
+        throw DioException(
+          requestOptions: options,
+          type: DioExceptionType.connectionError,
+          message: 'refused',
+        );
+      }
+      return ResponseBody.fromString(
+        jsonEncode(<String, dynamic>{'ok': true}),
+        200,
+      );
+    });
+
+    int notified = 0;
+    String baseUrl = 'http://127.0.0.1:41001';
+
+    final ApiClient api = ApiClient(
+      dio: Dio(
+        BaseOptions(
+          baseUrl: AppConstants.backendBaseUrl,
+          validateStatus: (int? status) => status != null,
+        ),
+      )..httpClientAdapter = adapter,
+      resolveBaseUrl: () async => baseUrl,
+      onServerUnavailable: () {
+        notified++;
+        // 模拟后端重启后换了端口
+        baseUrl = 'http://127.0.0.1:41002';
+      },
+    );
+
+    final Result<Map<String, dynamic>> result = await api.get('/banner');
+
+    expect(result, isA<Ok<Map<String, dynamic>>>());
+    expect(notified, 1, reason: '一次请求只通知一次');
+    expect(
+      adapter.requests.last.uri.toString(),
+      'http://127.0.0.1:41002/banner',
+      reason: '重启后端口变了，重试要跟着变',
+    );
+  });
+
+  test('业务错误不会触发后端重启', () async {
+    final _FakeAdapter adapter = _FakeAdapter(
+      (RequestOptions options) async => ResponseBody.fromString(
+        jsonEncode(<String, dynamic>{'msg': '参数错误'}),
+        400,
+      ),
+    );
+    int notified = 0;
+
+    final ApiClient api = ApiClient(
+      dio: Dio(
+        BaseOptions(
+          baseUrl: AppConstants.backendBaseUrl,
+          validateStatus: (int? status) => status != null,
+        ),
+      )..httpClientAdapter = adapter,
+      onServerUnavailable: () => notified++,
+    );
+
+    await api.get('/banner');
+    expect(notified, 0);
+  });
 }

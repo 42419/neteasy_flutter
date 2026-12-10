@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../api/api_client.dart';
+import '../api/backend_launcher.dart';
 import '../api/ncm_repository.dart';
 import '../pages/main_page.dart';
 import '../player/netease_audio_handler.dart';
@@ -61,6 +62,8 @@ Widget getRootWidget({
 
   // 播放地址要现取：把仓库接给后台音频服务
   audioHandler.urlResolver = repo.songUrl;
+  // 取地址前先确认本地后端还在（息屏 / 进程回收后可能只剩缓存端口）
+  audioHandler.ensureServerReady = BackendLauncher.ensureReachable;
   // 听歌上报：播完或切歌时带上实际听的秒数；没登录不报
   audioHandler.scrobbler = (int songId, int? sourceId, int seconds) async {
     await repo.scrobble(songId, sourceId: sourceId, seconds: seconds);

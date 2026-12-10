@@ -13,13 +13,14 @@ import 'backend_launcher.dart';
 ///
 /// 三条约定：
 /// - 自动携带/回传 cookie，并持久化到 [CookieStore]，登录态跨重启不丢
-/// - **只对「连接建立失败」重试**：后端在前台服务里异步拉起，冷启动时第一批请求可能
-///   比端口绑定更早，此时是 connection refused 而不是超时。放宽成「任何错误都重试」
+/// - **只对「连接建立失败」重试**：后端在进程内由 [BackendLauncher] 异步拉起，冷启动时
+///   第一批请求可能比端口绑定更早，此时是 connection refused 而不是超时。放宽成「任何错误都重试」
 ///   会吞掉真正的 HTTP 错误，还可能重复提交。
 /// - 错误信息优先用后端的 `neteasyHint`（例如触发风控），其次 `msg`，最后才是状态码
 ///
-/// 端口不写死：后端监听系统分配的空闲端口，首次请求前通过 [BackendLauncher] 取回
-/// 实际值再覆盖 Dio 的 baseUrl（Android 上端口每次启动都可能不同）。
+/// 端口不写死：每次尝试前把最新解析到的地址写到 Dio 上（Android 上端口每次启动都可能不同，
+/// 后端被重启后还会变），由 [BackendLauncher] 解析。连不上时通知它重启后端——
+/// 重启后端口可能变了，下一次重试用的就是新值。
 /// 注入 [dio] 且不传 `resolveBaseUrl` 时，视为调用方自带地址（测试用），不再解析端口。
 ///
 /// 本地 cookie 由调用方在启动时读好（[CookieStore.load] 要解 Keystore，
@@ -30,9 +31,13 @@ class ApiClient {
     CookieStore? cookieStore,
     Map<String, String> initialCookies = const <String, String>{},
     Future<String> Function()? resolveBaseUrl,
+    void Function()? onServerUnavailable,
   }) : _cookieStorage = cookieStore,
        _resolveBaseUrl =
            resolveBaseUrl ?? (dio == null ? BackendLauncher.baseUrl : null),
+       _onServerUnavailable =
+           onServerUnavailable ??
+           (dio == null ? BackendLauncher.onUnavailable : null),
        _dio =
            dio ??
            Dio(
@@ -59,6 +64,9 @@ class ApiClient {
 
   /// 解析后端地址；注入 dio 时为 null（地址由调用方负责）。
   final Future<String> Function()? _resolveBaseUrl;
+
+  /// 连不上后端时调用（默认让 [BackendLauncher] 重启一次）。
+  final void Function()? _onServerUnavailable;
 
   /// 端口只解析一次；失败时置回 null，下次请求再试。
   Future<String>? _baseUrlFuture;
@@ -93,9 +101,10 @@ class ApiClient {
   Future<Result<Map<String, dynamic>>> _execute(
     Future<Response<dynamic>> Function() send,
   ) async {
-    await _ensureBaseUrl();
     DioException? lastConnectError;
+    bool notified = false;
     for (int attempt = 0; attempt < _maxConnectRetries; attempt++) {
+      await _applyBaseUrl();
       try {
         final Response<dynamic> response = await send();
         _absorbCookies(response);
@@ -121,6 +130,13 @@ class ApiClient {
           return Err(AppError('网络错误：${e.message ?? e.type.name}', cause: e));
         }
         lastConnectError = e;
+        if (!notified) {
+          // 连不上本地后端：让它重启一次（幂等）。重启可能换端口，所以把缓存的地址丢掉，
+          // 下一次尝试重新解析——这是「每次尝试前都刷一遍 baseUrl」的原因。
+          notified = true;
+          _baseUrlFuture = null;
+          _onServerUnavailable?.call();
+        }
         if (attempt < _maxConnectRetries - 1) {
           await Future<void>.delayed(_connectRetryDelay);
         }
@@ -136,15 +152,15 @@ class ApiClient {
     );
   }
 
-  /// 解析后端地址并写回 Dio；失败时保留原 baseUrl，下一次请求会再试。
-  Future<void> _ensureBaseUrl() async {
+  /// 把最新解析到的地址写到 Dio 上；后端重启换了端口，下一次尝试就能用上新值。
+  /// 解析失败时保留原地址，交给 Dio 的默认值兜底。
+  Future<void> _applyBaseUrl() async {
     final Future<String> Function()? resolve = _resolveBaseUrl;
     if (resolve == null) {
       return;
     }
     try {
-      final String baseUrl = await (_baseUrlFuture ??= resolve());
-      _dio.options.baseUrl = baseUrl;
+      _dio.options.baseUrl = await (_baseUrlFuture ??= resolve());
     } catch (e) {
       _baseUrlFuture = null;
       debugPrint('解析后端端口失败：$e');

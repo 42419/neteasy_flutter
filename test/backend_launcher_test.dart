@@ -88,4 +88,29 @@ void main() {
     );
     expect(BackendLauncher.port, AppConstants.backendFallbackPort);
   });
+
+  test('restart 重新解析端口，缓存随之更新', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    int port = 40001;
+    mockHandler((MethodCall call) async => port);
+
+    expect(await BackendLauncher.baseUrl(), 'http://127.0.0.1:40001');
+
+    // 后端被重启后换了端口
+    port = 40002;
+    expect(await BackendLauncher.restart(), 'http://127.0.0.1:40002');
+    expect(BackendLauncher.port, 40002);
+    expect(await BackendLauncher.baseUrl(), 'http://127.0.0.1:40002');
+    expect(calls, hasLength(2));
+  });
+
+  test('非 Android 的 ensureReachable 是空操作', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    mockHandler((MethodCall call) async => 40000);
+
+    await BackendLauncher.ensureReachable();
+
+    expect(calls, isEmpty);
+    expect(BackendLauncher.port, 0);
+  });
 }

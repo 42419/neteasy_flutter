@@ -32,7 +32,7 @@ class MainActivity : AudioServiceActivity() {
      * 把内嵌后端的实际端口交给 Dart。
      *
      * 端口由系统分配（见 [BackendLauncher]），Dart 侧拼 baseUrl 前必须问一次；
-     * `startServer` 是幂等的，前台服务已经在跑时直接返回同一个端口。
+     * 启动是幂等的，已在运行就直接返回同一个端口。
      */
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -57,6 +57,21 @@ class MainActivity : AudioServiceActivity() {
                     }
                     "serverPort" -> result.success(BackendLauncher.currentPort())
                     "isRunning" -> result.success(BackendLauncher.currentPort() > 0)
+                    else -> result.notImplemented()
+                }
+            }
+        // 播放期间的 CPU / Wi-Fi 锁由 Dart 侧的播放状态驱动（见 player/playback_locks.dart）
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, PLAYBACK_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "acquire" -> {
+                        PlaybackLocks.acquire(applicationContext)
+                        result.success(true)
+                    }
+                    "release" -> {
+                        PlaybackLocks.release()
+                        result.success(true)
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -203,5 +218,8 @@ class MainActivity : AudioServiceActivity() {
 
         /** 与 `lib/api/backend_launcher.dart` 里的 channel 名字必须一致 */
         const val BACKEND_CHANNEL = "top.yunov.neteasy_flutter/backend"
+
+        /** 与 `lib/player/playback_locks.dart` 里的 channel 名字必须一致 */
+        const val PLAYBACK_CHANNEL = "top.yunov.neteasy_flutter/playback_locks"
     }
 }

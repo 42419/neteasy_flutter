@@ -16,8 +16,11 @@ import top.yunov.neteasy.RustBackend
  * 代价是端口每次启动都变（进程存活期间不变），所以由 Dart 侧通过 MethodChannel
  * 取回实际端口后再拼 baseUrl，见 `lib/api/backend_launcher.dart`。
  *
- * 启动是幂等的：JNI 在已有实例时直接返回当前端口，前台服务与 Flutter 同时调用
- * 也只会起一个后端。
+ * 后端跑在 App 进程的普通线程里，**不再用前台服务**：那样会在通知栏常驻一条
+ * 「后端运行中」的通知，而进程被系统回收时后端照样一起结束，这条通知没有换来任何保护
+ * （后台播放由 audio_service 自己的前台服务保活）。
+ *
+ * 启动是幂等的：JNI 在已有实例时直接返回当前端口，重复调用只会起一个后端。
  */
 object BackendLauncher {
     private const val TAG = "BackendLauncher"
