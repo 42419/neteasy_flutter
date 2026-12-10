@@ -3,12 +3,12 @@ import 'dart:async';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 
-import '../player/netease_audio_handler.dart';
+import '../player/playback_feed.dart';
 import '../viewmodels/song.dart';
 
 /// 播放状态：界面层只和它打交道，不直接碰音频服务。
 ///
-/// 真正在后台跑的是 [NeteaseAudioHandler]（通知栏、锁屏也控制它），
+/// 真正在后台跑的是 `NeteaseAudioHandler`（通知栏、锁屏也控制它），
 /// 这里把它的流收成界面要的几个字段。只有界面关心的字段变了才通知，
 /// 缓冲进度这类高频更新不会引起整页重建。
 class PlayerStore extends ChangeNotifier {
@@ -22,7 +22,7 @@ class PlayerStore extends ChangeNotifier {
     ]);
   }
 
-  final NeteaseAudioHandler _handler;
+  final PlaybackFeed _handler;
   final List<StreamSubscription<Object?>> _subscriptions =
       <StreamSubscription<Object?>>[];
 

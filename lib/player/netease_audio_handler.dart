@@ -8,6 +8,7 @@ import '../utils/result.dart';
 import '../viewmodels/song_url.dart';
 import 'listen_tracker.dart';
 import 'play_order.dart';
+import 'playback_feed.dart';
 import 'playback_locks.dart';
 import 'playback_policy.dart';
 
@@ -26,7 +27,9 @@ typedef ScrobbleCallback = Future<void> Function(
 /// 和普通「歌单播放器」的区别：网易云的播放地址会过期，所以队列里只放
 /// 歌曲信息（[MediaItem]），**切到哪首才去取哪首的地址**，不把一串地址
 /// 一次性塞给播放器。因此这里自己管队列下标，不用 just_audio 的播放列表。
-class NeteaseAudioHandler extends BaseAudioHandler with SeekHandler {
+class NeteaseAudioHandler extends BaseAudioHandler
+    with SeekHandler
+    implements PlaybackFeed {
   NeteaseAudioHandler() {
     _init();
   }
@@ -46,6 +49,7 @@ class NeteaseAudioHandler extends BaseAudioHandler with SeekHandler {
       StreamController<String>.broadcast();
 
   /// 要告诉用户的话（无法播放、只能试听），界面层弹提示
+  @override
   Stream<String> get messages => _messages.stream;
 
   /// 当前在队列里的位置，-1 表示还没开始放
@@ -96,6 +100,7 @@ class NeteaseAudioHandler extends BaseAudioHandler with SeekHandler {
   // ---------- 对外入口 ----------
 
   /// 换一个播放队列，从 [index] 开始放。
+  @override
   Future<void> playQueue(List<MediaItem> items, int index) async {
     if (items.isEmpty) {
       return;
