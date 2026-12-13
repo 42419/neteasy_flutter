@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../theme/app_theme.dart';
+import '../theme/app_theme.dart';
 
 /// VIP 小徽章：白底 + 浅红描边 + 红字。
 ///
@@ -33,7 +33,8 @@ class VipBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: height,
-      padding: EdgeInsets.symmetric(horizontal: height * 0.2),
+      // 真机：高 12 时整枚 18×12，文字墨迹宽 12.67 → 字号约 8.2、左右内边距约 2
+      padding: EdgeInsets.symmetric(horizontal: height * 0.17),
       alignment: Alignment.center,
       decoration: BoxDecoration(
         border: Border.all(
@@ -46,10 +47,10 @@ class VipBadge extends StatelessWidget {
         label,
         maxLines: 1,
         style: TextStyle(
-          fontSize: height * 0.75,
+          fontSize: height * 0.685,
           height: 1,
           fontWeight: FontWeight.w500,
-          letterSpacing: 0.2,
+          letterSpacing: 0,
           color: color,
         ),
       ),

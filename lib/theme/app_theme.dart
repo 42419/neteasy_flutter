@@ -414,6 +414,64 @@ class SearchColors {
   );
 }
 
+/// 歌单详情页的专属颜色。
+///
+/// 头部压在封面模糊图上，白字与胶囊底色固定不随深浅色变；内容区底色跟着主题
+/// 走（浅色是官方那种纯白，不是全局的 #F4F7FA）。
+@immutable
+class PlaylistColors {
+  const PlaylistColors({
+    required this.pageBackground,
+    required this.pillFill,
+    required this.headerScrimTop,
+    required this.headerScrimBottom,
+    required this.qualityTag,
+    required this.headerFallback,
+  });
+
+  /// 内容区 / 吸顶后顶栏的底色
+  final Color pageBackground;
+
+  /// 头部三颗胶囊的底色：白 10%（真机截图对背景混色反推）
+  final Color pillFill;
+
+  /// 封面模糊图上的压暗渐变：上深下浅，保证白字可读
+  final Color headerScrimTop;
+  final Color headerScrimBottom;
+
+  /// 音质角标（超清母带 / 沉浸声 / Hi-Res / SQ）的金棕，与搜索页同色
+  final Color qualityTag;
+
+  /// 头部主题色是异步算的：没算出来之前先用中性灰，算好后过渡到封面主色
+  final Color headerFallback;
+
+  static const PlaylistColors light = PlaylistColors(
+    // 官方这一页不是纯白，真机截图像素是 (247,249,252)
+    pageBackground: Color(0xFFF8F9FC),
+    // 胶囊底色：白 10.6%（对背景混色反推）
+    pillFill: Color(0x1BFFFFFF),
+    headerScrimTop: Color(0x8C000000),
+    headerScrimBottom: Color(0x33000000),
+    qualityTag: Color(0xFFC98B3A),
+    headerFallback: Color(0xFF4A4A4A),
+  );
+
+  static const PlaylistColors dark = PlaylistColors(
+    pageBackground: Color(0xFF151515),
+    pillFill: Color(0x1AFFFFFF),
+    headerScrimTop: Color(0x99000000),
+    headerScrimBottom: Color(0x40000000),
+    qualityTag: Color(0xFFC98B3A),
+    // 主题色还没算出来时先用深灰：官方主题色都是低饱和深色，白字不会看不清
+    // 主题色还没算出来时先用中性灰，算好后过渡到封面主色
+    headerFallback: Color(0xFF4A4A4A),
+  );
+
+  /// 头部背景顶部比底部暗 8.3%（真机实测：顶部≈底色×0.917）
+  Color headerTopOf(Color base) =>
+      Color.lerp(base, const Color(0xFF000000), 0.083)!;
+}
+
 /// 应用主题与设计令牌。
 ///
 /// 尺寸类数值来自真机截图采样（1220×2712 @3x，即 406×904 dp），不是 Material 默认值——
@@ -468,6 +526,12 @@ class AppTheme {
       Theme.of(context).brightness == Brightness.dark
       ? SearchColors.dark
       : SearchColors.light;
+
+  /// 歌单详情页的专属色
+  static PlaylistColors playlistOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? PlaylistColors.dark
+      : PlaylistColors.light;
 
   /// 全局 edge-to-edge：系统栏全透明，图标颜色跟随主题。
   ///

@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../theme/app_theme.dart';
+import '../../../components/tag_badges.dart';
 import '../../../viewmodels/search.dart';
 import 'highlight_text.dart';
 import 'search_badges.dart';

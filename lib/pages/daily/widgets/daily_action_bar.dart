@@ -2,6 +2,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../constants/app_constants.dart';
+import '../../../components/brand_play_button.dart';
 import '../../../theme/app_theme.dart';
 
 /// 播放全部 / 换一批 / 多选。
@@ -39,7 +40,7 @@ class DailyActionBar extends StatelessWidget {
               onTap: onPlayAll,
               child: Row(
                 children: <Widget>[
-                  const _BrandPlayButton(),
+                  const BrandPlayButton(),
                   const SizedBox(width: 10),
                   Text(
                     '播放全部',
@@ -81,28 +82,6 @@ class DailyActionBar extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// 实心红圆 + 白色三角
-class _BrandPlayButton extends StatelessWidget {
-  const _BrandPlayButton();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 20,
-      height: 20,
-      decoration: const BoxDecoration(
-        color: AppTheme.brand,
-        shape: BoxShape.circle,
-      ),
-      child: Icon(
-        Icons.play_arrow_rounded,
-        size: 13,
-        color: AppTheme.colorsOf(context).onMedia,
       ),
     );
   }

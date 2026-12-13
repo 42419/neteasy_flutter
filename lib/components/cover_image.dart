@@ -41,11 +41,11 @@ class CoverImage extends StatelessWidget {
       return ColoredBox(color: colors.placeholder);
     }
     final int preset = presets(logicalWidth);
-    final String fullUrl = normalized.contains('?')
-        ? normalized
-        : crop
-        ? '$normalized?param=${preset}y$preset'
-        : '$normalized?imageView&thumbnail=${preset}x0';
+    final String fullUrl = displayUrl(
+      url,
+      logicalWidth: logicalWidth,
+      crop: crop,
+    );
 
     return Stack(
       fit: StackFit.expand,
@@ -87,6 +87,27 @@ class CoverImage extends StatelessWidget {
       return 150;
     }
     return 100;
+  }
+
+  /// 封面在某个显示宽度下的完整 URL（含 CDN 缩略档位）。
+  ///
+  /// 取色也用它：和真正加载的图用同一个缓存 key，这样不会为取色再发请求。
+  static String displayUrl(
+    String rawUrl, {
+    required double logicalWidth,
+    bool crop = true,
+  }) {
+    final String normalized = normalizeCoverUrl(rawUrl);
+    if (normalized.isEmpty) {
+      return '';
+    }
+    if (normalized.contains('?')) {
+      return normalized;
+    }
+    final int preset = presets(logicalWidth);
+    return crop
+        ? '$normalized?param=${preset}y$preset'
+        : '$normalized?imageView&thumbnail=${preset}x0';
   }
 
   /// 服务端给的是 `http://`，Android 默认拦明文，这里统一升 https

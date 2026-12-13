@@ -24,6 +24,8 @@ class PullToRefresh extends StatefulWidget {
     this.threshold = 90,
     this.extraTop,
     this.indicatorColor,
+    this.indicatorTop = 0,
+    this.pullValue,
   });
 
   /// 松手后要等的事；它返回的 Future 一完成就收起来
@@ -45,6 +47,14 @@ class PullToRefresh extends StatefulWidget {
   /// 页面底色不是白 / 近黑时要传死值。「我的」页的指示器压在头像模糊出来的
   /// 深色头部上，浅色主题那圈近黑描边在里面几乎看不见，所以那里固定用白色。
   final Color? indicatorColor;
+
+  /// 指示器距页面顶部的固定偏移（dp）。歌单详情要把它放到顶栏下面，
+  /// 传状态栏 + 顶栏高度；默认 0 仍是原来的最顶上
+  final double indicatorTop;
+
+  /// 视觉位移（留白 + 越界）的实时值，给需要跟着下拉固定的顶栏用。
+  /// 传了由调用方负责 dispose
+  final ValueNotifier<double>? pullValue;
 
   @override
   State<PullToRefresh> createState() => _PullToRefreshState();
@@ -162,6 +172,7 @@ class _PullToRefreshState extends State<PullToRefresh>
     _pad.value = pad;
     _visual = pad + _over;
     _pull.value = _visual;
+    widget.pullValue?.value = _visual;
     // 刷新中描边自己在呼吸，不要被这里覆盖
     if (!_refreshing) {
       _scrub.value = (_visual / widget.threshold).clamp(0.0, 1.0) * _growth;
@@ -276,7 +287,9 @@ class _PullToRefreshState extends State<PullToRefresh>
                     alignment: Alignment.topCenter,
                     child: Padding(
                       padding: EdgeInsets.only(
-                        top: shown.clamp(0, widget.threshold) * _damping,
+                        top:
+                            widget.indicatorTop +
+                            shown.clamp(0, widget.threshold) * _damping,
                       ),
                       child: Opacity(opacity: t, child: child),
                     ),

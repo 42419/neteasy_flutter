@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../components/empty_hint.dart';
+import '../../../components/brand_play_button.dart';
 import '../../../components/error_retry.dart';
 import '../../../stores/search_store.dart';
 import '../../../theme/app_theme.dart';
@@ -321,19 +322,7 @@ class _PlayAllRow extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 12, 16, 8),
         child: Row(
           children: <Widget>[
-            Container(
-              width: 23,
-              height: 23,
-              decoration: const BoxDecoration(
-                color: AppTheme.brand,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.play_arrow_rounded,
-                size: 16,
-                color: colors.onMedia,
-              ),
-            ),
+            const BrandPlayButton(size: 23),
             const SizedBox(width: 10),
             Text(
               '播放全部',

@@ -95,8 +95,9 @@ class AppConstants {
   /// 歌单 / 听歌排行 / 底部操作
   static const String profileRecentTabIcon =
       'assets/icons/profile/recent_tab.svg';
-  static const String profileHeartModeIcon =
-      'assets/icons/profile/heart_mode.svg';
+
+  /// 心形+星芒：我的页「心动模式」胶囊与歌单页「收藏歌单」共用
+  static const String heartModeIcon = 'assets/icons/heart_mode.svg';
   static const String profileImportIcon = 'assets/icons/profile/import.svg';
   static const String profileRankIcon = 'assets/icons/profile/rank.svg';
   static const String profileLockIcon = 'assets/icons/profile/lock.svg';
@@ -118,6 +119,18 @@ class AppConstants {
 
   /// 大图页左上角的关闭（描边色，靠 srcIn 染白）
   static const String viewerCloseIcon = 'assets/icons/close.svg';
+
+  // ---------- 歌单详情页 ----------
+  // 只在这一个页面用，所以放 assets/icons/playlist/；跨页面共用的图标走上面的目录。
+
+  /// 返回/简介右箭头（同一个图标，右箭头旋转 180°）
+  static const String playlistBackIcon = 'assets/icons/playlist/back.svg';
+  static const String playlistShareIcon = 'assets/icons/playlist/share.svg';
+  static const String playlistCommentIcon = 'assets/icons/playlist/comment.svg';
+  static const String playlistCollectIcon = 'assets/icons/playlist/collect.svg';
+  static const String playlistDownloadIcon =
+      'assets/icons/playlist/download.svg';
+  static const String playlistFilterIcon = 'assets/icons/playlist/filter.svg';
 
   /// 迷你播放器：封面底下的黑胶唱片，以及右侧的播放列表图标
   static const String vinylDisc = 'assets/images/vinyl.svg';
