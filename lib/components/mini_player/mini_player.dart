@@ -10,6 +10,7 @@ import 'mini_player_disc.dart';
 import 'mini_player_play_button.dart';
 import 'mini_player_queue_button.dart';
 import 'mini_player_scrim.dart';
+import 'mini_player_title.dart';
 import '../app_toast.dart';
 
 /// 给页面 body 额外留出迷你播放器的渐隐高度。
@@ -150,7 +151,9 @@ class MiniPlayerBar extends StatelessWidget {
                   children: <Widget>[
                     MiniPlayerDisc(item: item, playing: player.playing),
                     const SizedBox(width: _titleGap),
-                    Expanded(child: _buildTitle(item, colors)),
+                    Expanded(
+                      child: MiniPlayerTitle(item: item, colors: colors),
+                    ),
                     MiniPlayerPlayButton(
                       player: player,
                       item: item,
@@ -166,32 +169,6 @@ class MiniPlayerBar extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-
-  /// 歌名和歌手同字号，只靠颜色区分——截图里两段字高量出来是一样的
-  Widget _buildTitle(MediaItem item, AppColors colors) {
-    final String artist = item.artist ?? '';
-    return Text.rich(
-      TextSpan(
-        children: <InlineSpan>[
-          TextSpan(
-            text: item.title,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: colors.textPrimary,
-            ),
-          ),
-          if (artist.isNotEmpty)
-            TextSpan(
-              text: ' - $artist',
-              style: TextStyle(fontSize: 14, color: colors.textSecondary),
-            ),
-        ],
-      ),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
     );
   }
 }
