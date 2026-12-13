@@ -1,9 +1,15 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../pages/daily/daily_recommend_page.dart';
+import '../components/cover_image.dart';
 import '../pages/follow/event_detail_page.dart';
 import '../pages/login/login_view.dart';
+import '../pages/playlist/playlist_detail_page.dart';
 import '../viewmodels/feed_event.dart';
+import '../viewmodels/playlist.dart';
+import '../utils/cover_palette.dart';
 
 /// 资源的种类。入口只知道「这是个歌单」，具体开哪个页面由 [AppNav] 决定。
 enum ResourceKind { playlist, album, artist, user, mv }
@@ -42,6 +48,29 @@ class AppNav {
     );
   }
 
+  /// 歌单详情。列表页带 [preview] 进来时，详情还没到也能先铺头部。
+  static Future<void> openPlaylist(
+    BuildContext context, {
+    required int id,
+    Playlist? preview,
+  }) {
+    // 先在后台把封面主题色算起来（按 URL 缓存），进页面时基本就有色了
+    final String cover = preview?.coverUrl ?? '';
+    if (cover.isNotEmpty) {
+      // 和歌单页头部封面用同一档位（列表卡 150dp），命中同一份缓存文件
+      unawaited(
+        CoverPalette.themeColor(
+          CoverImage.displayUrl(cover, logicalWidth: 150),
+          diskPreset: CoverImage.presets(150),
+        ),
+      );
+    }
+    return openDetail<void>(
+      context,
+      (BuildContext _) => PlaylistDetailPage(playlistId: id, preview: preview),
+    );
+  }
+
   /// 按资源类型打开对应页面，返回是否真的打开了。
   ///
   /// 现在这五种页面都还没做，所以一律返回 false、由调用方给一句提示。
@@ -55,6 +84,8 @@ class AppNav {
   }) {
     switch (kind) {
       case ResourceKind.playlist:
+        openPlaylist(context, id: id);
+        return true;
       case ResourceKind.album:
       case ResourceKind.artist:
       case ResourceKind.user:

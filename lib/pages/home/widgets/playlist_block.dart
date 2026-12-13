@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,6 +7,7 @@ import '../../../components/cover_image.dart';
 import '../../../constants/app_constants.dart';
 import '../../../theme/app_theme.dart';
 import '../../../utils/format.dart';
+import '../../../utils/cover_palette.dart';
 import '../../../viewmodels/home_block.dart';
 import 'section_parts.dart';
 
@@ -17,17 +20,19 @@ class CoverCard extends StatelessWidget {
     required this.name,
     this.playCount = 0,
     this.showPlay = true,
+    this.onTap,
   });
 
   final String image;
   final String name;
   final int playCount;
   final bool showPlay;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final AppColors colors = AppTheme.colorsOf(context);
-    return SizedBox(
+    final Widget card = SizedBox(
       width: 150,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -107,6 +112,15 @@ class CoverCard extends StatelessWidget {
         ],
       ),
     );
+    final VoidCallback? tap = onTap;
+    if (tap == null) {
+      return card;
+    }
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: tap,
+      child: card,
+    );
   }
 }
 
@@ -117,11 +131,15 @@ class PlaylistRow extends StatelessWidget {
     required this.block,
     this.showCount = true,
     this.showPlay = true,
+    this.onTap,
   });
 
   final HomeBlock block;
   final bool showCount;
   final bool showPlay;
+
+  /// 点卡片：歌单/播客等由调用方决定是否可点
+  final void Function(HomeCreative creative)? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -136,11 +154,22 @@ class PlaylistRow extends StatelessWidget {
             : creative.imageUrl;
         // 热门播客的 resources 是空的，名字只在 creative 上
         final String resName = res?.displayName ?? '';
+        // 卡片图已经加载过：顺手把它的主题色也算出来，点进歌单页直接有颜色，
+        // 不会先看到一帧默认灰
+        if (onTap != null && image.isNotEmpty) {
+          unawaited(
+            CoverPalette.themeColor(
+              CoverImage.displayUrl(image, logicalWidth: 150),
+              diskPreset: CoverImage.presets(150),
+            ),
+          );
+        }
         return CoverCard(
           image: image,
           name: resName.isNotEmpty ? resName : creative.title,
           playCount: showCount ? (res?.playCount ?? 0) : 0,
           showPlay: showPlay,
+          onTap: onTap == null ? null : () => onTap!(creative),
         );
       },
     );

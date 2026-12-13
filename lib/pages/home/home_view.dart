@@ -1,12 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'dart:async';
+
+import '../../components/cover_image.dart';
 import '../../components/error_retry.dart';
 import '../../components/pull_to_refresh.dart';
 import '../../routes/app_nav.dart';
 import '../../stores/home_store.dart';
 import '../../viewmodels/home_block.dart';
 import '../../viewmodels/playlist.dart';
+import '../../utils/cover_palette.dart';
 import 'widgets/entry_cards.dart';
 import 'widgets/home_skeleton.dart';
 import 'widgets/home_top_bar.dart';
@@ -122,7 +126,7 @@ class HomeView extends StatelessWidget {
         (int count) => count + 1,
         ifAbsent: () => 0,
       );
-      final Widget? section = _buildBlock(block, occurrence);
+      final Widget? section = _buildBlock(context, block, occurrence);
       if (section != null) {
         sections.add(section);
       }
@@ -139,33 +143,55 @@ class HomeView extends StatelessWidget {
   ///
   /// 加一种区块只在这里加一行，不用动 [_buildBlock] 的分发流程；
   /// 表里没有的 blockCode 一律不画（接口加了新板块、前端还没适配时就是这种情况）。
-  static final Map<String, Widget Function(HomeBlock)>
-  _blockBuilders = <String, Widget Function(HomeBlock)>{
+  static final Map<String, Widget Function(BuildContext, HomeBlock)>
+  _blockBuilders = <String, Widget Function(BuildContext, HomeBlock)>{
     // 官方推荐歌单卡不带播放量，只有播放键
-    HomeBlock.playlistRcmd: (HomeBlock block) =>
-        PlaylistRow(block: block, showCount: false),
-    HomeBlock.mgcPlaylist: (HomeBlock block) => PlaylistRow(block: block),
-    HomeBlock.officialPlaylist: (HomeBlock block) => PlaylistRow(block: block),
-    HomeBlock.videoPlaylist: (HomeBlock block) => PlaylistRow(block: block),
+    HomeBlock.playlistRcmd: (BuildContext context, HomeBlock block) =>
+        PlaylistRow(
+          block: block,
+          showCount: false,
+          onTap: (HomeCreative creative) =>
+              _openPlaylistCreative(context, creative),
+        ),
+    HomeBlock.mgcPlaylist: (BuildContext context, HomeBlock block) =>
+        PlaylistRow(
+          block: block,
+          onTap: (HomeCreative creative) =>
+              _openPlaylistCreative(context, creative),
+        ),
+    HomeBlock.officialPlaylist: (BuildContext context, HomeBlock block) =>
+        PlaylistRow(
+          block: block,
+          onTap: (HomeCreative creative) =>
+              _openPlaylistCreative(context, creative),
+        ),
+    // 视频合辑官方进的是另一个页面，本轮不接
+    HomeBlock.videoPlaylist: (BuildContext context, HomeBlock block) =>
+        PlaylistRow(block: block),
     // 热门播客：卡片只有封面和名字，没有播放量与播放键
-    HomeBlock.voicelistRcmd: (HomeBlock block) =>
+    HomeBlock.voicelistRcmd: (BuildContext context, HomeBlock block) =>
         PlaylistRow(block: block, showCount: false, showPlay: false),
-    HomeBlock.styleRcmd: (HomeBlock block) => SongBlock(block: block),
-    HomeBlock.newAlbumNewSong: (HomeBlock block) => SongBlock(block: block),
-    HomeBlock.musicPodcastRcmd: (HomeBlock block) => VoiceBlock(block: block),
-    HomeBlock.voicebookRcmd: (HomeBlock block) => BookBlock(block: block),
+    HomeBlock.styleRcmd: (BuildContext context, HomeBlock block) =>
+        SongBlock(block: block),
+    HomeBlock.newAlbumNewSong: (BuildContext context, HomeBlock block) =>
+        SongBlock(block: block),
+    HomeBlock.musicPodcastRcmd: (BuildContext context, HomeBlock block) =>
+        VoiceBlock(block: block),
+    HomeBlock.voicebookRcmd: (BuildContext context, HomeBlock block) =>
+        BookBlock(block: block),
   };
 
   /// 按 blockCode 选渲染方式；不认识或没内容返回 null（整块不画）。
-  Widget? _buildBlock(HomeBlock block, int occurrence) {
+  Widget? _buildBlock(BuildContext context, HomeBlock block, int occurrence) {
     if (block.isEmpty) {
       return null;
     }
-    final Widget Function(HomeBlock)? build = _blockBuilders[block.blockCode];
+    final Widget Function(BuildContext, HomeBlock)? build =
+        _blockBuilders[block.blockCode];
     if (build == null) {
       return null;
     }
-    final Widget body = build(block);
+    final Widget body = build(context, block);
     return Column(
       key: ValueKey<String>('${block.blockCode}#$occurrence'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -189,6 +215,34 @@ class HomeView extends StatelessWidget {
     AppNav.openDaily(context);
   }
 
+  /// 首页歌单卡 → 歌单详情。只有 `resourceType == 'list'` 的卡能进，
+  /// id 来自 `resourceId`（排行榜卡、歌曲卡、视频合辑都不走这里）。
+  static void _openPlaylistCreative(
+    BuildContext context,
+    HomeCreative creative,
+  ) {
+    final HomeResource? resource = creative.primary;
+    if (resource == null || resource.resourceType != 'list') {
+      return;
+    }
+    final int id = int.tryParse(resource.resourceId) ?? 0;
+    if (id <= 0) {
+      return;
+    }
+    AppNav.openPlaylist(
+      context,
+      id: id,
+      preview: Playlist(
+        id: id,
+        name: resource.displayName,
+        coverUrl: resource.imageUrl.isNotEmpty
+            ? resource.imageUrl
+            : creative.imageUrl,
+        playCount: resource.playCount,
+      ),
+    );
+  }
+
   Widget _buildMyPlaylistSection(HomeStore store) {
     final String title = store.nickname.isEmpty
         ? '我的歌单'
@@ -203,11 +257,25 @@ class HomeView extends StatelessWidget {
           itemCount: store.myPlaylists.length,
           itemBuilder: (BuildContext context, int index) {
             final Playlist playlist = store.myPlaylists[index];
+            // 卡片图加载时就顺手算主题色，点进详情页直接有颜色
+            if (playlist.coverUrl.isNotEmpty) {
+              unawaited(
+                CoverPalette.themeColor(
+                  CoverImage.displayUrl(playlist.coverUrl, logicalWidth: 150),
+                  diskPreset: CoverImage.presets(150),
+                ),
+              );
+            }
             return CoverCard(
               image: playlist.coverUrl,
               // 官方把「我喜欢的音乐」歌单统一显示成这个名字
               name: playlist.isLikedMusic ? '我喜欢的音乐' : playlist.name,
               showPlay: false,
+              onTap: () => AppNav.openPlaylist(
+                context,
+                id: playlist.id,
+                preview: playlist,
+              ),
             );
           },
         ),

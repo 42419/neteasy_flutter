@@ -1,7 +1,6 @@
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../components/app_toast.dart';
 import '../../../components/cover_image.dart';
 import '../../../components/cover_thumb.dart';
 import '../../../constants/app_constants.dart';
@@ -25,14 +24,7 @@ class ProfilePlaylistRow extends StatelessWidget {
   final VoidCallback onHeartMode;
 
   void _open(BuildContext context) {
-    if (!AppNav.openResource(
-      context,
-      ResourceKind.playlist,
-      id: playlist.id,
-      title: playlist.name,
-    )) {
-      showAppToast(context, '歌单详情暂未支持');
-    }
+    AppNav.openPlaylist(context, id: playlist.id, preview: playlist);
   }
 
   @override
@@ -154,7 +146,7 @@ class _HeartModePill extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             SvgPicture.asset(
-              AppConstants.profileHeartModeIcon,
+              AppConstants.heartModeIcon,
               width: 13,
               height: 13,
               colorFilter: ColorFilter.mode(

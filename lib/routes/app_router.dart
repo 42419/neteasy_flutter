@@ -9,11 +9,13 @@ import '../api/ncm_repository.dart';
 import '../pages/daily/daily_recommend_page.dart';
 import '../pages/follow/event_detail_page.dart';
 import '../pages/login/login_view.dart';
+import '../pages/playlist/playlist_detail_page.dart';
 import '../pages/search/search_page.dart';
 import '../pages/main_page.dart';
 import '../player/netease_audio_handler.dart';
 import '../stores/daily_store.dart';
 import '../stores/follow_store.dart';
+import '../viewmodels/playlist.dart';
 import '../stores/home_store.dart';
 import '../stores/player_store.dart';
 import '../stores/profile_store.dart';
@@ -155,6 +157,16 @@ Map<String, WidgetBuilder> getRootRoute() {
           ? EventDetailPage(event: args)
           : const SizedBox.shrink();
     },
+    AppRoutes.playlist: (BuildContext context) {
+      final Object? args = ModalRoute.of(context)?.settings.arguments;
+      if (args is Playlist) {
+        return PlaylistDetailPage(playlistId: args.id, preview: args);
+      }
+      if (args is int) {
+        return PlaylistDetailPage(playlistId: args);
+      }
+      return const SizedBox.shrink();
+    },
   };
 }
 
@@ -166,4 +178,5 @@ class AppRoutes {
   static const String daily = '/daily';
   static const String search = '/search';
   static const String eventDetail = '/event';
+  static const String playlist = '/playlist';
 }
