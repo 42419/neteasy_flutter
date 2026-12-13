@@ -12,6 +12,7 @@ import '../../components/error_retry.dart';
 import '../../components/mini_player/mini_player.dart';
 import '../../components/pull_to_refresh.dart';
 import '../../components/skeleton.dart';
+import '../../routes/app_nav.dart';
 import '../../stores/player_store.dart';
 import '../../stores/playlist_detail_store.dart';
 import '../../theme/app_theme.dart';
@@ -178,24 +179,6 @@ class _PlaylistDetailViewState extends State<_PlaylistDetailView> {
     );
   }
 
-  void _showDescription(String text) {
-    showDialog<void>(
-      context: context,
-      builder: (BuildContext context) => AlertDialog(
-        title: const Text('歌单简介'),
-        content: SingleChildScrollView(
-          child: Text(text, style: const TextStyle(height: 1.6)),
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('关闭'),
-          ),
-        ],
-      ),
-    );
-  }
-
   SystemUiOverlayStyle _overlayStyle() {
     final SystemUiOverlayStyle base = AppTheme.systemUiOverlayStyle(context);
     if (!_onCover) {
@@ -290,7 +273,19 @@ class _PlaylistDetailViewState extends State<_PlaylistDetailView> {
           onShare: () => _toast('分享暂未支持'),
           onComment: () => _toast('评论暂未支持'),
           onCollect: () => _toast('收藏暂未支持'),
-          onDescription: () => _showDescription(description),
+          onDescription: () {
+            final PlaylistDetail? current = detail;
+            if (current == null) {
+              return;
+            }
+            AppNav.openPlaylistIntro(
+              context,
+              detail: current,
+              themeColor: _headerColor,
+              // 列表页已经在显示的那张封面：进介绍页直接复用，不再请求
+              coverUrl: coverUrl,
+            );
+          },
           onPlayAll: store.songs.isEmpty ? null : () => unawaited(_playAll()),
           onFilter: () => _toast('筛选暂未支持'),
           onDownload: () => _toast('下载暂未支持'),

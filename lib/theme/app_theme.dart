@@ -470,6 +470,20 @@ class PlaylistColors {
   /// 头部背景顶部比底部暗 8.3%（真机实测：顶部≈底色×0.917）
   Color headerTopOf(Color base) =>
       Color.lerp(base, const Color(0xFF000000), 0.083)!;
+
+  /// 歌单介绍页的整屏背景：同一张封面的主色（同色相/饱和度）两档明度，
+  /// 上深下浅（实测 #5C6F86 → #7A8EAA 一类的蓝灰渐变）
+  LinearGradient introBackdropOf(Color base) {
+    final HSLColor hsl = HSLColor.fromColor(base);
+    return LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: <Color>[
+        HSLColor.fromAHSL(1, hsl.hue, hsl.saturation, 0.378).toColor(),
+        HSLColor.fromAHSL(1, hsl.hue, hsl.saturation, 0.50).toColor(),
+      ],
+    );
+  }
 }
 
 /// 应用主题与设计令牌。

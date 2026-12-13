@@ -7,8 +7,10 @@ import '../components/cover_image.dart';
 import '../pages/follow/event_detail_page.dart';
 import '../pages/login/login_view.dart';
 import '../pages/playlist/playlist_detail_page.dart';
+import '../pages/playlist/playlist_intro_page.dart';
 import '../viewmodels/feed_event.dart';
 import '../viewmodels/playlist.dart';
+import '../viewmodels/playlist_detail.dart';
 import '../utils/cover_palette.dart';
 
 /// 资源的种类。入口只知道「这是个歌单」，具体开哪个页面由 [AppNav] 决定。
@@ -68,6 +70,23 @@ class AppNav {
     return openDetail<void>(
       context,
       (BuildContext _) => PlaylistDetailPage(playlistId: id, preview: preview),
+    );
+  }
+
+  /// 歌单介绍页（详情页点简介那一行进入）。
+  static Future<void> openPlaylistIntro(
+    BuildContext context, {
+    required PlaylistDetail detail,
+    Color? themeColor,
+    String? coverUrl,
+  }) {
+    return openDetail<void>(
+      context,
+      (BuildContext _) => PlaylistIntroPage(
+        detail: detail,
+        themeColor: themeColor,
+        coverUrl: coverUrl,
+      ),
     );
   }
 
