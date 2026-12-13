@@ -20,4 +20,15 @@ void main() {
     expect(formatDuration(65000), '01:05');
     expect(formatDuration(3600000), '60:00');
   });
+
+  test('formatPlaylistDuration 按 1 小时 / 5 小时分档', () {
+    expect(formatPlaylistDuration(0), '');
+    expect(formatPlaylistDuration(-1), '');
+    expect(formatPlaylistDuration(59 * 60 * 1000), '小于1小时');
+    expect(formatPlaylistDuration(60 * 60 * 1000), '1小时');
+    expect(formatPlaylistDuration(4 * 3600000 + 21 * 60000), '4小时21分');
+    expect(formatPlaylistDuration(5 * 3600000), '5小时');
+    // 官方口径是「大于5小时」，正好 5 小时不算
+    expect(formatPlaylistDuration(5 * 3600000 + 1), '大于5小时');
+  });
 }

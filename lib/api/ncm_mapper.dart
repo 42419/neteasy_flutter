@@ -11,6 +11,7 @@ export 'mapper/home_entry_mapper.dart';
 export 'mapper/json_utils.dart';
 export 'mapper/library_mapper.dart';
 export 'mapper/player_mapper.dart';
+export 'mapper/playlist_detail_mapper.dart';
 export 'mapper/profile_mapper.dart';
 export 'mapper/search_mapper.dart';
 export 'mapper/track_mapper.dart';

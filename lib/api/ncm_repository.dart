@@ -4,6 +4,7 @@ import '../viewmodels/feed_event.dart';
 import '../viewmodels/home_block.dart';
 import '../viewmodels/home_entry.dart';
 import '../viewmodels/playlist.dart';
+import '../viewmodels/playlist_detail.dart';
 import '../viewmodels/rank.dart';
 import '../viewmodels/search.dart';
 import '../viewmodels/song.dart';
@@ -436,6 +437,52 @@ class NcmRepository {
       Ok(:final Map<String, dynamic> value) => Ok(
         mapList<Song>(value['songs'], toSong),
       ),
+      Err(:final AppError error) => Err<List<Song>>(error),
+    };
+  }
+
+  // ---------- 歌单详情 ----------
+
+  /// 歌单详情（`/playlist/detail`）：头部字段 + 最多 1000 首（`tracks` 截断、
+  /// `trackIds` 完整）。[refresh] 为 true 时带时间戳绕过后端 2 分钟缓存。
+  Future<Result<PlaylistDetail>> playlistDetail(
+    int id, {
+    bool refresh = false,
+  }) async {
+    final Result<Map<String, dynamic>> result = await _api.get(
+      NcmEndpoints.playlistDetail,
+      <String, String>{'id': '$id', if (refresh) 'timestamp': _stamp},
+    );
+    return switch (result) {
+      Ok(:final Map<String, dynamic> value) => switch (toPlaylistDetail(
+        value,
+      )) {
+        final PlaylistDetail detail => Ok(detail),
+        null => const Err<PlaylistDetail>(AppError('歌单不存在')),
+      },
+      Err(:final AppError error) => Err<PlaylistDetail>(error),
+    };
+  }
+
+  /// 歌单歌曲页（`/playlist/track/all`）：每页 [limit] 首，避免大歌单一次拉全量。
+  /// 列表滚到底、或「播放全部」要补全队列时调用。
+  Future<Result<List<Song>>> playlistSongsPage(
+    int id, {
+    required int offset,
+    int limit = 20,
+    bool refresh = false,
+  }) async {
+    final Result<Map<String, dynamic>> result = await _api.get(
+      NcmEndpoints.playlistTrackAll,
+      <String, String>{
+        'id': '$id',
+        'offset': '$offset',
+        'limit': '$limit',
+        if (refresh) 'timestamp': _stamp,
+      },
+    );
+    return switch (result) {
+      Ok(:final Map<String, dynamic> value) => Ok(toPlaylistSongs(value)),
       Err(:final AppError error) => Err<List<Song>>(error),
     };
   }

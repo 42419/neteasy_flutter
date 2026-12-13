@@ -12,6 +12,7 @@ class NcmEndpoints {
   static const String homepageBlock = '/homepage/block/page';
   static const String userPlaylist = '/user/playlist';
   static const String toplist = '/toplist';
+  static const String playlistDetail = '/playlist/detail';
   static const String playlistTrackAll = '/playlist/track/all';
   static const String recommendSongs = '/recommend/songs';
 

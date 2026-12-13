@@ -30,6 +30,29 @@ String formatDuration(int milliseconds) {
   return '$mm:$ss';
 }
 
+/// 歌单总时长 → 「211首 · 大于5小时」里的时长部分。
+///
+/// 官方口径（实测两张截图都是「大于5小时」）：超过 5 小时固定写「大于5小时」，
+/// 不足 1 小时写「小于1小时」，中间档用「X小时Y分」（整点省略分钟）。
+/// 时长未知（<=0）返回空串，调用方只显示首数。
+String formatPlaylistDuration(int milliseconds) {
+  if (milliseconds <= 0) {
+    return '';
+  }
+  const int oneHourMs = 60 * 60 * 1000;
+  const int fiveHoursMs = 5 * oneHourMs;
+  if (milliseconds > fiveHoursMs) {
+    return '大于5小时';
+  }
+  if (milliseconds < oneHourMs) {
+    return '小于1小时';
+  }
+  final int totalMinutes = milliseconds ~/ 60000;
+  final int hours = totalMinutes ~/ 60;
+  final int minutes = totalMinutes % 60;
+  return minutes == 0 ? '$hours小时' : '$hours小时$minutes分';
+}
+
 /// 毫秒时间戳 → `11月26日`。
 ///
 /// 关注页的动态按这个口径显示发布时间（不是「2 天前」）。

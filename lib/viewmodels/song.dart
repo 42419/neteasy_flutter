@@ -13,6 +13,7 @@ class Song {
     this.reason = '',
     this.isVip = false,
     this.mvId = 0,
+    this.qualityLevel = '',
   });
 
   final int id;
@@ -30,6 +31,21 @@ class Song {
 
   /// 关联 MV 的 id；0 表示没有 MV。列表行据此决定画不画 MV 徽章
   final int mvId;
+
+  /// 曲库最高音质档位（`privilege.maxBrLevel`）：`jymaster` / `sky` /
+  /// `hires` / `lossless`。空串表示接口没给这一项
+  final String qualityLevel;
+
+  /// 音质角标文案；没有音质信息返回空串。歌单详情、搜索结果共用同一套口径
+  String get qualityLabel {
+    return switch (qualityLevel) {
+      'jymaster' => '超清母带',
+      'sky' => '沉浸声',
+      'hires' => 'Hi-Res',
+      'lossless' => 'SQ',
+      _ => '',
+    };
+  }
 
   /// 列表里副标题：歌手 · 专辑，空的部分自动省略。
   String get subtitle {

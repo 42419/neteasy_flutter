@@ -66,7 +66,12 @@ Rank? toRank(Map<dynamic, dynamic> json) {
   );
 }
 
-Song? toSong(Map<dynamic, dynamic> json) {
+/// 歌曲映射。
+///
+/// [privilege] 是 `/playlist/detail`、`/playlist/track/all` 响应里与歌曲**平行**
+/// 的 privileges 数组元素（歌曲对象本身不带）；单曲类接口则把 privilege 内嵌在
+/// `json['privilege']`，这里两种都认。
+Song? toSong(Map<dynamic, dynamic> json, {Map<dynamic, dynamic>? privilege}) {
   final int id = asInt(json['id']);
   final String name = (json['name'] as String?) ?? '';
   if (id == 0 || name.isEmpty) {
@@ -109,9 +114,13 @@ Song? toSong(Map<dynamic, dynamic> json) {
     reason: firstText(<Object?>[json['reason'], json['recommendReason']]),
     // fee 可能平铺，也可能在 privilege 里
     isVip:
-        asInt(json['fee']) == 1 || asInt(asMap(json['privilege'])?['fee']) == 1,
+        asInt(json['fee']) == 1 ||
+        asInt((privilege ?? asMap(json['privilege']))?['fee']) == 1,
     // MV 字段在不同接口里叫 mv / mvid，0 或缺失都表示没有
     mvId: asInt(json['mv'] ?? json['mvid']),
+    qualityLevel:
+        ((privilege ?? asMap(json['privilege']))?['maxBrLevel'] as String?) ??
+        '',
   );
 }
 
