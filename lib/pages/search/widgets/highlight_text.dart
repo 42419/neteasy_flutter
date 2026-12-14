@@ -11,6 +11,8 @@ class HighlightText extends StatelessWidget {
     super.key,
     required this.style,
     this.maxLines,
+    this.suffix,
+    this.suffixStyle,
   });
 
   /// 自己按关键词去切
@@ -20,15 +22,22 @@ class HighlightText extends StatelessWidget {
     required List<String> words,
     required this.style,
     this.maxLines,
+    this.suffix,
+    this.suffixStyle,
   }) : spans = splitHighlight(text, words);
 
   final List<HighlightSpan> spans;
   final TextStyle style;
   final int? maxLines;
 
+  /// 接在正文后面的一段（歌名括号里的别名）。字号跟 [style] 一样，
+  /// 只换颜色：拼进同一个字符串就没办法单独上色了。
+  final String? suffix;
+  final TextStyle? suffixStyle;
+
   @override
   Widget build(BuildContext context) {
-    final TextStyle highlighted = style.copyWith(color: AppTheme.brand);
+    final TextStyle highlighted = style.copyWith(color: AppTheme.highlight);
     return Text.rich(
       TextSpan(
         children: <InlineSpan>[
@@ -37,6 +46,8 @@ class HighlightText extends StatelessWidget {
               text: span.text,
               style: span.highlighted ? highlighted : style,
             ),
+          if (suffix != null && suffix!.isNotEmpty)
+            TextSpan(text: suffix, style: suffixStyle ?? style),
         ],
       ),
       maxLines: maxLines,

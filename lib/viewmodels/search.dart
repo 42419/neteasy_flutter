@@ -57,7 +57,8 @@ class SearchLabel {
 class SearchSongHit {
   const SearchSongHit({
     required this.song,
-    required this.alias,
+    required this.title,
+    required this.titleSuffix,
     required this.artistLine,
     required this.badges,
     required this.labels,
@@ -68,8 +69,12 @@ class SearchSongHit {
   /// 播放用的歌曲信息
   final Song song;
 
-  /// 歌名后面括号里的别名，如「温柔女声」；没有为空
-  final String alias;
+  /// 歌名主标题（不含括号部分），关键词高亮只标在这一段
+  final String title;
+
+  /// 接在标题后面的括号部分，已含括号与前导空格：
+  /// `(DJ版)`、`（浴室氛围版）`、` (温柔女声)`。没有为空
+  final String titleSuffix;
 
   /// 「歌手 - 专辑」
   final String artistLine;
@@ -108,7 +113,8 @@ class SearchSongPage {
 class SearchLyricHit {
   const SearchLyricHit({
     required this.song,
-    required this.alias,
+    required this.title,
+    required this.titleSuffix,
     required this.artistLine,
     required this.badges,
     required this.lyric,
@@ -117,7 +123,13 @@ class SearchLyricHit {
   });
 
   final Song song;
-  final String alias;
+
+  /// 歌名主标题（不含括号部分）
+  final String title;
+
+  /// 接在标题后面的括号部分，已含括号与前导空格；没有为空
+  final String titleSuffix;
+
   final String artistLine;
   final List<String> badges;
 

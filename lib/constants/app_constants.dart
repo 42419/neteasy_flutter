@@ -76,6 +76,18 @@ class AppConstants {
   /// 搜索历史右侧的清空
   static const String searchClearIcon = 'assets/icons/search/clear.svg';
 
+  /// 单曲结果的喜欢（空心）/ 已喜欢（实心，右上留缺口给数量）。
+  /// 三张是 61、61、52×59 的原始网格，渲染时按设计尺寸给 width/height。
+  static const String searchLikeIcon = 'assets/icons/search/heart.svg';
+  static const String searchLikedIcon = 'assets/icons/search/heart_fill.svg';
+  static const String searchAddToNextIcon =
+      'assets/icons/search/add_to_next.svg';
+
+  /// 完整实心红心（63×59，没有缺口）：歌词结果行左侧没有数量要压，
+  /// 用 [searchLikedIcon] 会缺一块
+  static const String searchHeartFullIcon =
+      'assets/icons/search/heart_full.svg';
+
   // ---------- 我的页 ----------
 
   /// 身份区：性别、勋章数

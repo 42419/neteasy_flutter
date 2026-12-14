@@ -1,5 +1,7 @@
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../constants/app_constants.dart';
 import '../../../theme/app_theme.dart';
 import '../../../viewmodels/search.dart';
 import 'highlight_text.dart';
@@ -24,9 +26,11 @@ class SearchSongTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppColors colors = AppTheme.colorsOf(context);
-    final String title = hit.alias.isEmpty
-        ? hit.song.name
-        : '${hit.song.name} (${hit.alias})';
+    final TextStyle titleStyle = TextStyle(
+      fontSize: 16,
+      height: 1.3,
+      color: colors.textPrimary,
+    );
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -39,14 +43,13 @@ class SearchSongTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   HighlightText(
-                    title,
+                    hit.title,
                     words: words,
                     maxLines: 1,
-                    style: TextStyle(
-                      fontSize: 16,
-                      height: 1.3,
-                      color: colors.textPrimary,
-                    ),
+                    style: titleStyle,
+                    // 括号部分跟歌名同字号，只换成中灰
+                    suffix: hit.titleSuffix.isEmpty ? null : hit.titleSuffix,
+                    suffixStyle: titleStyle.copyWith(color: colors.textAlias),
                   ),
                   const SizedBox(height: 5),
                   Row(
@@ -58,7 +61,8 @@ class SearchSongTile extends StatelessWidget {
                           words: words,
                           maxLines: 1,
                           style: TextStyle(
-                            fontSize: 13,
+                            // 字高 11.3dp，12sp 正好；13sp 会顶出一截
+                            fontSize: 12,
                             height: 1.4,
                             color: colors.textSecondary,
                           ),
@@ -82,7 +86,12 @@ class SearchSongTile extends StatelessWidget {
   }
 }
 
-/// 右侧一排：红心（右上角挂着数量）、加入歌单、更多。目前只展示，不响应点击。
+/// 右侧一排：红心（右上角挂着数量）、下一首播放、更多。目前只展示，不响应点击。
+///
+/// 尺寸与位置（406dp 宽）：心形 18.8dp、数量 7sp、
+/// 「下一首播放」16×18dp、更多 22dp，三者中心线等高（都在行内垂直居中）。
+/// 数量用 7sp 而不是 7.2sp：系统字体里的数字比设计稿的字形宽，
+/// 沿用原字号会把「999w+」顶到下一列图标上。
 class _Trailing extends StatelessWidget {
   const _Trailing({required this.hit, required this.colors});
 
@@ -91,45 +100,76 @@ class _Trailing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final Color likeColor = hit.stared
+        ? AppTheme.highlight
+        : colors.textTertiary;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
+        // 数量压在心形右上的缺口上：数字左端落在心宽 77% 处，
+        // 顶部与心形上沿齐平——挂到心形正上方会显得整块偏高
         SizedBox(
-          width: 44,
-          height: 32,
+          width: 36,
+          height: 19,
           child: Stack(
-            alignment: Alignment.center,
+            // 数字比心形宽，允许画到框外
+            clipBehavior: Clip.none,
             children: <Widget>[
               Positioned(
-                left: 4,
-                bottom: 2,
-                child: Icon(
+                left: 0,
+                bottom: 0,
+                child: SvgPicture.asset(
                   hit.stared
-                      ? Icons.favorite_rounded
-                      : Icons.favorite_border_rounded,
-                  size: 24,
-                  color: hit.stared ? AppTheme.brand : colors.textTertiary,
+                      ? AppConstants.searchLikedIcon
+                      : AppConstants.searchLikeIcon,
+                  width: 19,
+                  height: 19,
+                  colorFilter: ColorFilter.mode(likeColor, BlendMode.srcIn),
                 ),
               ),
               if (hit.starCountDesc.isNotEmpty)
                 Positioned(
-                  right: 0,
-                  top: 0,
+                  left: 14.5,
+                  // 数字行高里还有一层 leading，上移 1dp 才让字形贴着心形上沿
+                  top: -1,
                   child: Text(
                     hit.starCountDesc,
                     style: TextStyle(
-                      fontSize: 9,
-                      height: 1,
-                      color: hit.stared ? AppTheme.brand : colors.textTertiary,
+                      fontSize: 7,
+                      height: 1.3,
+                      color: likeColor,
                     ),
                   ),
                 ),
             ],
           ),
         ),
-        Icon(Icons.playlist_add_rounded, size: 26, color: colors.textTertiary),
-        const SizedBox(width: 2),
-        Icon(Icons.more_vert_rounded, size: 22, color: colors.textTertiary),
+        const SizedBox(width: 18),
+        SvgPicture.asset(
+          AppConstants.searchAddToNextIcon,
+          width: 16,
+          height: 18,
+          // 这张是空心的「加入队列 + 加号」，与心形同为次要灰
+          colorFilter: ColorFilter.mode(colors.textTertiary, BlendMode.srcIn),
+        ),
+        const SizedBox(width: 16),
+        // 「更多」是三个竖点（14×50 的原图），这里高 15dp、点宽约 3.3dp；
+        // 外面套 22dp 的框，与其它行尾图标的点击区和视觉位置保持一致
+        SizedBox(
+          width: 22,
+          height: 22,
+          child: Center(
+            child: SvgPicture.asset(
+              AppConstants.moreIcon,
+              width: 4,
+              height: 15,
+              colorFilter: ColorFilter.mode(
+                colors.textTertiary,
+                BlendMode.srcIn,
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }

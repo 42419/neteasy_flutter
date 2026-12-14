@@ -23,9 +23,10 @@ class SongBadges extends StatelessWidget {
       children: <Widget>[
         for (final String label in badges)
           Padding(
-            padding: const EdgeInsets.only(right: 4),
+            // 两个角标之间只隔 2.4dp，这里取 3
+            padding: const EdgeInsets.only(right: 3),
             child: (label == '原唱' || label == 'VIP')
-                ? FilledTag(label: label, color: AppTheme.brand)
+                ? FilledTag(label: label, color: AppTheme.highlight)
                 : OutlineTag(label: label, color: qualityTag),
           ),
       ],
@@ -35,6 +36,9 @@ class SongBadges extends StatelessWidget {
 
 /// 红底白字标签：原唱、VIP。
 /// 结果行最下面的小标签：「最近听过」「万人评论>」，最多两个。
+///
+/// 字号只有 8sp（红字字高 7.06dp、每字 7.37dp 宽），
+/// 我们原来 10.5sp 大出三成，胶囊跟着胖一圈；内边距与间距按同比例收到 3 / 4。
 class SearchLabelChips extends StatelessWidget {
   const SearchLabelChips({super.key, required this.labels});
 
@@ -44,12 +48,12 @@ class SearchLabelChips extends StatelessWidget {
   Widget build(BuildContext context) {
     final Color fill = AppTheme.searchOf(context).labelChipFill;
     return Wrap(
-      spacing: 6,
+      spacing: 4,
       runSpacing: 4,
       children: <Widget>[
         for (final SearchLabel label in labels)
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+            padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
             decoration: BoxDecoration(
               color: fill,
               borderRadius: BorderRadius.circular(2),
@@ -60,16 +64,16 @@ class SearchLabelChips extends StatelessWidget {
                 Text(
                   label.text,
                   style: const TextStyle(
-                    fontSize: 10.5,
+                    fontSize: 8,
                     height: 1.2,
-                    color: AppTheme.brand,
+                    color: AppTheme.highlight,
                   ),
                 ),
                 if (label.clickable)
                   const Icon(
                     Icons.chevron_right_rounded,
-                    size: 12,
-                    color: AppTheme.brand,
+                    size: 10,
+                    color: AppTheme.highlight,
                   ),
               ],
             ),
@@ -79,7 +83,7 @@ class SearchLabelChips extends StatelessWidget {
   }
 }
 
-/// 歌词结果里「词」字的小方块。
+/// 歌词结果里「词」字的小方块。14dp，和歌词正文左缘隔 3dp。
 class LyricMark extends StatelessWidget {
   const LyricMark({super.key});
 
@@ -88,16 +92,16 @@ class LyricMark extends StatelessWidget {
     final AppColors colors = AppTheme.colorsOf(context);
     final SearchColors search = AppTheme.searchOf(context);
     return Container(
-      width: 17,
-      height: 17,
+      width: 14,
+      height: 14,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: search.lyricMark,
-        borderRadius: BorderRadius.circular(3),
+        borderRadius: BorderRadius.circular(2.5),
       ),
       child: Text(
         '词',
-        style: TextStyle(fontSize: 11, height: 1, color: colors.onMedia),
+        style: TextStyle(fontSize: 9, height: 1, color: colors.onMedia),
       ),
     );
   }

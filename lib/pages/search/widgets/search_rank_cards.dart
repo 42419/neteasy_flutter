@@ -13,7 +13,7 @@ import '../../../viewmodels/song.dart';
 
 /// 搜索首页底部横滑的榜单卡：每张是一个榜的前 20 首，整张整张地翻。
 ///
-/// 几何取自官方截图：卡宽约为屏宽的 61%，卡与卡之间隔 11dp；停住时这张卡贴在
+/// 几何：卡宽约为屏宽的 61%，卡与卡之间隔 11dp；停住时这张卡贴在
 /// 左边 16dp 处，上一张的右缘还露出 5dp。最后一张也能吸附到左边（右侧补了空白）。
 class SearchRankCards extends StatefulWidget {
   const SearchRankCards({super.key, required this.ranks});
@@ -197,7 +197,7 @@ class _PlayPill extends StatelessWidget {
   }
 }
 
-/// 一行：序号（前三名红色加粗）+ 歌名。序号是纯数字，可以用官方的数字字体。
+/// 一行：序号（前三名红色加粗）+ 歌名。序号是纯数字，可以用数字字体。
 class _RankRow extends StatelessWidget {
   const _RankRow({
     required this.index,

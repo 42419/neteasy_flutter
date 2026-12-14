@@ -8,7 +8,7 @@ import '../viewmodels/rank.dart';
 import '../viewmodels/search.dart';
 import '../viewmodels/song.dart';
 
-/// 搜索结果的两个标签页。官方还有歌单、播客、专辑等十几个，这里只做这两个。
+/// 搜索结果的两个标签页。另外还有歌单、播客、专辑等十几个，这里只做这两个。
 enum SearchTab { songs, lyrics }
 
 /// 一个标签页的结果状态（分页）。
@@ -196,6 +196,15 @@ class SearchStore extends ChangeNotifier {
   List<String> _highlightWords = const <String>[];
   final Set<int> _expandedLyrics = <int>{};
 
+  /// 单曲结果带回来的收藏状态，按歌曲 id 索引。
+  ///
+  /// 歌词接口不下发 `stared`（只有 song/lyric/matchedLyric/highlightText），
+  /// 同一个关键词下大部分歌在单曲页里已经有了，直接查这份表补红心，
+  /// 不为它再发一次请求。没在单曲结果里出现过的歌就是 false。
+  final Map<int, bool> _stared = <int, bool>{};
+
+  bool isStared(int songId) => _stared[songId] ?? false;
+
   /// 递增即可让旧请求的结果作废（换了关键词、返回首页）
   int _resultToken = 0;
 
@@ -231,10 +240,13 @@ class SearchStore extends ChangeNotifier {
     _stopSuggest();
     _resultToken++;
     _keyword = word;
+    // 每次搜索都从「单曲」开始：歌词页的红心要借单曲结果里的收藏状态
+    _tab = SearchTab.songs;
     _songs = const SearchResultState<SearchSongHit>();
     _lyrics = const SearchResultState<SearchLyricHit>();
     _highlightWords = const <String>[];
     _expandedLyrics.clear();
+    _stared.clear();
     _notify();
     _loadCurrent(more: false);
   }
@@ -247,6 +259,7 @@ class SearchStore extends ChangeNotifier {
     _lyrics = const SearchResultState<SearchLyricHit>();
     _highlightWords = const <String>[];
     _expandedLyrics.clear();
+    _stared.clear();
     _notify();
   }
 
@@ -311,6 +324,10 @@ class SearchStore extends ChangeNotifier {
         final bool grew = merged.length > (more ? _songs.items.length : 0);
         if (value.highlightWords.isNotEmpty) {
           _highlightWords = value.highlightWords;
+        }
+        // 顺手记下收藏状态，歌词页按 id 查
+        for (final SearchSongHit hit in value.hits) {
+          _stared[hit.song.id] = hit.stared;
         }
         _songs = _songs.copyWith(
           items: merged,

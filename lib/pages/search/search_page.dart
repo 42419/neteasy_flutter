@@ -88,7 +88,7 @@ class _SearchViewState extends State<_SearchView> {
     super.dispose();
   }
 
-  /// 在结果页点输入框：回到联想（用当前的文字取联想词），和官方一样
+  /// 在结果页点输入框：回到联想（用当前的文字取联想词），和其它页一致
   void _onFocusChanged() {
     if (_focus.hasFocus &&
         _mode == _Mode.result &&

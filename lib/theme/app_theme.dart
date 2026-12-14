@@ -18,6 +18,7 @@ class AppColors {
     required this.textSecondary,
     required this.textTertiary,
     required this.textDescription,
+    required this.textAlias,
     required this.divider,
     required this.placeholder,
     required this.chipBorder,
@@ -55,6 +56,12 @@ class AppColors {
   /// 列表条目的灰色简介行
   final Color textDescription;
 
+  /// 歌名后面括号里的别名（`海海海 (DJ版)`）。
+  ///
+  /// 取 #7D8085 附近的中灰：比正文浅、比次要文字略深且带一点蓝；
+  /// 字号与歌名相同，只靠颜色分层——不要拿 textPrimary 或 textSecondary 顶。
+  final Color textAlias;
+
   /// 细描边：按钮边框、分割线
   final Color divider;
 
@@ -69,7 +76,7 @@ class AppColors {
   final Color chipFill;
 
   /// 正文里的可点文字：动态的话题（`#摄影#`）、「展开」。
-  /// 真机截图上话题比正文浅、偏蓝，单独给一个令牌，不要复用标签色
+  /// 话题比正文浅、偏蓝，单独给一个令牌，不要复用标签色
   final Color linkText;
 
   /// 行尾的实心播放三角
@@ -88,7 +95,7 @@ class AppColors {
   final Color onMediaSecondary;
 
   /// 媒体卡上的第三级文字：40% 白。
-  /// 歌单头部的简介行比作者行还要淡一档（真机截图按背景混色反推约 0.38），
+  /// 歌单头部的简介行比作者行还要淡一档（约 0.38），
   /// 复用 `onMediaSecondary` 会跟作者行糊成一片
   final Color onMediaTertiary;
 
@@ -107,7 +114,7 @@ class AppColors {
   /// 浮起元素的投影（迷你播放器胶囊）。深色下投影只会糊成一团，压得很淡
   final Color floatingShadow;
 
-  /// 浅色：真机截图采样值
+  /// 浅色主题
   static const AppColors light = AppColors(
     background: Color(0xFFF4F7FA),
     card: Color(0xFFFFFFFF),
@@ -115,6 +122,7 @@ class AppColors {
     textSecondary: Color(0xFF878787),
     textTertiary: Color(0xFFA4A6A7),
     textDescription: Color(0xFF6B6C7A),
+    textAlias: Color(0xFF7D8085),
     divider: Color(0xFFE3E5E8),
     placeholder: Color(0xFFE6E9EE),
     chipBorder: Color(0xFFB6C3DD),
@@ -134,7 +142,7 @@ class AppColors {
     floatingShadow: Color(0x0F000000),
   );
 
-  /// 深色：官方深色资源里背景 #151515、卡片 #1D1D20，
+  /// 深色：背景 #151515、卡片 #1D1D20，
   /// 主文字纯白，次要 60% 白（#99FFFFFF 叠在 #151515 上约等于 #A1A1A1），
   /// 描边 10% 白（#1AFFFFFF 约等于 #2C2C2C）
   static const AppColors dark = AppColors(
@@ -144,6 +152,8 @@ class AppColors {
     textSecondary: Color(0xFFA1A1A1),
     textTertiary: Color(0xFF6E6E6E),
     textDescription: Color(0xFF8C8C8C),
+    // 与次要文字同一档：压在 #151515 上不会和纯白歌名糊在一起
+    textAlias: Color(0xFFA4A8AE),
     divider: Color(0xFF2C2C2C),
     placeholder: Color(0xFF262629),
     chipBorder: Color(0xFF3A4356),
@@ -186,7 +196,7 @@ class DailyColors {
     required this.fortuneText,
   });
 
-  /// 这一页的底色。官方每日推荐是纯白（浅色），和首页的 `#F4F7FA` 不一样：
+  /// 这一页的底色。浅色下是纯白，和首页的 `#F4F7FA` 不一样：
   /// 渐变最后一段要落到它上面才不会有硬边，播放栏底下也靠它盖住橙色。
   final Color pageBackground;
 
@@ -197,7 +207,7 @@ class DailyColors {
   final List<double> headerGradientStops;
 
   /// 顶栏胶囊底（默认推荐 / 风格推荐）：压在渐变上的一层薄黑，
-  /// 比头部略暗一档（真机量得约 14% 黑），不是白色
+  /// 比头部略暗一档（约 14% 黑），不是白色
   final Color segmentTrack;
 
   /// 选中半区的滑块：78% 白，透出一点底色，不是纯白
@@ -206,7 +216,7 @@ class DailyColors {
   /// 选中半区的文字（深棕，压在浅色滑块上）
   final Color segmentSelectedText;
 
-  /// 历史日推胶囊的底：和分段控件一样是压在渐变上的一层薄黑（真机约 8%），
+  /// 历史日推胶囊的底：和分段控件一样是压在渐变上的一层薄黑（约 8%），
   /// 比头部暗一点点；写成白色会让它比周围亮，一眼就不对
   final Color historyTrack;
 
@@ -277,7 +287,7 @@ class DailyColors {
 
 /// 「我的」页的专属颜色。
 ///
-/// 官方这一页的头部**不随主题变**：头像放大模糊后压一层黑色遮罩，上面的字、图标、
+/// 这一页的头部**不随主题变**：头像放大模糊后压一层黑色遮罩，上面的字、图标、
 /// 快捷入口一律是白的，深浅色下长得一样。所以这里的「头部前景色」是固定的白，
 /// 不是 `AppColors.textPrimary`——后者在浅色下是黑的，压在深色头部上会看不见。
 @immutable
@@ -307,12 +317,12 @@ class ProfileColors {
   final Color genderFemale;
 
   /// 头部上的前景色：数字、昵称、顶栏图标用 100% 白；
-  /// 统计标签、徽章数用 80%；「+ 添加状态」这类弱提示用 62%（截图取色折算）
+  /// 统计标签、徽章数用 80%；「+ 添加状态」这类弱提示用 62%
   final Color onHeader;
   final Color onHeaderSecondary;
   final Color onHeaderMuted;
 
-  /// 快捷入口的底：9% 白，浮在深色头部上（截图量得 #74645c → #80746c）
+  /// 快捷入口的底：9% 白，浮在深色头部上（#74645c → #80746c）
   final Color quickChip;
 
   /// 快捷入口里的图标和字，92% 白
@@ -325,11 +335,11 @@ class ProfileColors {
   final Color avatarRing;
   final Color avatarGlow;
 
-  /// 没有头像时头部的底色：取官方这张头像模糊后的平均色，保证白字有对比度
+  /// 没有头像时头部的底色：取头像模糊后的平均色，保证白字有对比度
   final Color headerFallback;
 
   /// 头部黑色遮罩的两端：上半段保持 [blurScrimTop]，往下渐隐到 [blurScrimBottom]。
-  /// 官方实测上端约 25% 黑、下端为 0；下端留一点点（6%），
+  /// 上端约 25% 黑、下端为 0；下端留一点点（6%），
   /// 免得浅色头像模糊出来的底太亮、白字糊掉。深色下页面底更黑，遮罩加重到 32% / 12%。
   final Color blurScrimTop;
   final Color blurScrimBottom;
@@ -372,7 +382,7 @@ class ProfileColors {
 
 /// 搜索页的专属颜色。
 ///
-/// 音质角标和「词」标是官方固定色，不随深浅色变；快捷入口图标与榜单分割线
+/// 音质角标和「词」标是固定色，不随深浅色变；快捷入口图标与榜单分割线
 /// 是主题色的淡化版，两套值各写各的，页面不要自己 `withValues` 拼。
 @immutable
 class SearchColors {
@@ -425,7 +435,7 @@ class SearchColors {
 /// 歌单详情页的专属颜色。
 ///
 /// 头部压在封面模糊图上，白字与胶囊底色固定不随深浅色变；内容区底色跟着主题
-/// 走（浅色是官方那种纯白，不是全局的 #F4F7FA）。
+/// 走（浅色是纯白，不是全局的 #F4F7FA）。
 @immutable
 class PlaylistColors {
   const PlaylistColors({
@@ -440,7 +450,7 @@ class PlaylistColors {
   /// 内容区 / 吸顶后顶栏的底色
   final Color pageBackground;
 
-  /// 头部三颗胶囊的底色：白 10%（真机截图对背景混色反推）
+  /// 头部三颗胶囊的底色：白 10%
   final Color pillFill;
 
   /// 封面模糊图上的压暗渐变：上深下浅，保证白字可读
@@ -454,7 +464,7 @@ class PlaylistColors {
   final Color headerFallback;
 
   static const PlaylistColors light = PlaylistColors(
-    // 官方这一页不是纯白，真机截图像素是 (247,249,252)
+    // 这一页不是纯白，实测像素是 (247,249,252)
     pageBackground: Color(0xFFF8F9FC),
     // 胶囊底色：白 10.6%（对背景混色反推）
     pillFill: Color(0x1BFFFFFF),
@@ -470,7 +480,7 @@ class PlaylistColors {
     headerScrimTop: Color(0x99000000),
     headerScrimBottom: Color(0x40000000),
     qualityTag: Color(0xFFC98B3A),
-    // 主题色还没算出来时先用深灰：官方主题色都是低饱和深色，白字不会看不清
+    // 主题色还没算出来时先用深灰：主题色都是低饱和深色，白字不会看不清
     // 主题色还没算出来时先用中性灰，算好后过渡到封面主色
     headerFallback: Color(0xFF4A4A4A),
   );
@@ -496,7 +506,7 @@ class PlaylistColors {
 
 /// 应用主题与设计令牌。
 ///
-/// 尺寸类数值来自真机截图采样（1220×2712 @3x，即 406×904 dp），不是 Material 默认值——
+/// 尺寸类数值按 406×904dp（1220×2712 @3x）的屏量，不是 Material 默认值——
 /// 目标是复刻网易云，所以这里不套 M3 的圆角/排版刻度。
 class AppTheme {
   AppTheme._();
@@ -504,7 +514,13 @@ class AppTheme {
   /// 网易云品牌红：tab 选中、红心、强调。深浅色共用
   static const Color brand = Color(0xFFEC4141);
 
-  /// 行内 VIP 标签的红：比品牌红更偏玫，官方「每日推荐」「歌单行」用的都是它
+  /// 关键词高亮、已喜欢的红心、原唱标签：比品牌红更亮一档。
+  ///
+  /// 两档红并存：tab 下划线和红底按钮用 [brand]，命中的歌词、歌名与红心用这一档，
+  /// 换成 [brand] 会显得发暗、发旧。
+  static const Color highlight = Color(0xFFFF3A3A);
+
+  /// 行内 VIP 标签的红：比品牌红更偏玫，「每日推荐」「歌单行」用的都是它
   static const Color vipTag = Color(0xFFFF4B4B);
 
   /// 透明。给 `SystemUiOverlayStyle`、渐变端点这类 const 场景用：
@@ -577,7 +593,7 @@ class AppTheme {
 
   /// 首页 6 张入口卡的渐变（每日推荐 / 榜单推荐 / 心动模式 / 雷达歌单 / 漫游 / 相似歌曲）。
   ///
-  /// 登录后官方只下发运营图，图没加载出来时要靠同色系渐变兜底，露白底很扎眼；
+  /// 登录后只下发运营图，图没加载出来时要靠同色系渐变兜底，露白底很扎眼；
   /// 游客态直接就是这套渐变。
   static const List<List<Color>> entryGradients = <List<Color>>[
     <Color>[Color(0xFF4A4A52), Color(0xFF23232A)],
@@ -588,7 +604,7 @@ class AppTheme {
     <Color>[Color(0xFF3EA888), Color(0xFF235F31)],
   ];
 
-  /// 排行榜卡的渐变，按顺序循环：官方是绿 / 橙 / 蓝 / 紫几套
+  /// 排行榜卡的渐变，按顺序循环：绿 / 橙 / 蓝 / 紫几套
   static const List<List<Color>> rankGradients = <List<Color>>[
     <Color>[Color(0xFF7BD3A8), Color(0xFF3BAF7A)],
     <Color>[Color(0xFFFFC46B), Color(0xFFF08C2E)],
@@ -609,7 +625,7 @@ class AppTheme {
   /// 区块之间的竖向间距（设计规范值，具体区块另有自己的内边距）
   static const double gap = 16;
 
-  /// 页面左右边距（与官方 16dp 对齐）
+  /// 页面左右边距 16dp
   static const double pagePadding = 16;
 
   // ---------- 圆角 ----------
@@ -659,10 +675,10 @@ class AppTheme {
   static TextStyle caption(AppColors colors) =>
       TextStyle(fontSize: 11, height: 1.3, color: colors.textSecondary);
 
-  /// 纯数字用的官方字体（`Dolphin`）。
+  /// 纯数字用的数字字体（`Dolphin`）。
   ///
   /// 这是网易云自己的数字字体，只含 0-9、`% + − , . : = × ÷` 和「万/亿/千」，
-  /// 字形和官方截图一致；字母与中文在字体里是空字形，所以只能用在纯数字上。
+  /// 字母与中文在字体里是空字形，所以只能用在纯数字上。
   ///
   /// 它的数字**不是等宽的**（`1`/`7` 比其它数字宽一点），但动作条是 85dp
   /// 定宽三列，数字变长不会推动旁边的内容，观感优先。

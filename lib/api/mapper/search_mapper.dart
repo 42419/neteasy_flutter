@@ -8,7 +8,7 @@ import 'library_mapper.dart';
 
 /// `/search/default` → 搜索框默认词。
 ///
-/// 提示文案用 `styleKeyword` 拼成「歌名 歌手」（官方是这个样子），
+/// 提示文案用 `styleKeyword` 拼成「歌名 歌手」，
 /// 没有就退回 `showKeyword`；真正去搜的词优先 `realkeyword`。
 SearchDefault? toSearchDefault(Map<dynamic, dynamic> json) {
   final Map<dynamic, dynamic>? data = asMap(json['data']);
@@ -137,9 +137,11 @@ SearchSongHit? _toSongHit(Map<dynamic, dynamic> raw) {
     }
   }
 
+  final ({String title, String suffix}) title = _splitTitle(simple);
   return SearchSongHit(
     song: song,
-    alias: _alias(simple),
+    title: title.title,
+    titleSuffix: title.suffix,
     artistLine: _artistLine(simple, ext?['artistTns']),
     badges: songBadges(simple),
     labels: labels,
@@ -163,9 +165,11 @@ SearchLyricPage toSearchLyricPage(Map<dynamic, dynamic> json) {
       if (song == null) {
         return null;
       }
+      final ({String title, String suffix}) title = _splitTitle(simple);
       return SearchLyricHit(
         song: song,
-        alias: _alias(simple),
+        title: title.title,
+        titleSuffix: title.suffix,
         artistLine: _artistLine(simple, null),
         badges: songBadges(simple),
         lyric: (raw['lyric'] as String?) ?? '',
@@ -177,6 +181,26 @@ SearchLyricPage toSearchLyricPage(Map<dynamic, dynamic> json) {
     // 歌词接口的字段叫 `more`，和单曲接口的 `hasMore` 不一样
     hasMore: data?['more'] == true,
   );
+}
+
+/// 歌名拆成「主标题 + 括号后缀」。
+///
+/// 服务端在 `mainTitle` / `additionalTitle` 里已经拆好了，括号全角还是半角、
+/// 中间有没有空格都照原样保留（`海海海 (DJ版)`、`海海海（浴室氛围版）`）；
+/// 这两个字段缺了才退回 `alia[0]`，自己补一层半角括号。
+({String title, String suffix}) _splitTitle(Map<dynamic, dynamic> simple) {
+  // 这两段必须原样取，不能走 `firstText`：它会 trim，而 `海海海 ` 的尾空格
+  // 正是主标题与 `(DJ版)` 之间的间隔
+  final Object? rawMain = simple['mainTitle'];
+  final Object? rawExtra = simple['additionalTitle'];
+  final String main = rawMain is String ? rawMain : '';
+  final String extra = rawExtra is String ? rawExtra : '';
+  if (main.trim().isNotEmpty && extra.trim().isNotEmpty) {
+    return (title: main, suffix: extra);
+  }
+  final String name = firstText(<Object?>[simple['name']]);
+  final String alias = _alias(simple);
+  return (title: name, suffix: alias.isEmpty ? '' : ' ($alias)');
 }
 
 /// 歌名后面括号里的别名（`alia[0]`）。

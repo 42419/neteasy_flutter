@@ -9,19 +9,21 @@ import 'package:neteasy_flutter/viewmodels/rank.dart';
 import 'package:neteasy_flutter/viewmodels/search.dart';
 import 'package:neteasy_flutter/viewmodels/song.dart';
 
-SearchSongHit songHit(int id) => SearchSongHit(
+SearchSongHit songHit(int id, {bool stared = false}) => SearchSongHit(
   song: Song(id: id, name: '歌$id', artist: '歌手'),
-  alias: '',
+  title: '歌$id',
+  titleSuffix: '',
   artistLine: '歌手 - 专辑',
   badges: const <String>[],
   labels: const <SearchLabel>[],
   starCountDesc: '',
-  stared: false,
+  stared: stared,
 );
 
 SearchLyricHit lyricHit(int id) => SearchLyricHit(
   song: Song(id: id, name: '歌$id', artist: '歌手'),
-  alias: '',
+  title: '歌$id',
+  titleSuffix: '',
   artistLine: '歌手 - 专辑',
   badges: const <String>[],
   lyric: '第一行\n第二行',
@@ -432,6 +434,57 @@ void main() {
       store.toggleLyric(6);
       store.submit('新词');
       expect(store.isLyricExpanded(6), isFalse);
+    });
+  });
+
+  group('歌词页的红心', () {
+    Future<Result<SearchSongPage>> songsPage(
+      String keyword,
+      int offset, {
+      required List<SearchSongHit> hits,
+    }) async => Ok<SearchSongPage>(
+      SearchSongPage(
+        hits: hits,
+        totalCount: hits.length,
+        hasMore: false,
+        highlightWords: <String>[keyword],
+      ),
+    );
+
+    test('复用单曲结果的收藏状态，不再额外请求', () async {
+      repo.onSongs = (String keyword, int offset) => songsPage(
+        keyword,
+        offset,
+        hits: <SearchSongHit>[songHit(1, stared: true), songHit(2)],
+      );
+      store.submit('海');
+      await settle(10);
+
+      expect(store.isStared(1), isTrue);
+      expect(store.isStared(2), isFalse);
+      expect(store.isStared(99), isFalse);
+      // 只发了单曲那一次，没有为红心单独请求歌词
+      expect(repo.songCalls.length, 1);
+      expect(repo.lyricCalls, isEmpty);
+    });
+
+    test('换关键词后清空，不会把上一次的收藏态带过去', () async {
+      repo.onSongs = (String keyword, int offset) => songsPage(
+        keyword,
+        offset,
+        hits: <SearchSongHit>[songHit(1, stared: true)],
+      );
+      store.submit('旧');
+      await settle(10);
+      expect(store.isStared(1), isTrue);
+
+      repo.onSongs = (String keyword, int offset) =>
+          songsPage(keyword, offset, hits: <SearchSongHit>[songHit(9)]);
+      store.submit('新');
+      await settle(10);
+      expect(store.isStared(1), isFalse);
+      // 每次搜索都从单曲开始
+      expect(store.tab, SearchTab.songs);
     });
   });
 }

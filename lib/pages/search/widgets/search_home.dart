@@ -11,7 +11,7 @@ import 'search_rank_cards.dart';
 
 /// 搜索首页：快捷入口 → 搜索历史 → 榜单卡。
 ///
-/// 官方在历史和榜单之间还有一块「猜你喜欢」，没找到对应的接口，先不做。
+/// 在历史和榜单之间还有一块「猜你喜欢」，没找到对应的接口，先不做。
 class SearchHome extends StatelessWidget {
   const SearchHome({
     super.key,

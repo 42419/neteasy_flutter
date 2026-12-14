@@ -115,7 +115,9 @@ void main() {
     test('第一条：别名、歌手 - 专辑、红心与数量、两个小标签', () {
       final SearchSongHit hit = page.hits[0];
       expect(hit.song.name, '海海海');
-      expect(hit.alias, '温柔女声');
+      // 接口没给 mainTitle/additionalTitle，别名只能自己拼半角括号
+      expect(hit.title, '海海海');
+      expect(hit.titleSuffix, ' (温柔女声)');
       expect(hit.artistLine, '小雪 - 海海海');
       expect(hit.starCountDesc, '100w+');
       expect(hit.stared, isTrue);
@@ -133,7 +135,8 @@ void main() {
 
     test('原唱 + VIP + 超清母带，顺序固定', () {
       final SearchSongHit hit = page.hits[1];
-      expect(hit.alias, isEmpty);
+      // 这条接口已经把括号拆进 additionalTitle
+      expect(hit.titleSuffix, '(DJ版)');
       expect(hit.badges, <String>['原唱', 'VIP', '超清母带']);
       expect(hit.stared, isFalse);
     });
@@ -144,7 +147,47 @@ void main() {
 
     test('最高音质是沉浸声时只显示沉浸声', () {
       expect(page.hits[7].badges, <String>['沉浸声']);
-      expect(page.hits[7].alias, '才发现我们早就已经回不去从前');
+      expect(page.hits[7].titleSuffix, ' (才发现我们早就已经回不去从前)');
+    });
+
+    test('接口拆好 mainTitle / additionalTitle 时照抄，括号原样保留', () {
+      Map<String, dynamic> withTitle({
+        required String name,
+        required String main,
+        required String extra,
+      }) {
+        final Map<String, dynamic> json = fixture('song_list_page.json');
+        final Map<String, dynamic> data = json['data'] as Map<String, dynamic>;
+        final List<dynamic> resources = data['resources'] as List<dynamic>;
+        final Map<String, dynamic> first = Map<String, dynamic>.from(
+          resources[0] as Map<dynamic, dynamic>,
+        );
+        final Map<String, dynamic> base = Map<String, dynamic>.from(
+          first['baseInfo'] as Map<dynamic, dynamic>,
+        );
+        final Map<String, dynamic> simple = Map<String, dynamic>.from(
+          base['simpleSongData'] as Map<dynamic, dynamic>,
+        );
+        simple['name'] = name;
+        simple['mainTitle'] = main;
+        simple['additionalTitle'] = extra;
+        base['simpleSongData'] = simple;
+        first['baseInfo'] = base;
+        resources[0] = first;
+        return json;
+      }
+
+      final SearchSongHit half = toSearchSongPage(
+        withTitle(name: '海海海 (DJ版)', main: '海海海 ', extra: '(DJ版)'),
+      ).hits[0];
+      expect(half.title, '海海海 ');
+      expect(half.titleSuffix, '(DJ版)');
+
+      final SearchSongHit full = toSearchSongPage(
+        withTitle(name: '海海海（浴室氛围版）', main: '海海海', extra: '（浴室氛围版）'),
+      ).hits[0];
+      expect(full.title, '海海海');
+      expect(full.titleSuffix, '（浴室氛围版）');
     });
 
     test('没有小标签的结果，labels 为空', () {
@@ -170,7 +213,8 @@ void main() {
     test('命中的 3 行、完整歌词、高亮词都在', () {
       final SearchLyricHit hit = page.hits[0];
       expect(hit.song.name, '海海海');
-      expect(hit.alias, '温柔女声');
+      expect(hit.title, '海海海');
+      expect(hit.titleSuffix, ' (温柔女声)');
       expect(hit.highlightText, '海海海');
       expect(hit.matchedLyric.split('\n').length, 3);
       expect(hit.lyric, isNotEmpty);

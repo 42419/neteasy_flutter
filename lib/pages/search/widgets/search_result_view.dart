@@ -1,9 +1,11 @@
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../components/empty_hint.dart';
 import '../../../components/brand_play_button.dart';
 import '../../../components/error_retry.dart';
+import '../../../constants/app_constants.dart';
 import '../../../stores/search_store.dart';
 import '../../../theme/app_theme.dart';
 import '../../../viewmodels/search.dart';
@@ -13,7 +15,7 @@ import 'search_song_tile.dart';
 
 /// 搜索结果：上面「单曲 / 歌词」两个标签，下面是各自的列表（滑到底自动翻页）。
 ///
-/// 官方还有歌单、播客、专辑等十几个标签，这里只做这两个。
+/// 另外还有歌单、播客、专辑等十几个标签，这里只做这两个。
 class SearchResultView extends StatelessWidget {
   const SearchResultView({
     super.key,
@@ -205,6 +207,7 @@ class _LyricsTab extends StatelessWidget {
         return SearchLyricTile(
           hit: hit,
           words: words,
+          stared: store.isStared(hit.song.id),
           expanded: store.isLyricExpanded(hit.song.id),
           onToggle: () => store.toggleLyric(hit.song.id),
           onTap: () => onPlaySong(hit.song),
@@ -307,7 +310,10 @@ class _Loading extends StatelessWidget {
   }
 }
 
-/// 「播放全部」那一行：红色圆形播放键 + 文字。
+/// 「播放全部」那一行：红色圆形播放键 + 文字，右端是多选（批量操作）入口。
+///
+/// 右端图标 16×15dp、右边缘距屏幕 18.8dp，颜色跟正文一致；
+/// 之前这一行只有左边一半。
 class _PlayAllRow extends StatelessWidget {
   const _PlayAllRow({required this.onTap});
 
@@ -319,7 +325,7 @@ class _PlayAllRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 12, 16, 8),
+        padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 12, 19, 8),
         child: Row(
           children: <Widget>[
             const BrandPlayButton(size: 23),
@@ -327,6 +333,16 @@ class _PlayAllRow extends StatelessWidget {
             Text(
               '播放全部',
               style: TextStyle(fontSize: 16, color: colors.textPrimary),
+            ),
+            const Spacer(),
+            SvgPicture.asset(
+              AppConstants.multiselectIcon,
+              width: 16,
+              height: 15,
+              colorFilter: ColorFilter.mode(
+                colors.textPrimary,
+                BlendMode.srcIn,
+              ),
             ),
           ],
         ),
