@@ -285,7 +285,7 @@ class _ProfileViewState extends State<ProfileView> {
                 ProfileIdentity(user: user, data: data),
                 const Spacer(),
                 ProfileQuickEntries(onTapEntry: _onQuickEntry),
-                // 官方快捷入口到面板顶边约 25dp（70px ÷ 2.81）
+                // 快捷入口到面板顶边约 25dp（70px ÷ 2.81）
                 const SizedBox(height: 25),
               ],
             ),

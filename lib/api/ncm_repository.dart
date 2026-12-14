@@ -40,7 +40,7 @@ class NcmRepository {
     };
   }
 
-  /// 首页区块（`/homepage/block/page`）：官方首页的推荐歌单、曲风、新歌新碟等
+  /// 首页区块（`/homepage/block/page`）：首页的推荐歌单、曲风、新歌新碟等
   /// 都在这个响应里按顺序返回，是首页主体的数据源。
   ///
   /// 后端对读接口缓存 2 分钟，[refresh] 为 true 时额外带时间戳绕过缓存。

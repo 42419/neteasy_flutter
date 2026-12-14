@@ -15,7 +15,7 @@ import 'feed_vip_badge.dart';
 
 /// 关注流里的一条动态。
 ///
-/// 结构取自真机截图：40dp 圆头像，右侧依次是昵称、时间、正文、配图/分享卡、
+/// 结构：40dp 圆头像，右侧依次是昵称、时间、正文、配图/分享卡、
 /// 动作条；正文左边界和昵称对齐（不是和头像对齐），所以整块右边的内容
 /// 都塞在头像右边那个 Expanded 里。
 class FollowFeedItem extends StatelessWidget {
@@ -65,7 +65,7 @@ class FollowFeedItem extends StatelessWidget {
         AppTheme.pagePadding,
         14,
         AppTheme.pagePadding,
-        // 动作条到分隔线：真机量得 22dp
+        // 动作条到分隔线 22dp
         22,
       ),
       child: Row(
@@ -174,7 +174,7 @@ class FollowFeedItem extends StatelessWidget {
     );
   }
 
-  /// 点图打开大图页：用官方 `animations` 包的 OpenContainer 做容器变换
+  /// 点图打开大图页：用 `animations` 包的 OpenContainer 做容器变换
   /// （图从列表里的位置长成整页），比自己拼 Hero + 路由过渡稳
   Widget _openable({required int index, required Widget thumb}) {
     return OpenContainer(

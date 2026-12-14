@@ -7,9 +7,9 @@ import '../../../theme/app_theme.dart';
 /// 三者长得很像（一句灰字 + 一个描边胶囊按钮），差别只在文案和有没有按钮，
 /// 所以共用 [FollowPillButton]。
 
-/// 描边胶囊按钮：官方「查看全部动态」「登录」都是这个形状。
+/// 描边胶囊按钮：「查看全部动态」「登录」都是这个形状。
 ///
-/// 真机量得：110×30dp（「查看全部动态」六个字 × 13sp + 左右各 16dp），
+/// 110×30dp（「查看全部动态」六个字 × 13sp + 左右各 16dp），
 /// 圆角 15、描边 1dp，底部透明（透出页面底色），文字是正文色。
 class FollowPillButton extends StatelessWidget {
   const FollowPillButton({super.key, required this.label, this.onTap});
@@ -91,7 +91,7 @@ class FollowEmptyState extends StatelessWidget {
 
 /// 划到底：分隔线 → 一句「你关心的动态看完啦」+ 按钮 → 再一条线 + 「已经刷到底啦」
 ///
-/// 两条线在真机截图里都在（y=5117 和 y=5416，颜色 #E6EAED）：
+/// 两条线都要画（y=5117 和 y=5416，颜色 #E6EAED）：
 /// 上面那条离动作条约 23dp，文字离线上沿约 23dp。
 class FollowEndState extends StatelessWidget {
   const FollowEndState({super.key, this.onViewAll});
@@ -154,7 +154,7 @@ class FollowBottomTip extends StatelessWidget {
   }
 }
 
-/// 未登录：一句提示 + 登录按钮（官方要求先登录才能用关注页）
+/// 未登录：一句提示 + 登录按钮（关注页要先登录）
 class FollowGuestState extends StatelessWidget {
   const FollowGuestState({super.key, this.onLogin});
 

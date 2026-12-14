@@ -1,6 +1,6 @@
 /// 首页区块。
 ///
-/// 服务端（`/homepage/block/page`）按官方首页顺序返回 `blocks[]`，
+/// 服务端（`/homepage/block/page`）按首页顺序返回 `blocks[]`，
 /// 页面按 [blockCode] 选择渲染方式；不认识的区块直接不渲染。
 class HomeBlock {
   const HomeBlock({
@@ -154,7 +154,7 @@ class HomeResource {
 
 /// 有声书条目（`HOMEPAGE_VOICEBOOK_RCMD` 的 `dslData`）。
 ///
-/// 一个条目在官方界面占三行：标题 / 灰色简介 [desc] / 分类标签 + 播放量，右侧评分。
+/// 一个条目在界面占三行：标题 / 灰色简介 [desc] / 分类标签 + 播放量，右侧评分。
 class HomeBook {
   const HomeBook({
     required this.id,

@@ -9,7 +9,7 @@ import '../viewmodels/feed_event.dart';
 /// 两个接口并行发：动态流失败才算整页失败，头像条只是装饰，失败就空着；
 /// 反过来头像条失败也不该把已经拿到的动态清掉。
 ///
-/// 关注流的展示规则（官方行为）：
+/// 关注流的展示规则：
 /// - 近 3 天的动态**全部显示**
 /// - 近 3 天不足 3 条（含一条都没有）时，用更旧的动态往下补，补够 3 条
 ///
@@ -18,7 +18,7 @@ import '../viewmodels/feed_event.dart';
 class FollowStore extends ChangeNotifier {
   FollowStore(this._repo, {this.loggedInProvider});
 
-  /// 每页条数，和官方默认一致
+  /// 每页条数，和默认一致
   static const int pageSize = 20;
 
   /// 不足这个数就用更旧的动态补齐
@@ -67,7 +67,7 @@ class FollowStore extends ChangeNotifier {
   /// 关注流的展示规则：近 3 天全显示；不足 3 条时用更旧的补到 3 条。
   ///
   /// 输入必须已按时间倒序。补的是列表里紧随其后的旧动态，
-  /// 所以「近 3 天 2 条 + 更旧的 1 条」正好和官方截图一致。
+  /// 所以「近 3 天 2 条 + 更旧的 1 条」这样的分布是正常的。
   static List<FeedEvent> visibleOf(List<FeedEvent> all, {DateTime? now}) {
     if (all.isEmpty) {
       return all;

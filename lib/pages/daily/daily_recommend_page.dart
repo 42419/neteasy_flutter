@@ -52,7 +52,7 @@ class _DailyRecommendPageState extends State<DailyRecommendPage> {
     );
 
     return Scaffold(
-      // 官方这一页是纯白底，和首页的 #F4F7FA 不同；渐变也按这个底色收尾
+      // 这一页是纯白底，和首页的 #F4F7FA 不同；渐变也按这个底色收尾
       backgroundColor: dailyColors.pageBackground,
       // 列表要能滑到迷你播放器下面，底部渐隐才有东西可以淡出
       extendBody: true,

@@ -111,7 +111,7 @@ class ProfileIdentity extends StatelessWidget {
         shape: BoxShape.circle,
         border: Border.all(color: profileColors.avatarRing, width: 2),
         boxShadow: <BoxShadow>[
-          // 官方头像外面有一圈很淡的白光，过亮会糊成一片
+          // 头像外面有一圈很淡的白光，过亮会糊成一片
           BoxShadow(
             color: profileColors.avatarGlow,
             blurRadius: 10,

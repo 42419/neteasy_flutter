@@ -3,7 +3,7 @@ import 'json_utils.dart';
 
 /// `/homepage/block/page` → 首页区块列表。
 ///
-/// 服务端把官方首页所有板块塞在一个响应里。注意三种「数据不在 `resources` 里」的情况：
+/// 服务端把首页所有板块塞在一个响应里。注意三种「数据不在 `resources` 里」的情况：
 /// - 热门播客：`resources` 为空，名字在 creative 自己的 `uiElement`
 /// - 有声书：`creatives` 为空，数据在 `dslData`
 /// - 歌手、VIP 标记：在 `resourceExtInfo` 里，`subTitle` 只是收藏数之类的标签
@@ -117,7 +117,7 @@ HomeResource _toResource(Map<dynamic, dynamic> rr) {
 /// 播客简介：只取第一行，并去掉开头的 `#话题#`。
 ///
 /// 实测 `djProgram.description` 形如 `#音乐百科全说#8090经典老歌…\nThe brightest…`，
-/// 官方列表显示的是去掉话题标签和换行后的正文。
+/// 列表显示的是去掉话题标签和换行后的正文。
 String _podcastDesc(Object? raw) {
   if (raw is! String) {
     return '';
@@ -219,7 +219,7 @@ HomeBook? _toBook(Map<dynamic, dynamic> item) {
     title: title,
     coverUrl: (item['coverUrl'] as String?) ?? '',
     category: (label?['text'] as String?) ?? '',
-    // 官方三行里的灰色简介；实测 12 条都有，仍按容错处理
+    // 三行里的灰色简介；实测 12 条都有，仍按容错处理
     desc: (item['desc'] as String?) ?? '',
     playCount: asId(item['playCount']),
     score: asId(item['score']),

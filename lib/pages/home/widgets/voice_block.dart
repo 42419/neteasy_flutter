@@ -14,7 +14,7 @@ class VoiceTile extends StatelessWidget {
 
   final HomeResource voice;
 
-  /// 播客节目行高：官方约 92dp（封面 80），这里放 100 容下极端情况
+  /// 播客节目行高：约 92dp（封面 80），这里放 100 容下极端情况
   static const double rowHeight = 100;
 
   static TextStyle _titleStyle(AppColors colors) => TextStyle(
@@ -129,13 +129,13 @@ class VoiceTile extends StatelessWidget {
 
 /// 有声书行：标题（两行）/ 灰色简介 / 分类标签 + 播放量，右侧评分。
 ///
-/// 评分在官方用的是自有字体，这里只用字号/字重/颜色近似。
+/// 评分用自有字体，这里只用字号/字重/颜色近似。
 class BookTile extends StatelessWidget {
   const BookTile({super.key, required this.book});
 
   final HomeBook book;
 
-  /// 有声书行高：官方实测 90dp，封面 64×80
+  /// 有声书行高 90dp，封面 64×80
   static const double rowHeight = 92;
 
   @override
@@ -214,7 +214,7 @@ class BookTile extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         if (book.score.isNotEmpty)
-          // 与封面（64×80）垂直居中，和官方一致
+          // 与封面（64×80）垂直居中，保持一致
           SizedBox(
             height: 80,
             child: Align(

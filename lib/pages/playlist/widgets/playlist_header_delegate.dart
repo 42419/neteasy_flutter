@@ -17,7 +17,7 @@ import 'playlist_play_all_bar.dart';
 /// - 播放全部区 72，白区顶边到第一行歌曲之间就是这 72；
 /// - 头部右侧一列（标题/作者/简介）**垂直居中于封面中线**。
 ///
-/// 滚动行为来自官方录屏逐帧：白区顶边 1:1 跟随滚动、背景线性淡出到内容底色、
+/// 滚动行为逐帧对齐：白区顶边 1:1 跟随滚动、背景线性淡出到内容底色、
 /// 顶栏标题在折叠最后约 12% 才淡入。
 class PlaylistHeaderDelegate extends SliverPersistentHeaderDelegate {
   PlaylistHeaderDelegate({
@@ -289,7 +289,7 @@ class _HeaderInfoClipper extends CustomClipper<Rect> {
       oldClipper.height != height;
 }
 
-/// 主题色 + 顶部略暗的垂直渐变（官方：顶部≈底色×0.917）
+/// 主题色 + 顶部略暗的垂直渐变（顶部≈底色×0.917）
 class _Backdrop extends StatelessWidget {
   const _Backdrop({
     required this.colors,
@@ -350,7 +350,7 @@ class _TopBar extends StatelessWidget {
       colors.textPrimary,
       collapse,
     )!;
-    // 官方录屏：标题在折叠最后约 12% 才淡入
+    // 折叠到最后约 12% 时标题才淡入
     final double titleOpacity = ((collapse - 0.88) / 0.12).clamp(0.0, 1.0);
     return Stack(
       alignment: Alignment.center,
@@ -398,7 +398,7 @@ class _TopBar extends StatelessWidget {
           ],
         ),
         if (titleOpacity > 0)
-          // 官方标题左右各留 109（可用宽 188.67），超过就提前省略
+          // 标题左右各留 109（可用宽 188.67），超过就提前省略
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 109),
             child: Opacity(
@@ -596,7 +596,11 @@ class _HeaderInfo extends StatelessWidget {
         ),
         if (tail.isNotEmpty) ...<Widget>[
           const SizedBox(width: 8),
-          Container(width: 1, height: 11, color: AppTheme.faded(secondary, 0.2)),
+          Container(
+            width: 1,
+            height: 11,
+            color: AppTheme.faded(secondary, 0.2),
+          ),
           const SizedBox(width: 8),
           Text(
             tail,
@@ -607,7 +611,7 @@ class _HeaderInfo extends StatelessWidget {
     );
   }
 
-  /// 简介行：最多两行，颜色比作者行再淡一档（官方截图反推透明约 0.38）。
+  /// 简介行：最多两行，颜色比作者行再淡一档（不透明度约 0.38）。
   /// 箭头用 WidgetSpan 跟在最后一个字后面，不能单独放 Row 里——
   /// 那样文字换行后箭头会孤零零挂在右侧，跟正文断开
   Widget _descriptionRow({required Color tertiary}) {
@@ -755,7 +759,7 @@ class _Pill extends StatelessWidget {
             const SizedBox(width: 4),
             Text(
               hasCount ? formatCount(count) : label,
-              // 有数字走官方数字字体；没数字时是「分享/评论/收藏」，
+              // 有数字走数字字体；没数字时是「分享/评论/收藏」，
               // 中文在 Dolphin 里是空字形，不能套。
               // 用 w700 命中 `dolphin_bold.ttf`：常规字重在这个尺寸下偏细
               style: hasCount

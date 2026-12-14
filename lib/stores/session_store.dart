@@ -15,7 +15,7 @@ import '../viewmodels/user_profile.dart';
 class SessionStore extends ChangeNotifier {
   SessionStore(this._repo, this._api);
 
-  /// 轮询间隔：官方页面也是 2 秒一次
+  /// 轮询间隔：页面也是 2 秒一次
   static const Duration pollInterval = Duration(seconds: 2);
 
   /// 连续失败多少次后停止轮询（网络抖动不该让二维码直接作废）

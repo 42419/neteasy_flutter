@@ -12,7 +12,7 @@ import 'widgets/feed_vip_badge.dart';
 
 /// 动态配图的大图页。
 ///
-/// 三条硬要求（官方行为）：
+/// 三条硬要求：
 /// - 打开时**不加载原图**，用 `thumbnail=1080x0` 的等比预览（不裁剪）
 /// - 右上角「原图」按了才去下 [FeedPic.originUrl]，下载完按钮就收起来；
 ///   这张图以后从列表再点开，直接按原图显示、不再出现按钮（[ImageOriginCache]）

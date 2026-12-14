@@ -51,7 +51,7 @@ class MiniPlayerBodyInset extends StatelessWidget {
 /// 在主页（底栏上方）直接用；在没有底栏的子页面里传 `safeBottom: true`，
 /// 让它自己避开手势条。
 ///
-/// 几何按真机截图取：胶囊 44dp 高、左右各 16dp 边距、整圆角；
+/// 几何：胶囊 44dp 高、左右各 16dp 边距、整圆角；
 /// 唱片 44dp 正好嵌在左端圆角里（圆角半径 = 唱片半径，所以贴边不露缝），
 /// 封面是唱片的三分之二，压在唱片中间。
 ///
@@ -82,9 +82,9 @@ class MiniPlayerBar extends StatelessWidget {
   /// 上下留白
   static const double _gap = 8;
 
-  /// 胶囊底边到屏幕底边的距离（官方截图 126px = 42dp）。
+  /// 胶囊底边到屏幕底边的距离：42dp。
   /// 手势条本身已经占了一截，所以这里只补差额——按 8dp 硬留
-  /// 会比官方贴得近 18dp。
+  /// 会贴得比 18dp 还近。
   static const double _bottomDistance = 42;
 
   @override

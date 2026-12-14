@@ -84,7 +84,7 @@ class MiniPlayerPlayButton extends StatelessWidget {
 
 /// 播放进度环：灰色底槽 + 从 12 点顺时针的进度弧。
 ///
-/// 进度为 0 时官方只剩一个圆头小点，弧形画不出来，单独补一个。
+/// 进度为 0 时只剩一个圆头小点，弧形画不出来，单独补一个。
 class MiniPlayerRingPainter extends CustomPainter {
   const MiniPlayerRingPainter({
     required this.progress,

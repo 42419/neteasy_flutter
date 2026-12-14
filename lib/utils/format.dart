@@ -32,7 +32,7 @@ String formatDuration(int milliseconds) {
 
 /// 歌单总时长 → 「211首 · 大于5小时」里的时长部分。
 ///
-/// 官方口径（实测两张截图都是「大于5小时」）：超过 5 小时固定写「大于5小时」，
+/// 口径：超过 5 小时固定写「大于5小时」，
 /// 不足 1 小时写「小于1小时」，中间档用「X小时Y分」（整点省略分钟）。
 /// 时长未知（<=0）返回空串，调用方只显示首数。
 String formatPlaylistDuration(int milliseconds) {

@@ -26,7 +26,7 @@ import 'widgets/follow_top_bar.dart';
 /// 过滤完再套 [FollowStore.visibleOf]（近 3 天全显示，不足 3 条补旧的），
 /// 所以每个标签各算各的，切到没内容的标签就会是空态。
 ///
-/// 这个流**不分页**：官方的关注 tab 只给这么多，更多内容在「全部动态」页，
+/// 这个流**不分页**：关注 tab 只给这么多，更多内容在「全部动态」页，
 /// 所以列表到底就显示「你关心的动态看完啦」。
 class FollowView extends StatefulWidget {
   const FollowView({super.key});

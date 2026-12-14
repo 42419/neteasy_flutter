@@ -24,7 +24,7 @@ class EntryCards extends StatelessWidget {
   /// 首张卡（每日推荐）的底图：登录后取今天第一首推荐歌的封面
   final String leadImageUrl;
 
-  /// 内置兜底：官方这 6 个入口的固定文案，配色统一取 [AppTheme.entryGradients]
+  /// 内置兜底：这 6 个入口的固定文案，配色统一取 [AppTheme.entryGradients]
   static const List<(String, String)> _defaultEntries = <(String, String)>[
     ('每日推荐', '今日限定好歌推荐'),
     ('榜单推荐', '云音乐官方 top 排...'),

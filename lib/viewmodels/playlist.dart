@@ -29,7 +29,7 @@ class Playlist {
   /// 云盘里的歌单独计数，「我的」页显示的总数要把它加上
   final int cloudTrackCount;
 
-  /// 官方推荐语（「推荐歌单」里偶尔带）
+  /// 推荐语（「推荐歌单」里偶尔带）
   final String? copywriter;
 
   /// 歌单类型：5 = 我喜欢的音乐（界面统一显示成「我喜欢的音乐」）

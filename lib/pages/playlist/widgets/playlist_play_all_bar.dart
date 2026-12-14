@@ -7,7 +7,7 @@ import '../../../theme/app_theme.dart';
 
 /// 「播放全部」区（白内容区顶边 → 第一行歌曲之间，共 72dp）。
 ///
-/// 几何来自官方真机 UI 树（单位 dp，设备 406.67 宽）：
+/// 几何按 406.67dp 宽的屏量（单位 dp）：
 /// - 红圆 (19, 322.67) 38×38，相对区顶 21.33；
 /// - 「播放全部」文字 left 70、相对区顶 20.67，行盒高 20（16sp）；
 /// - 副标题相对区顶 45.67，行盒高 14（12sp），与标题间距 5；
@@ -54,7 +54,7 @@ class PlaylistPlayAllBar extends StatelessWidget {
       height: height,
       child: Stack(
         children: <Widget>[
-          // 播放全部的点击区：官方从 16 开始，宽 155、高 51
+          // 播放全部的点击区：从 16 开始，宽 155、高 51
           Positioned(
             left: 16,
             top: 14.67,

@@ -7,7 +7,7 @@ import '../../../theme/app_theme.dart';
 
 /// 「我的」页顶部的模糊头像背景。
 ///
-/// 照官方截图复刻：头像放大后高斯模糊，**压一层黑色遮罩**（上半段约 25%，
+/// 头像放大后高斯模糊，**压一层黑色遮罩**（上半段约 25%，
 /// 往下渐隐到几乎为 0），头部就是一块偏深的、带头像色调的底，上面的字用白色。
 /// 底边不再渐变回页面底色，而是被白色圆角面板（[ProfileSheetCap]）盖住——
 /// 圆角两侧露出的就是这块背景的颜色。
@@ -20,7 +20,7 @@ class ProfileBlurBackdrop extends StatelessWidget {
   /// 为空时用 [ProfileColors.headerFallback] 当底色
   final String avatarUrl;
 
-  /// 面板顶边离屏幕顶端的距离：官方截图 1050px ÷ 2.81 = 374dp
+  /// 面板顶边离屏幕顶端的距离：1050px ÷ 2.81 = 374dp
   static const double sheetTop = 374;
 
   /// 面板顶部圆角：截图上约 19px ÷ 2.81 ≈ 7dp
@@ -30,7 +30,7 @@ class ProfileBlurBackdrop extends StatelessWidget {
   static const double height = sheetTop + sheetRadius;
 
   /// 下拉越界时向上多铺的一截，免得头部被拉下来后露出页面底色。
-  /// 背景比可见区域高，所以图片的可见部分比官方截图略靠下，模糊后看不出来。
+  /// 背景比可见区域高，所以图片的可见部分略靠下，模糊后看不出来。
   static const double overscrollMargin = 160;
 
   /// 遮罩在头部高度的这个位置之前保持最深，到 [_scrimFadeEnd] 渐隐完。

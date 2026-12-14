@@ -7,7 +7,7 @@ import '../../../theme/app_theme.dart';
 /// 快捷入口：最近 / 本地 / 网盘 / 云贝 + 右侧宫格（音乐应用页）。
 ///
 /// 底是 9% 白的半透明玻璃色，图标和字是 92% 白，浮在深色的模糊头部上
-/// （颜色取自官方截图，深浅色主题下一样）。
+/// （颜色深浅色主题下一样）。
 /// 四个入口 + 宫格目前都没接页面，点了只弹一句提示。
 class ProfileQuickEntries extends StatelessWidget {
   const ProfileQuickEntries({super.key, required this.onTapEntry});

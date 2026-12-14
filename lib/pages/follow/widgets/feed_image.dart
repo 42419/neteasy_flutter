@@ -8,7 +8,7 @@ import '../../../viewmodels/feed_event.dart';
 
 /// 动态里的配图：**不裁剪、不改比例**。
 ///
-/// 尺寸规则和官方一致：给一个上限（宽不超过正文栏，高不超过 [maxHeight]），
+/// 尺寸规则保持一致：给一个上限（宽不超过正文栏，高不超过 [maxHeight]），
 /// 图按自己的比例缩到装得下为止——竖图自然变窄，横图自然变矮，
 /// 不会出现「先塞进一个固定框再 cover」那种切边或留灰边。
 ///
@@ -28,7 +28,7 @@ class FeedImage extends StatelessWidget {
   /// 正文栏的宽度；不传就用父级的可用宽度
   final double? maxWidth;
 
-  /// 高度上限（官方约 240dp）
+  /// 高度上限（约 240dp）
   final double maxHeight;
 
   final double radius;

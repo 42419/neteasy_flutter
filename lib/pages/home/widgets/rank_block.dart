@@ -17,7 +17,7 @@ class RankCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 按顺序循环，官方是绿 / 橙 / 蓝 / 紫几套
+    // 按顺序循环，绿 / 橙 / 蓝 / 紫几套
     final List<Color> palette =
         AppTheme.rankGradients[index % AppTheme.rankGradients.length];
     final AppColors colors = AppTheme.colorsOf(context);

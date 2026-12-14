@@ -5,8 +5,8 @@ import 'cover_image.dart';
 
 /// 封面缩略图：定尺寸 + 圆角 + [CoverImage]，列表行里反复出现的元素。
 ///
-/// 只负责「一块方图」，不处理点击。尺寸由调用方给，圆角默认 4（官方
-/// 歌单行、歌曲行、播客行都是 4），需要 6 或 8 时传 [radius]。
+/// 只负责「一块方图」，不处理点击。尺寸由调用方给，圆角默认 4
+/// （歌单行、歌曲行、播客行都是 4），需要 6 或 8 时传 [radius]。
 class CoverThumb extends StatelessWidget {
   const CoverThumb({
     super.key,

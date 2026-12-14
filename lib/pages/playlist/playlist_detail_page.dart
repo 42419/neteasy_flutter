@@ -26,7 +26,7 @@ import 'widgets/playlist_song_row.dart';
 /// 歌单详情页。
 ///
 /// 页面级 store：滚动分页每 20 首一拉，详情（头部）与第一页并行加载，
-/// 谁先到先渲染。几何与交互按官方真机 UI 树 1:1 复刻，
+/// 谁先到先渲染。几何与交互按 1:1 规格实现，
 /// 规格见 `docs/playlist-page-spec-2026-12-13.md`。
 class PlaylistDetailPage extends StatelessWidget {
   const PlaylistDetailPage({super.key, required this.playlistId, this.preview});
@@ -209,7 +209,7 @@ class _PlaylistDetailViewState extends State<_PlaylistDetailView> {
         : ((preview != null && preview.coverUrl.isNotEmpty)
               ? preview.coverUrl
               : (detail?.coverUrl ?? ''));
-    // 主题色官方按「歌单封面」算：喜欢歌单的接口封面是默认黑心图（→ 灰）
+    // 主题色按「歌单封面」算：喜欢歌单的接口封面是默认黑心图（→ 灰）
     // 列表页已经下载过这张封面了：优先拿它取色，省掉一次独立请求；
     // 深链进来没有 preview 时才用详情里的封面
     final String colorSource = (preview != null && preview.coverUrl.isNotEmpty)

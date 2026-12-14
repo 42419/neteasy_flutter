@@ -10,7 +10,7 @@ import '../constants/app_constants.dart';
 
 /// 歌单详情页头部主题色。
 ///
-/// 官方算法没有公开，这里是按真机采样反推的近似：
+/// 主题色算法没有公开，这是按封面像素反推的近似：
 /// - 在封面里按饱和度加权投票，取票数最高的 10° 色相桶作为 H；
 /// - 固定 S≈0.16、L=0.33（实测「2026热曲」底 (96,96,71) 与默认黑心封面
 ///   灰 (84,84,84) 的 L 都是 0.33，不随封面亮度变）；
@@ -25,7 +25,7 @@ class CoverPalette {
   static const double _minSaturation = 0.15;
   static const double _fixedSaturation = 0.16;
 
-  /// 官方头部底色明度固定在这一档
+  /// 头部底色明度固定在这一档
   static const double _fixedLightness = 0.33;
 
   /// 取色只要 64×64：解码小图，统计一次就够
@@ -152,7 +152,7 @@ class CoverPalette {
     if (count == 0) {
       return null;
     }
-    // 彩色像素太少：官方对这种封面给中性灰
+    // 彩色像素太少：对这种封面给中性灰
     if (colourWeight < 2) {
       return HSLColor.fromAHSL(1, 0, 0, _fixedLightness).toColor();
     }

@@ -40,7 +40,7 @@ class ProfileSummary {
   /// 按「创建 / 收藏」小标签筛歌单。
   ///
   /// 创建 = 自己建的（含「我喜欢的音乐」）或没订阅的；收藏 = 订阅了的。
-  /// 口径来自官方「我的歌单」那三个小标签，原来是页面里的一段 switch。
+  /// 口径来自「我的歌单」那三个小标签，原来是页面里的一段 switch。
   List<Playlist> playlistsFor(int index) {
     switch (index) {
       case ProfilePlaylistTab.created:

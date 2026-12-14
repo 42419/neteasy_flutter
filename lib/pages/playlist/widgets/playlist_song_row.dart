@@ -9,7 +9,7 @@ import '../../../components/vip_badge.dart';
 
 /// 歌单详情页的歌曲行（62dp）：封面 44 + 歌名 16sp + 角标/歌手 13sp + ⋮。
 ///
-/// 几何来自官方 UI 树：封面 (16, +9)；歌名 left 70、+12、行盒 20；
+/// 几何（406.67dp 宽的屏）：封面 (16, +9)；歌名 left 70、+12、行盒 20；
 /// 第二行 +35、行盒 15；VIP 徽章 18×12、音质标签 39×12；⋮ 22×22、右边距 16。
 class PlaylistSongRow extends StatelessWidget {
   const PlaylistSongRow({
@@ -119,7 +119,7 @@ class PlaylistSongRow extends StatelessWidget {
   }
 }
 
-/// 音质标签：官方是 39×12 的金棕小图，这里用同尺寸的文字标签近似
+/// 音质标签是 39×12 的金棕小图，这里用同尺寸的文字标签近似
 class _QualityTag extends StatelessWidget {
   const _QualityTag({required this.label});
 

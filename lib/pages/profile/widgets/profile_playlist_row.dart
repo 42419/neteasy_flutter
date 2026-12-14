@@ -81,7 +81,7 @@ class ProfilePlaylistRow extends StatelessWidget {
 /// 歌单封面：共享歌单在右下角叠一枚「另一个用户」的头像。
 ///
 /// 头像放在封面的 `ClipRRect` 外面，否则会被封面 4dp 圆角切掉一块。
-/// 官方这枚头像是裸圆，没有描边。
+/// 这枚头像是裸圆，没有描边。
 class _PlaylistCover extends StatelessWidget {
   const _PlaylistCover({required this.playlist});
 

@@ -25,7 +25,7 @@ class FeedUser {
   final String nickname;
   final String avatarUrl;
 
-  /// 0 普通用户 / 2 歌手 / 10 官方或音乐人账号（实测值）
+  /// 0 普通用户 / 2 歌手 / 10 官方或音乐人账号
   final int userType;
 
   /// 是否互相关注（「朋友」标签只看它）

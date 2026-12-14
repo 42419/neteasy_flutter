@@ -22,7 +22,7 @@ class MiniPlayerDisc extends StatefulWidget {
 
 class _MiniPlayerDiscState extends State<MiniPlayerDisc>
     with SingleTickerProviderStateMixin {
-  /// 转一圈的时长。官方截图是静止帧，量不出转速，先给一个偏慢的值，
+  /// 转一圈的时长。静止画面看不出转速，先给一个偏慢的值，
   /// 看着不像电风扇又不至于看不出在转
   static const Duration _turn = Duration(seconds: 20);
 

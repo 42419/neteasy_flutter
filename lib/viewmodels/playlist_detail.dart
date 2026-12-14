@@ -45,7 +45,7 @@ class PlaylistDetail {
   final int playCount;
   final int trackCount;
 
-  /// 云盘里的歌单独计数：官方「我喜欢的音乐」显示 124首 = 121 + 3
+  /// 云盘里的歌单独计数：「我喜欢的音乐」显示 124首 = 121 + 3
   final int cloudTrackCount;
   final int shareCount;
   final int commentCount;
@@ -65,7 +65,7 @@ class PlaylistDetail {
   /// 头部标题：我喜欢的音乐固定显示，不用接口里的「{昵称}喜欢的音乐」
   String get displayTitle => isLikedMusic ? '我喜欢的音乐' : name;
 
-  /// 头部封面：我喜欢的音乐用第一首喜欢歌曲的专辑图（官方「心动封面」），
+  /// 头部封面：我喜欢的音乐用第一首喜欢歌曲的专辑图（「心动封面」），
   /// 其余用歌单封面
   String get headerCoverUrl {
     if (isLikedMusic && songs.isNotEmpty && songs.first.coverUrl.isNotEmpty) {

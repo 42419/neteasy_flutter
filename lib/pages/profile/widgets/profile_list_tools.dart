@@ -8,7 +8,7 @@ import '../../../viewmodels/profile_summary.dart';
 /// 「近期  创建²  收藏²」+ 右侧排序按钮。
 ///
 /// 只有选中的那个用主文字色，其余压成次要色；点一下切换下面的列表。
-/// 计数为 0 时不画上标——官方对空歌单也是不标。
+/// 计数为 0 时不画上标——对空歌单也是不标。
 class ProfileListTools extends StatelessWidget {
   const ProfileListTools({
     super.key,

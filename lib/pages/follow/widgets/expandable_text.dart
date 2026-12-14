@@ -30,7 +30,7 @@ final RegExp _topic = RegExp(r'#[^#\n]{1,30}#');
 
 /// 把话题从正文里拆出来：正文参与折叠，话题固定在正文下面单独一行。
 ///
-/// 官方的做法就是这样——话题不跟着「查看全文」一起被截断，
+/// 话题就这样处理——不跟着「查看全文」一起被截断，
 /// 而是常驻在正文末尾，任何时候都能看到。
 ({String body, List<String> topics}) splitTopics(String text) {
   final List<String> topics = <String>[];
@@ -58,7 +58,7 @@ final RegExp _topic = RegExp(r'#[^#\n]{1,30}#');
 /// 免得把 emoji 从中间劈开。
 ///
 /// 点「查看全文」交给 [onTap]（打开动态详情），不在这里原地展开——
-/// 官方也是进详情页看全文。
+/// 进详情页看全文。
 class ExpandableText extends StatelessWidget {
   const ExpandableText({
     super.key,

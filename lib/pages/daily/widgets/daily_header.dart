@@ -12,12 +12,12 @@ import 'daily_segment.dart';
 /// 展开时：状态栏 + 返回/胶囊/更多 → 日期 → 今日运势 / 历史日推 → 播放全部；
 /// 收起时只留状态栏 + 顶栏 + 「播放全部」那一行。
 ///
-/// 收起后「播放全部」还在，是官方实测的行为：吸顶之后歌曲列表继续滚，
+/// 收起后「播放全部」还在：吸顶之后歌曲列表继续滚，
 /// 而这一行钉在顶栏下面不动（录屏里列表在动、播放键的红圆一直在 109dp）。
 /// 所以它必须画在头部里、贴着头底边，不能当普通 sliver 放进列表。
 ///
 /// 背景分两截：橙色区铺到播放栏上沿（展开时再往下伸 6dp），下缘做一道**垂直模糊**
-/// 化进页面底色；模糊半径随折叠线性收小，吸顶时归零，于是那一下变成官方那种硬边。
+/// 化进页面底色；模糊半径随折叠线性收小，吸顶时归零，于是那一下变成硬边。
 /// 橙区里的渐变按当前高度重铺，色带会随折叠缓慢上移，但不留硬接缝。
 class DailyHeaderDelegate extends SliverPersistentHeaderDelegate {
   DailyHeaderDelegate({
@@ -31,7 +31,7 @@ class DailyHeaderDelegate extends SliverPersistentHeaderDelegate {
   /// 状态栏高度：头部要从屏幕顶边开始铺，由调用方从 `MediaQuery` 取
   final double statusBarHeight;
 
-  /// 日期按打开页面那天算，跨零点不主动刷新（跟官方一致，重进才算新的一天）
+  /// 日期按打开页面那天算，跨零点不主动刷新（跟其它页一致，重进才算新的一天）
   final DateTime date;
 
   /// 「换一批」进行中
@@ -45,7 +45,7 @@ class DailyHeaderDelegate extends SliverPersistentHeaderDelegate {
   static const double topBarHeight = 52;
 
   /// 「播放全部」那一行的高度：与 [DailyActionBar] 的 8 + 40 + 4 对齐，
-  /// 收起后正好是「状态栏 + 顶栏 + 播放栏」= 官方录屏里的 144
+  /// 收起后正好是「状态栏 + 顶栏 + 播放栏」= 录屏里的 144
   static const double actionBarHeight = 52;
 
   /// 顶栏到日期之间的留白，压掉整片会挤在一起
@@ -67,7 +67,7 @@ class DailyHeaderDelegate extends SliverPersistentHeaderDelegate {
   /// 慢慢化进页面底色；随折叠线性收小，吸顶时归零，变成一条硬边。
   static const double _blurSigma = 15;
 
-  /// 展开时橙色区的硬边压到播放栏上沿**之下** 6dp（官方在顶部时橙色是伸进
+  /// 展开时橙色区的硬边压到播放栏上沿**之下** 6dp（在顶部时橙色是伸进
   /// 播放栏一点的，那一行底下是淡粉）；收起过程中这个外溢归零，
   /// 硬边正好压在播放栏上沿。
   static const double _edgeOverhang = 6;
@@ -178,7 +178,7 @@ class DailyHeaderDelegate extends SliverPersistentHeaderDelegate {
           ),
           // 橙色区和播放栏是两截：橙色只铺到播放栏上沿（height - 52），
           // 下缘带一道**垂直模糊**，糊开的橙色盖到页面底色上、慢慢化掉。
-          // 模糊半径随折叠线性收小，吸顶时归零 —— 那一下就是官方那种硬边。
+          // 模糊半径随折叠线性收小，吸顶时归零 —— 那一下就是那种硬边。
           Positioned(
             top: -blurPad,
             left: 0,

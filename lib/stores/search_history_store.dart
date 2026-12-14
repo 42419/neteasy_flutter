@@ -3,7 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// 搜索历史：最近搜过的词，最新的在最前面，存在本地。
 ///
-/// 历史只在本机，不走服务端；官方 App 的「搜索历史」也是本地记录。
+/// 历史只在本机，不走服务端；App 的「搜索历史」也是本地记录。
 class SearchHistoryStore extends ChangeNotifier {
   SearchHistoryStore({Future<SharedPreferences> Function()? prefs})
     : _prefs = prefs ?? SharedPreferences.getInstance;

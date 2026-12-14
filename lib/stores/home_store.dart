@@ -15,7 +15,7 @@ import 'daily_store.dart';
 
 /// 首页状态。
 ///
-/// 主体是服务端按官方顺序返回的 `blocks`，页面按 blockCode 决定样式；
+/// 主体是服务端按顺序返回的 `blocks`，页面按 blockCode 决定样式；
 /// 排行榜和「我的歌单」是独立接口，和区块并行加载。
 class HomeStore extends ChangeNotifier {
   HomeStore(

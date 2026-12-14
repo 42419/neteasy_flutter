@@ -9,7 +9,7 @@ import '../../../viewmodels/song.dart';
 
 /// 列表行：40 封面 + 歌名 + 推荐语/歌手专辑 + MV 徽章（有才画）+ 更多。
 ///
-/// 官方行里没有播放键——右边第一个图标就是 MV，容易认错。
+/// 行里没有播放键——右边第一个图标就是 MV，容易认错。
 /// 正在播放的那首把歌名染成品牌红，除此之外行样式不变。
 class DailySongRow extends StatelessWidget {
   const DailySongRow({
@@ -26,7 +26,7 @@ class DailySongRow extends StatelessWidget {
 
   final VoidCallback onTap;
 
-  /// 行高，官方量出来就是 60
+  /// 行高 60
   static const double rowHeight = 60;
 
   /// 封面边长

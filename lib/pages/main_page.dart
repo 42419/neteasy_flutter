@@ -10,7 +10,7 @@ import 'profile/profile_view.dart';
 
 /// 主页面壳：底部三个图标 tab + 内容区。
 ///
-/// 官方导航栏只有图标、没有文字标签，选中态深色、未选中灰色。
+/// 导航栏只有图标、没有文字标签，选中态深色、未选中灰色。
 /// 用 IndexedStack 让 tab 切换不重建页面，数据与滚动位置都保留。
 class MainPage extends StatefulWidget {
   const MainPage({super.key});
@@ -54,7 +54,7 @@ class _MainPageState extends State<MainPage> {
 
   Widget _buildBottomNav(AppColors colors) {
     return Container(
-      // 官方底栏没有独立的底色，就是页面底色（截图采样 #F4F7FA），
+      // 底栏没有独立的底色，就是页面底色（#F4F7FA），
       // 所以 tab 区看不到和内容区之间的分界线
       color: colors.background,
       child: SafeArea(

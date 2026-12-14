@@ -44,7 +44,7 @@ class SectionHeader extends StatelessWidget {
 
 /// 分类/标签小标签。
 ///
-/// 官方两套：有声书分类是透明底 + 蓝灰细描边，播客标签是浅蓝填充（#E5EAF2）。
+/// 两套：有声书分类是透明底 + 蓝灰细描边，播客标签是浅蓝填充（#E5EAF2）。
 /// 文字都取 #5975B2。
 class TagChip extends StatelessWidget {
   const TagChip(this.text, {super.key, this.filled = false});
@@ -104,7 +104,7 @@ class HorizontalList extends StatelessWidget {
 }
 
 /// 把一串条目按每 3 条一页横向铺开（歌曲、播客节目、有声书），**整页整页地翻**：
-/// 手指松开后总是吸附到某一页的左边，和官方一样是 PageView 的手感，
+/// 手指松开后总是吸附到某一页的左边，就是 PageView 的吸附手感，
 /// 不是随手滑到哪停在哪。
 ///
 /// 几何实测：页宽 = 屏幕宽 − 32，页内左 16 / 右 8，页与页之间**不留间隙**。
@@ -112,7 +112,7 @@ class HorizontalList extends StatelessWidget {
 ///
 /// 为什么不直接用 `PageView`：`viewportFraction < 1` 时 PageView 的滚动范围
 /// 只到「最后一页贴住屏幕右缘」，最后一页没法像前面的页一样吸附到左边，
-/// 只能被推到右边，还会在左边露出上一页的播放键——官方的最后一页是和其他页
+/// 只能被推到右边，还会在左边露出上一页的播放键——最后一页要和其他页
 /// 一模一样地贴左、右边留空。所以这里用 `ListView`（定宽条目 + 右侧补一段）
 /// 加自己的吸附物理效果，把最后一页的位置也算进去。
 class RowPages extends StatefulWidget {
@@ -192,7 +192,7 @@ class _RowPagesState extends State<RowPages> {
             padding: EdgeInsets.only(right: width - pageWidth),
             itemCount: pages.length,
             itemBuilder: (BuildContext context, int index) => Padding(
-              // 右边距归零：官方行内容一直排到页宽边缘，右侧播放三角的墨迹
+              // 右边距归零：行内容一直排到页宽边缘，右侧播放三角的墨迹
               // 右缘离页边约 4.5dp。留 8dp 会整体左移，三角看起来偏内
               padding: const EdgeInsets.only(left: AppTheme.pagePadding),
               child: Column(

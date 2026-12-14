@@ -9,7 +9,7 @@ import '../viewmodels/song.dart';
 /// 「换一批」不清空列表，只在顶部显示转圈，换完直接替换内容；
 /// 首次进入才占整页 loading，失败时给重试。
 ///
-/// 数据按天失效：官方每日 6:00 换一批，跨天后旧列表不再对外暴露——
+/// 数据按天失效：每日 6:00 换一批，跨天后旧列表不再对外暴露——
 /// 页面据此画骨架等新数据，而不是把昨天的推荐当成今天的。
 class DailyStore extends ChangeNotifier {
   DailyStore(this._repo, {DateTime Function()? clock})

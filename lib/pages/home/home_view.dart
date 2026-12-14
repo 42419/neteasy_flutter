@@ -26,7 +26,7 @@ import 'widgets/voice_block.dart';
 /// 具体卡片与行的实现都在 `widgets/` 下，这里不写样式细节。
 ///
 /// 主体由 `/homepage/block/page` 的 `blocks` 驱动，不认识的、没内容的区块直接不画；
-/// 排行榜和「我的歌单」走独立接口，按官方位置插进区块之间。
+/// 排行榜和「我的歌单」走独立接口，按位置插进区块之间。
 class HomeView extends StatelessWidget {
   const HomeView({super.key});
 
@@ -88,7 +88,7 @@ class HomeView extends StatelessWidget {
     );
   }
 
-  /// 把服务端区块、排行榜、我的歌单排成官方的顺序：
+  /// 把服务端区块、排行榜、我的歌单排成这个顺序：
   /// 推荐歌单 → 曲风歌曲 → 排行榜 → 我的歌单 → 雷达歌单 → 其余区块。
   /// 排行榜和我的歌单找不到锚点时落在末尾。
   List<Widget> _buildSections(BuildContext context, HomeStore store) {
@@ -145,7 +145,7 @@ class HomeView extends StatelessWidget {
   /// 表里没有的 blockCode 一律不画（接口加了新板块、前端还没适配时就是这种情况）。
   static final Map<String, Widget Function(BuildContext, HomeBlock)>
   _blockBuilders = <String, Widget Function(BuildContext, HomeBlock)>{
-    // 官方推荐歌单卡不带播放量，只有播放键
+    // 推荐歌单卡不带播放量，只有播放键
     HomeBlock.playlistRcmd: (BuildContext context, HomeBlock block) =>
         PlaylistRow(
           block: block,
@@ -165,7 +165,7 @@ class HomeView extends StatelessWidget {
           onTap: (HomeCreative creative) =>
               _openPlaylistCreative(context, creative),
         ),
-    // 视频合辑官方进的是另一个页面，本轮不接
+    // 视频合辑进的是另一个页面，本轮不接
     HomeBlock.videoPlaylist: (BuildContext context, HomeBlock block) =>
         PlaylistRow(block: block),
     // 热门播客：卡片只有封面和名字，没有播放量与播放键
@@ -268,7 +268,7 @@ class HomeView extends StatelessWidget {
             }
             return CoverCard(
               image: playlist.coverUrl,
-              // 官方把「我喜欢的音乐」歌单统一显示成这个名字
+              // 把「我喜欢的音乐」歌单统一显示成这个名字
               name: playlist.isLikedMusic ? '我喜欢的音乐' : playlist.name,
               showPlay: false,
               onTap: () => AppNav.openPlaylist(

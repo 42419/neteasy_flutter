@@ -5,14 +5,14 @@ import '../../theme/app_theme.dart';
 
 /// 迷你播放器里的「歌名 - 歌手」。
 ///
-/// 放不下时不省略号，按官方行为横向跑马灯。数值来自 8.2s / 60fps 录屏逐帧量测
+/// 放不下时不省略号，按跑马灯横向滚。数值来自 8.2s / 60fps 逐帧量测
 /// （胶囊高 44dp = 222px → 5.05px/dp）：
 /// - 匀速 30dp/s，全程线性，没有加减速；
 /// - 每轮回开头先停 1.25s；
 /// - 文本画两份、中间空 78dp：上一份的尾巴从左边出去的同时下一份的开头进来，
 ///   所以循环处没有跳回、没有回弹；
 /// - 被窗口裁掉的一侧渐隐：右侧固定 10dp，左侧按位移从 0 长到 10dp。
-///   左侧不能用「是否在滚动」这种开关——官方实测是随位移生长的，
+///   左侧不能用「是否在滚动」这种开关——渐隐宽度是随位移生长的，
 ///   一开滚就给满宽会把第一个字突然压暗，收尾回到起点时又会闪一下。
 class MiniPlayerTitle extends StatelessWidget {
   const MiniPlayerTitle({super.key, required this.item, required this.colors});
@@ -27,7 +27,7 @@ class MiniPlayerTitle extends StatelessWidget {
   static const Duration hold = Duration(milliseconds: 1250);
 
   /// 两份文本之间的空白，实测 394px ≈ 78dp。
-  /// 只有一段样本，分不清官方写的是固定值还是文本区宽的比例（78/224 ≈ 0.35），
+  /// 只有一段样本，分不清写的是固定值还是文本区宽的比例（78/224 ≈ 0.35），
   /// 这里按固定值处理，要改只动这一行。
   static const double gap = 78;
 
@@ -111,7 +111,7 @@ class MiniPlayerTitle extends StatelessWidget {
     return width;
   }
 
-  /// 左边缘渐隐的宽度（dp）。官方是**跟着位移长出来的**，不是一开滚就满宽：
+  /// 左边缘渐隐的宽度（dp）。**跟着位移长出来**，不是一开滚就满宽：
   /// 逐帧量下来 10px → 20px → 38px → 54px，约 0.3s 后停在 10dp 左右。
   ///
   /// 所以起步那一帧宽度是 0，第一个字不会被突然压暗；头部滚出满宽之后才固定。

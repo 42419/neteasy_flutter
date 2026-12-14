@@ -6,7 +6,7 @@ import '../../../theme/app_theme.dart';
 import '../../../viewmodels/home_block.dart';
 import 'section_parts.dart';
 
-/// 歌曲行：官方「近期云村热播」样式。
+/// 歌曲行：「近期云村热播」样式。
 /// 封面 48 / 歌名一行 / 标签 + 歌手 / 右侧实心播放三角。
 /// 标签（`subtitle`）是「超51%人收藏」这类文案，歌手要读 `artists`。
 class SongTile extends StatelessWidget {
@@ -63,7 +63,7 @@ class SongTile extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 4),
-        // 26dp 的画布里墨迹只占约 11dp、右侧自带 7.5dp 空白，官方三角更贴边。
+        // 26dp 的画布里墨迹只占约 11dp、右侧自带 7.5dp 空白，三角更贴边。
         // 画布右移 3dp（只动绘制不动布局），墨迹右缘就落到离页边约 4.5dp
         Transform.translate(
           offset: const Offset(3, 0),
@@ -85,7 +85,7 @@ class SongBlock extends StatelessWidget {
 
   final HomeBlock block;
 
-  /// 歌曲行高：官方「近期云村热播」实测 58dp
+  /// 歌曲行高：「近期云村热播」实测 58dp
   static const double rowHeight = 58;
 
   @override
