@@ -12,7 +12,6 @@ import 'playlist_play_all_bar.dart';
 
 /// 歌单详情页的折叠头（吸顶）。
 ///
-/// 全部几何来自官方真机 UI 树（1220×2712 @3x → 406.67×904dp）：
 /// - 顶栏 44；头部信息 216（封面 (20,+14) 114×114）；
 /// - 白内容区圆角 8，其顶边从 301.33 随滚动上移到 85.33；
 /// - 播放全部区 72，白区顶边到第一行歌曲之间就是这 72；
@@ -150,13 +149,15 @@ class PlaylistHeaderDelegate extends SliverPersistentHeaderDelegate {
       children: <Widget>[
         // 底色：吸顶后整条都是内容区底色
         Positioned.fill(child: ColoredBox(color: palette.pageBackground)),
-        // 主题色背景：随折叠线性淡出（官方录屏逐帧实测）
+        // 主题色背景：随折叠线性淡出。
+        // 必须比白区顶边多铺一个圆角半径：圆角缺口露出来的就是这一层，
+        // 只铺到顶边的话缺口下面是页面底色，跟白区同色，圆角等于看不见
         if (collapse < 1)
           Positioned(
             left: 0,
             right: 0,
             top: 0,
-            height: sheetTop,
+            height: sheetTop + sheetRadius,
             child: Opacity(
               opacity: 1 - collapse,
               child: _Backdrop(
@@ -380,16 +381,15 @@ class _TopBar extends StatelessWidget {
             const Spacer(),
             _TopIcon(
               asset: AppConstants.searchIcon,
-              width: 19,
-              height: 19,
+              width: 18,
+              height: 18,
               color: iconColor,
               onTap: onSearch,
             ),
-            // 位置按官方墨迹：搜索中心 x=333.17、更多中心 x=381.17
-            const SizedBox(width: 36.8),
+            const SizedBox(width: 35),
             _TopIcon(
               asset: AppConstants.moreIcon,
-              width: 3.4,
+              width: 6,
               height: 18,
               color: iconColor,
               onTap: onMore,
@@ -525,11 +525,11 @@ class _HeaderInfo extends StatelessWidget {
                           color: primary,
                         ),
                       ),
-                      const SizedBox(height: 7),
+                      const SizedBox(height: 8),
                       _authorRow(primary: primary, secondary: secondary),
                       if (description.isNotEmpty) ...<Widget>[
                         const SizedBox(height: 8),
-                        _descriptionRow(secondary: secondary),
+                        _descriptionRow(tertiary: colors.onMediaTertiary),
                       ],
                     ],
                   ),
@@ -591,12 +591,12 @@ class _HeaderInfo extends StatelessWidget {
             creatorName,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 13, height: 17 / 13, color: primary),
+            style: TextStyle(fontSize: 13, height: 17 / 13, color: secondary),
           ),
         ),
         if (tail.isNotEmpty) ...<Widget>[
           const SizedBox(width: 8),
-          Container(width: 1, height: 11, color: AppTheme.faded(primary, 0.4)),
+          Container(width: 1, height: 11, color: AppTheme.faded(secondary, 0.2)),
           const SizedBox(width: 8),
           Text(
             tail,
@@ -607,36 +607,38 @@ class _HeaderInfo extends StatelessWidget {
     );
   }
 
-  Widget _descriptionRow({required Color secondary}) {
+  /// 简介行：最多两行，颜色比作者行再淡一档（官方截图反推透明约 0.38）。
+  /// 箭头用 WidgetSpan 跟在最后一个字后面，不能单独放 Row 里——
+  /// 那样文字换行后箭头会孤零零挂在右侧，跟正文断开
+  Widget _descriptionRow({required Color tertiary}) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onDescription,
-      child: Row(
-        children: <Widget>[
-          Flexible(
-            child: Text(
-              description,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 13,
-                height: 16.33 / 13,
-                color: secondary,
+      child: Text.rich(
+        TextSpan(
+          style: TextStyle(fontSize: 12, height: 16.33 / 13, color: tertiary),
+          children: <InlineSpan>[
+            TextSpan(text: description),
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 2),
+                child: Transform.rotate(
+                  angle: math.pi,
+                  child: SvgPicture.asset(
+                    AppConstants.playlistBackIcon,
+                    width: 7,
+                    height: 11,
+                    fit: BoxFit.contain,
+                    colorFilter: ColorFilter.mode(tertiary, BlendMode.srcIn),
+                  ),
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 2),
-          Transform.rotate(
-            angle: math.pi,
-            child: SvgPicture.asset(
-              AppConstants.playlistBackIcon,
-              width: 7,
-              height: 11,
-              fit: BoxFit.contain,
-              colorFilter: ColorFilter.mode(secondary, BlendMode.srcIn),
-            ),
-          ),
-        ],
+          ],
+        ),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
       ),
     );
   }
@@ -742,8 +744,8 @@ class _Pill extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
             SizedBox(
-              width: 22,
-              height: 22,
+              width: 18,
+              height: 18,
               child: SvgPicture.asset(
                 icon,
                 fit: BoxFit.contain,
@@ -753,10 +755,18 @@ class _Pill extends StatelessWidget {
             const SizedBox(width: 4),
             Text(
               hasCount ? formatCount(count) : label,
-              style: TextStyle(
-                fontSize: hasCount ? 14 : 12,
-                color: colors.onMedia,
-              ),
+              // 有数字走官方数字字体；没数字时是「分享/评论/收藏」，
+              // 中文在 Dolphin 里是空字形，不能套。
+              // 用 w700 命中 `dolphin_bold.ttf`：常规字重在这个尺寸下偏细
+              style: hasCount
+                  ? AppTheme.numeric(
+                      TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: colors.onMedia,
+                      ),
+                    )
+                  : TextStyle(fontSize: 12, color: colors.onMedia),
             ),
           ],
         ),

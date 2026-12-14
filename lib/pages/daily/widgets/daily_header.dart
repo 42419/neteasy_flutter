@@ -298,7 +298,7 @@ class DailyHeaderDelegate extends SliverPersistentHeaderDelegate {
                 ),
               ),
               Transform.translate(
-                offset: const Offset(-4, 0),
+                offset: const Offset(0, 0),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.baseline,

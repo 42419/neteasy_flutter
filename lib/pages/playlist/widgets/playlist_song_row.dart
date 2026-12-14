@@ -74,6 +74,7 @@ class PlaylistSongRow extends StatelessWidget {
                         if (quality.isNotEmpty) ...<Widget>[
                           _QualityTag(label: quality),
                         ],
+                        const SizedBox(width: 3),
                         Flexible(
                           child: Text(
                             _meta,

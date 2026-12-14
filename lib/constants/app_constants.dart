@@ -133,7 +133,7 @@ class AppConstants {
   static const String playlistFilterIcon = 'assets/icons/playlist/filter.svg';
 
   /// 迷你播放器：封面底下的黑胶唱片，以及右侧的播放列表图标
-  static const String vinylDisc = 'assets/images/vinyl.svg';
+  static const String vinylDisc = 'assets/icons/vinyl.svg';
   static const String queueIcon = 'assets/icons/mini_player/queue.svg';
 
   /// 下拉刷新的音符描边动画

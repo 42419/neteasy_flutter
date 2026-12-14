@@ -1,8 +1,7 @@
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../components/cover_thumb.dart';
-import '../../../constants/app_constants.dart';
+import '../../../components/vip_badge.dart';
 import '../../../theme/app_theme.dart';
 import '../../../viewmodels/home_block.dart';
 import 'section_parts.dart';
@@ -37,15 +36,15 @@ class SongTile extends StatelessWidget {
                       style: AppTheme.listTitle(colors),
                     ),
                   ),
-                  if (song.isVip) ...<Widget>[
-                    const SizedBox(width: 4),
-                    SvgPicture.asset(AppConstants.vipBadge, height: 12),
-                  ],
                 ],
               ),
               const SizedBox(height: 3),
               Row(
                 children: <Widget>[
+                  if (song.isVip) ...<Widget>[
+                    const VipBadge(height: VipBadge.rowHeight),
+                    const SizedBox(width: 4),
+                  ],
                   if (song.subtitle.isNotEmpty) ...<Widget>[
                     Flexible(child: TagChip(song.subtitle)),
                     const SizedBox(width: 6),

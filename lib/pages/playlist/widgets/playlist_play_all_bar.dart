@@ -82,7 +82,7 @@ class PlaylistPlayAllBar extends StatelessWidget {
                   '播放全部',
                   style: TextStyle(
                     fontSize: 16,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     height: 1.25,
                     color: colors.textPrimary,
                   ),
@@ -93,7 +93,7 @@ class PlaylistPlayAllBar extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     height: 14 / 12,
-                    color: colors.textSecondary,
+                    color: colors.textTertiary,
                   ),
                 ),
               ],
@@ -120,8 +120,8 @@ class PlaylistPlayAllBar extends StatelessWidget {
                 ),
                 _ActionIcon(
                   icon: AppConstants.multiselectIcon,
-                  width: 26.5,
-                  height: 24.5,
+                  width: 17,
+                  height: 16,
                   onTap: onMultiSelect,
                 ),
               ],

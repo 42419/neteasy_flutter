@@ -29,6 +29,7 @@ class AppColors {
     required this.scrim,
     required this.onMedia,
     required this.onMediaSecondary,
+    required this.onMediaTertiary,
     required this.mediaScrim,
     required this.countBadgeScrim,
     required this.strongScrim,
@@ -86,6 +87,11 @@ class AppColors {
   /// 媒体卡上的次要文字：75% 白（入口卡副标题、日期后的月份）
   final Color onMediaSecondary;
 
+  /// 媒体卡上的第三级文字：40% 白。
+  /// 歌单头部的简介行比作者行还要淡一档（真机截图按背景混色反推约 0.38），
+  /// 复用 `onMediaSecondary` 会跟作者行糊成一片
+  final Color onMediaTertiary;
+
   /// 媒体卡底部压暗层：黑 45%，保证白字可读
   final Color mediaScrim;
 
@@ -120,6 +126,7 @@ class AppColors {
     scrim: Color(0xFFF4F7FA),
     onMedia: Color(0xFFFFFFFF),
     onMediaSecondary: Color(0xBFFFFFFF),
+    onMediaTertiary: Color(0x66FFFFFF),
     mediaScrim: Color(0x73000000),
     countBadgeScrim: Color(0x40000000),
     strongScrim: Color(0x8C000000),
@@ -148,6 +155,7 @@ class AppColors {
     scrim: Color(0xFF0D0D12),
     onMedia: Color(0xFFFFFFFF),
     onMediaSecondary: Color(0xBFFFFFFF),
+    onMediaTertiary: Color(0x66FFFFFF),
     mediaScrim: Color(0x73000000),
     countBadgeScrim: Color(0x40000000),
     strongScrim: Color(0x8C000000),

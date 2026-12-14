@@ -12,9 +12,8 @@ import '../../constants/app_constants.dart';
 import '../../theme/app_theme.dart';
 import '../../viewmodels/playlist_detail.dart';
 
-/// 歌单介绍页：从歌单详情点「简介」那一行进来。
+/// 歌单介绍页
 ///
-/// 官方版式（真机截图量测）：整屏是封面主色的上深下浅渐变，中间 168dp 大封面、
 /// 16sp 标题、22dp 高的小标签、居中的简介，底部 176×46 的「保存封面」。
 /// 保存走系统相册：下载**原图原分辨率**后写进相册 `neteasy`（不存在会自动建）。
 class PlaylistIntroPage extends StatefulWidget {
@@ -138,14 +137,12 @@ class _PlaylistIntroPageState extends State<PlaylistIntroPage> {
         body: Stack(
           children: <Widget>[
             Positioned.fill(
-              // 官方这页背景是封面主色的两档明度渐变（不是模糊图）
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: palette.introBackdropOf(fallback),
                 ),
               ),
             ),
-            // 顶栏只有返回，没有标题和搜索/更多
             Positioned(
               top: statusBar,
               left: 0,
@@ -230,7 +227,7 @@ class _PlaylistIntroPageState extends State<PlaylistIntroPage> {
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
                                 color: palette.pillFill,
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
                                 tags[i],

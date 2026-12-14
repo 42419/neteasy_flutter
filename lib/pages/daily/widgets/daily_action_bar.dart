@@ -72,12 +72,12 @@ class DailyActionBar extends StatelessWidget {
                       ),
               ),
             ),
-            const SizedBox(width: 5),
+            const SizedBox(width: 7),
             // 多选还没实现，先只放图标占位
             SvgPicture.asset(
               AppConstants.multiselectIcon,
-              width: 25,
-              height: 25,
+              width: 17,
+              height: 16,
               colorFilter: ColorFilter.mode(colors.iconPlay, BlendMode.srcIn),
             ),
           ],

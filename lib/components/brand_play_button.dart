@@ -23,7 +23,7 @@ class BrandPlayButton extends StatelessWidget {
       ),
       child: Icon(
         Icons.play_arrow_rounded,
-        size: size * 0.65,
+        size: size * 0.7,
         color: AppTheme.colorsOf(context).onMedia,
       ),
     );
