@@ -786,6 +786,14 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "1.4.1"
+  svg_animate:
+    dependency: "direct main"
+    description:
+      name: svg_animate
+      sha256: "71eafc276e42ca4a7aff281ad27fc509e11ba51e1b55ace564736fd054ea7c39"
+      url: "https://pub.flutter-io.cn"
+    source: hosted
+    version: "0.8.1"
   synchronized:
     dependency: transitive
     description:

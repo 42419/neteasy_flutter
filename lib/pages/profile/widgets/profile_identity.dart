@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:svg_animate/svg_animate.dart';
 
 import '../../../components/cover_image.dart';
 import '../../../constants/app_constants.dart';
@@ -131,18 +134,78 @@ class ProfileIdentity extends StatelessWidget {
   }
 }
 
-/// 昵称旁的会员徽章：直接用整套等级图标（52×16，按高度 16 显示）
-class _VipLevelBadge extends StatelessWidget {
+/// 昵称旁的会员徽章：一轮 3.85s 的原速动画，播完停 10 秒再来一轮。
+///
+/// 切到别的 tab 时 TickerMode 关掉、动画暂停；切回来从第 0 帧重新播一轮，
+/// 而不是接着暂停的那一帧继续。静态版 `vipLevelIcon` 给关注流、评论这类
+/// 小尺寸场景用。
+class _VipLevelBadge extends StatefulWidget {
   const _VipLevelBadge({required this.data});
 
   final ProfileSummary data;
 
   @override
+  State<_VipLevelBadge> createState() => _VipLevelBadgeState();
+}
+
+class _VipLevelBadgeState extends State<_VipLevelBadge> {
+  /// 两轮动画之间停多久
+  static const Duration _gap = Duration(seconds: 10);
+
+  final AnimatedSvgController _controller = AnimatedSvgController();
+  Timer? _gapTimer;
+
+  /// 上一次拿到的 ticker 开关，用来判断这一页是不是刚切回来
+  bool? _tickerOn;
+
+  @override
+  void initState() {
+    super.initState();
+    // 资源还没加载时调用会被记住，加载完自动开跑
+    _controller.play();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final bool tickerOn = TickerMode.valuesOf(context).enabled;
+    if (_tickerOn == false && tickerOn) {
+      // 切回这一页：不管之前播到哪、是不是正停在 10 秒的间隔里，都从第 0 帧重新来
+      _restart();
+    }
+    _tickerOn = tickerOn;
+  }
+
+  @override
+  void dispose() {
+    _gapTimer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _restart() {
+    _gapTimer?.cancel();
+    _controller.seek(0);
+    _controller.play();
+  }
+
+  void _onPassCompleted() {
+    _gapTimer?.cancel();
+    _gapTimer = Timer(_gap, _restart);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final String kind = data.svipActive ? 'svip' : 'vip';
+    final String kind = widget.data.svipActive ? 'svip' : 'vip';
     // 图标只做到 7 级，更高的等级先按 7 显示
-    final int level = data.vipLevel.clamp(1, 7);
-    return SvgPicture.asset(AppConstants.vipLevelIcon(kind, level), height: 16);
+    final int level = widget.data.vipLevel.clamp(1, 7);
+    return AnimatedSvgPicture.asset(
+      AppConstants.vipLevelAnimIcon(kind, level),
+      height: 16,
+      controller: _controller,
+      repeat: false,
+      onCompleted: _onPassCompleted,
+    );
   }
 }
 

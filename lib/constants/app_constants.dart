@@ -41,6 +41,13 @@ class AppConstants {
   static String vipLevelIcon(String kind, int level) =>
       'assets/icons/vip/level/$kind$level.svg';
 
+  /// 带 SMIL 动画的等级徽章（40×16，标签会呼吸式伸缩）。
+  ///
+  /// 只给「我的」页和个人资料页昵称旁那颗用；关注流、评论这些小尺寸场景仍走
+  /// [vipLevelIcon] 的静态版。
+  static String vipLevelAnimIcon(String kind, int level) =>
+      'assets/icons/vip/anim/$kind$level.svg';
+
   /// 以下几个是单色 SVG，运行时用 srcIn 染色
   /// 多选：三横 + 勾
   static const String multiselectIcon = 'assets/icons/multiselect.svg';

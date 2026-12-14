@@ -37,6 +37,7 @@ dependencies:
   flutter_cache_manager: ^3.6.0
 
   gal: ^3.0.1
+  svg_animate: ^0.8.1
 
 dev_dependencies:
   flutter_test:
@@ -55,6 +56,7 @@ flutter:
     - assets/icons/search/
     - assets/icons/vip/
     - assets/icons/vip/level/
+    - assets/icons/vip/anim/
     - assets/icons/profile/
     - assets/icons/playlist/
     - assets/icons/mini_player/
