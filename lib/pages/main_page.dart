@@ -32,10 +32,12 @@ class _MainPageState extends State<MainPage> {
       body: MiniPlayerBodyInset(
         child: IndexedStack(
           index: _index,
+          // IndexedStack 只隐藏不销毁，切走的页里动画仍会一直跑（「我的」页那颗
+          // 会员徽章就是 3.85s 一轮的循环）。TickerMode 关掉才能真的停下来
           children: <Widget>[
-            const HomeView(),
-            const FollowView(),
-            const ProfileView(),
+            TickerMode(enabled: _index == 0, child: const HomeView()),
+            TickerMode(enabled: _index == 1, child: const FollowView()),
+            TickerMode(enabled: _index == 2, child: const ProfileView()),
           ],
         ),
       ),
