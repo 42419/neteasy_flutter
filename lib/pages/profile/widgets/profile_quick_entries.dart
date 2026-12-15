@@ -77,8 +77,8 @@ class _QuickChip extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        height: 40,
-        width: square ? 40 : null,
+        height: 35,
+        width: square ? 35 : null,
         decoration: BoxDecoration(
           color: background,
           borderRadius: BorderRadius.circular(5),

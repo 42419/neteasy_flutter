@@ -20,8 +20,8 @@ class ProfileIdentity extends StatelessWidget {
   final UserProfile user;
   final ProfileSummary data;
 
-  /// 头像直径（截图量出来 73dp）
-  static const double avatarSize = 73;
+  /// 头像直径
+  static const double avatarSize = 78;
 
   @override
   Widget build(BuildContext context) {
@@ -29,9 +29,9 @@ class ProfileIdentity extends StatelessWidget {
     final ProfileColors profileColors = AppTheme.profileOf(context);
     return Column(
       children: <Widget>[
-        const SizedBox(height: 12),
+        const SizedBox(height: 18),
         _buildAvatar(colors, profileColors),
-        const SizedBox(height: 16),
+        const SizedBox(height: 18),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
@@ -56,7 +56,7 @@ class ProfileIdentity extends StatelessWidget {
             ],
           ],
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
@@ -95,9 +95,9 @@ class ProfileIdentity extends StatelessWidget {
             ],
           ],
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 23),
         _StatsRow(user: user, data: data),
-        const SizedBox(height: 20),
+        // const SizedBox(height: 15),
       ],
     );
   }
