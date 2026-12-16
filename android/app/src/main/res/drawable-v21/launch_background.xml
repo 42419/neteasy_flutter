@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- API 24–30 没有系统启动屏，这里只铺背景色。
-     动画由 MainActivity 的原生覆盖层在首帧之后接管，不放静态图可以避免
-     「静态图 → Flutter 首帧 → 动画」中间那一下跳变。
-     minSdk 24 时实际命中的是这份（v21 优先于 drawable/），两份保持同步。 -->
+<!-- 与 drawable/launch_background.xml 保持同步：minSdk 24 时实际命中的是这份。
+     背景色 + 居中的 Lottie 首帧静态矢量，原生覆盖层接管后从第 0 帧接着播。 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/splash_background" />
+    <item
+        android:width="288dp"
+        android:height="288dp"
+        android:gravity="center"
+        android:drawable="@drawable/splash_logo_frame0" />
 </layer-list>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  netease_loading.json 第 0 帧的静态矢量：整枚音符的 35% 淡描边。
+  由 Lottie 的图层/分组变换直接算出（132dp 合成 ×1.7 后居中铺进 288dp 画布），
+  坐标、线宽与描边属性必须和动画首帧一致，否则系统启动屏切到原生覆盖层时会跳一下。
+  颜色引用 splash_logo_tint，深色模式自动换白。
+  Lottie 源路径是开放路径（c=false），只有相邻顶点之间的 9 段，
+  不能补回程段也不能 Z 闭合，否则音符内部会多出一条弦。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <path
+        android:pathData="M125.508,97.772C105.886,105.422,92.024,125.105,92.024,147.358C92.024,176.726,116.29,201.522,146.023,201.522C165.097,201.522,183.961,189.871,191.308,174.394C196.355,163.761,199.599,149.41,189.491,132.768C175.429,109.617,137.71,110.165,127.605,136.019C121.908,150.594,131.09,166.245,145.166,166.78C160.079,167.347,167.657,153.163,164.685,141.776C160.419,125.423,157.197,116.895,154.346,102.749C151.694,89.591,167.3,80.047,178.124,91.796"
+        android:strokeColor="@color/splash_logo_tint"
+        android:strokeAlpha="0.35"
+        android:strokeWidth="13.294"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="miter" />
+</vector>

@@ -7,6 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.view.ViewGroup
+import android.view.animation.LinearInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import androidx.core.content.ContextCompat
@@ -24,9 +25,18 @@ import top.yunov.neteasy.bridge.BackendLauncher
 class MainActivity : AudioServiceActivity() {
     private var splashOverlay: FrameLayout? = null
     private var splashAnimation: LottieAnimationView? = null
+    private var splashFrame: ImageView? = null
     private var splashStarted = false
+    private var splashPlaying = false
+    private var splashFadeStarted = false
     private val handler = Handler(Looper.getMainLooper())
     private val splashFallback = Runnable { startSplashAnimation() }
+    private val splashLoadTimeout = Runnable {
+        // 动画合成一直没加载出来（资源损坏等）时兜底淡出，不能永久盖住首页
+        if (!splashPlaying) {
+            fadeOutSplash()
+        }
+    }
 
     /**
      * 把内嵌后端的实际端口交给 Dart。
@@ -94,11 +104,11 @@ class MainActivity : AudioServiceActivity() {
     }
 
     /**
-     * 首帧显示的回调，在这里才开始播动画。
+     * 首帧显示的回调：原生覆盖层从 Lottie 第 0 帧开始播。
      *
      * 别用 `addOnPreDrawListener`：覆盖层自己 addView 就会触发 preDraw，
      * 那时系统启动屏还没撤，动画会白跑一段；而且等 preDraw 再挂覆盖层，
-     * 首页会先露一下才被盖上。正确顺序是「onCreate 先挂静态层 → 首帧显示 → 起播」。
+     * 首页会先露一下才被盖上。正确顺序是「onCreate 先挂静态首帧 → 首帧显示 → 起播」。
      */
     override fun onFlutterUiDisplayed() {
         super.onFlutterUiDisplayed()
@@ -106,9 +116,10 @@ class MainActivity : AudioServiceActivity() {
     }
 
     /**
-     * 在 Flutter 内容之上盖一层全屏纯色 + 居中 Lottie 的覆盖层。
+     * 在 Flutter 内容之上盖一层全屏纯色 + 居中 Lottie 首帧的覆盖层。
      *
-     * 一挂上就挡住首页（所以首页不会先露出来），但先不播；等首帧显示后再起播，
+     * 一挂上就挡住首页（所以首页不会先露出来），但动画先不显示也不播：系统启动屏的静态首帧
+     * 撤掉后由这里的 ImageView 接上同一张图，等 Flutter 首帧显示、Lottie 合成加载完成再起播，
      * 动画的起跑时刻和用户真正看到的时刻对齐。
      */
     private fun installSplashOverlay() {
@@ -127,12 +138,25 @@ class MainActivity : AudioServiceActivity() {
             isClickable = true
         }
 
+        // 首帧静态矢量：系统启动屏 / 冷启动窗口里画的就是它，这里接上同一画布
+        val frame = ImageView(this).apply {
+            setImageResource(R.drawable.splash_logo_frame0)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+        }
+        val frameSize = (SPLASH_CANVAS_DP * resources.displayMetrics.density).toInt()
+        overlay.addView(
+            frame,
+            FrameLayout.LayoutParams(frameSize, frameSize, Gravity.CENTER),
+        )
+
         val size = (SPLASH_LOGO_BASE_DP * resources.displayMetrics.density).toInt()
         val animation = LottieAnimationView(this).apply {
             setAnimation(R.raw.netease_loading)
             // 与第 42 帧对齐：轮廓长满就停，后面的呼吸段闪屏用不到
             setMinAndMaxFrame(0, SPLASH_END_FRAME)
             repeatCount = 0
+            // 起播前只显示静态首帧，动画完全透明；起播时同一帧切过来
+            alpha = 0f
             // Lottie 按 composition 的 132dp 原尺寸绘制，不跟随 View 大小
             // （CENTER_INSIDE 实测 70dp 一小坨，FIT_CENTER 直接画没了）。
             // 所以 View 保持 132dp，用 scale 放大，行为最可预测。
@@ -147,6 +171,22 @@ class MainActivity : AudioServiceActivity() {
                 LottieValueCallback(tint),
             )
         }
+        animation.addLottieOnCompositionLoadedListener {
+            if (splashStarted && !splashPlaying) {
+                handler.removeCallbacks(splashLoadTimeout)
+                playSplashAnimation()
+            }
+        }
+        animation.addAnimatorListener(
+            object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    if (isFinishing || isDestroyed) {
+                        return
+                    }
+                    fadeOutSplash()
+                }
+            },
+        )
 
         overlay.addView(
             animation,
@@ -162,6 +202,7 @@ class MainActivity : AudioServiceActivity() {
 
         splashOverlay = overlay
         splashAnimation = animation
+        splashFrame = frame
         // 兜底：onFlutterUiDisplayed 万一没来（engine 复用等），别把用户永远挡在闪屏上
         handler.postDelayed(splashFallback, SPLASH_TIMEOUT_MS)
     }
@@ -171,24 +212,65 @@ class MainActivity : AudioServiceActivity() {
             return
         }
         val animation = splashAnimation ?: return
-        val overlay = splashOverlay ?: return
+        if (splashOverlay == null) {
+            return
+        }
         splashStarted = true
         handler.removeCallbacks(splashFallback)
+        if (animation.composition != null) {
+            playSplashAnimation()
+        } else {
+            // 合成还没解析完就先留住静态首帧；加载完成由 listener 起播。
+            handler.postDelayed(splashLoadTimeout, SPLASH_LOAD_TIMEOUT_MS)
+        }
+    }
+
+    /**
+     * 静态首帧与 Lottie 第 0 帧是同一图形；交接时让两者同位置叠加，
+     * 静态图渐隐、Lottie 从第 0 帧渐显并继续描边，避免透明度瞬间硬切。
+     */
+    private fun playSplashAnimation() {
+        // 超时兜底已开始淡出时，迟到的 composition 回调不能再把动画点亮。
+        if (splashPlaying || splashFadeStarted) {
+            return
+        }
+        val animation = splashAnimation ?: return
+        if (isFinishing || isDestroyed) {
+            return
+        }
+        splashPlaying = true
+        animation.setFrame(0)
+        animation.alpha = 0f
+        // 同长同曲线的 alpha 交叉淡化：中间帧两者权重互补，不会先暗一下。
+        animation.animate()
+            .alpha(1f)
+            .setDuration(HANDOFF_CROSSFADE_MS)
+            .setInterpolator(LinearInterpolator())
+            .start()
+        splashFrame?.animate()
+            ?.alpha(0f)
+            ?.setDuration(HANDOFF_CROSSFADE_MS)
+            ?.setInterpolator(LinearInterpolator())
+            ?.start()
         animation.playAnimation()
-        animation.addAnimatorListener(
-            object : AnimatorListenerAdapter() {
-                override fun onAnimationEnd(animation: Animator) {
-                    if (isFinishing || isDestroyed) {
-                        return
-                    }
-                    overlay.animate()
-                        .alpha(0f)
-                        .setDuration(FADE_OUT_MS)
-                        .withEndAction { (overlay.parent as? ViewGroup)?.removeView(overlay) }
-                        .start()
-                }
-            },
-        )
+    }
+
+    private fun fadeOutSplash() {
+        val overlay = splashOverlay ?: return
+        if (splashFadeStarted) {
+            return
+        }
+        splashFadeStarted = true
+        overlay.animate()
+            .alpha(0f)
+            .setDuration(FADE_OUT_MS)
+            .withEndAction {
+                (overlay.parent as? ViewGroup)?.removeView(overlay)
+                splashOverlay = null
+                splashAnimation = null
+                splashFrame = null
+            }
+            .start()
     }
 
     override fun onDestroy() {
@@ -214,7 +296,16 @@ class MainActivity : AudioServiceActivity() {
         const val SPLASH_LOGO_SCALE = 1.7f
         const val SPLASH_END_FRAME = 42
         const val FADE_OUT_MS = 250L
+
+        /** 静态首帧与 Lottie 同位置叠加，同长交叉淡化后由 Lottie 继续作画 */
+        const val HANDOFF_CROSSFADE_MS = 280L
         const val SPLASH_TIMEOUT_MS = 3000L
+
+        /** 首帧静态矢量的画布尺寸（dp），与 splash_logo_frame0.xml 保持一致 */
+        const val SPLASH_CANVAS_DP = 288
+
+        /** 首帧回调已到但 Lottie 合成迟迟没加载出来时的等待上限 */
+        const val SPLASH_LOAD_TIMEOUT_MS = 1000L
 
         /** 与 `lib/api/backend_launcher.dart` 里的 channel 名字必须一致 */
         const val BACKEND_CHANNEL = "top.yunov.neteasy_flutter/backend"

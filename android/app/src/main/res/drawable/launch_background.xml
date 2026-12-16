@@ -1,7 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- API 24–30 没有系统启动屏，这里只铺背景色。
-     动画由 MainActivity 的原生覆盖层在首帧之后接管，不放静态图可以避免
-     「静态图 → Flutter 首帧 → 动画」中间那一下跳变。 -->
+<!-- API 24–30 没有系统启动屏：先铺背景色，再居中放 Lottie 首帧的静态矢量。
+     MainActivity 的覆盖层在 onCreate 就挂上同一张图和 Lottie，首帧之后从第 0 帧接着播，
+     系统窗口 → 覆盖层 → 动画之间不会出现一段只有背景的空白。 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/splash_background" />
+    <item
+        android:width="288dp"
+        android:height="288dp"
+        android:gravity="center"
+        android:drawable="@drawable/splash_logo_frame0" />
 </layer-list>
