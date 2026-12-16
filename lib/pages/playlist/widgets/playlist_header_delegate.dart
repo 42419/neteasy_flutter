@@ -24,6 +24,7 @@ class PlaylistHeaderDelegate extends SliverPersistentHeaderDelegate {
     required this.statusBarHeight,
     required this.coverUrl,
     required this.likedMusic,
+    required this.subscribed,
     required this.themeColor,
     required this.title,
     required this.creatorName,
@@ -54,6 +55,9 @@ class PlaylistHeaderDelegate extends SliverPersistentHeaderDelegate {
   /// 头部封面：普通歌单=歌单封面；我喜欢的音乐=第一首歌封面（再叠白心）
   final String coverUrl;
   final bool likedMusic;
+
+  /// 当前账号是否已收藏这个歌单：收藏胶囊的图标中间换成对勾
+  final bool subscribed;
 
   /// 头部背景主题色（由歌单封面算出来；null 时先用占位色）
   final Color? themeColor;
@@ -233,6 +237,7 @@ class PlaylistHeaderDelegate extends SliverPersistentHeaderDelegate {
                     palette: palette,
                     coverUrl: coverUrl,
                     likedMusic: likedMusic,
+                    subscribed: subscribed,
                     title: title,
                     creatorName: creatorName,
                     creatorAvatarUrl: creatorAvatarUrl,
@@ -260,6 +265,7 @@ class PlaylistHeaderDelegate extends SliverPersistentHeaderDelegate {
     return oldDelegate.statusBarHeight != statusBarHeight ||
         oldDelegate.coverUrl != coverUrl ||
         oldDelegate.likedMusic != likedMusic ||
+        oldDelegate.subscribed != subscribed ||
         oldDelegate.themeColor != themeColor ||
         oldDelegate.title != title ||
         oldDelegate.creatorName != creatorName ||
@@ -461,6 +467,7 @@ class _HeaderInfo extends StatelessWidget {
     required this.palette,
     required this.coverUrl,
     required this.likedMusic,
+    required this.subscribed,
     required this.title,
     required this.creatorName,
     required this.creatorAvatarUrl,
@@ -480,6 +487,7 @@ class _HeaderInfo extends StatelessWidget {
   final PlaylistColors palette;
   final String coverUrl;
   final bool likedMusic;
+  final bool subscribed;
   final String title;
   final String creatorName;
   final String creatorAvatarUrl;
@@ -560,7 +568,9 @@ class _HeaderInfo extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: _Pill(
-                  icon: AppConstants.playlistCollectIcon,
+                  icon: subscribed
+                      ? AppConstants.playlistCollectedIcon
+                      : AppConstants.playlistCollectIcon,
                   label: '收藏',
                   count: subscribedCount,
                   onTap: onCollect,

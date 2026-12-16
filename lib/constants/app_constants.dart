@@ -161,6 +161,10 @@ class AppConstants {
   static const String playlistShareIcon = 'assets/icons/playlist/share.svg';
   static const String playlistCommentIcon = 'assets/icons/playlist/comment.svg';
   static const String playlistCollectIcon = 'assets/icons/playlist/collect.svg';
+
+  /// 已收藏：方框内对勾（用户从官方客户端截图转出的矢量）
+  static const String playlistCollectedIcon =
+      'assets/icons/playlist/collected.svg';
   static const String playlistDownloadIcon =
       'assets/icons/playlist/download.svg';
   static const String playlistFilterIcon = 'assets/icons/playlist/filter.svg';

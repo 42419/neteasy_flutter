@@ -198,6 +198,7 @@ class _PlaylistDetailViewState extends State<_PlaylistDetailView> {
     final PlaylistColors palette = AppTheme.playlistOf(context);
     final AppColors colors = AppTheme.colorsOf(context);
     final bool liked = detail?.isLikedMusic ?? preview?.isLikedMusic ?? false;
+    final bool subscribed = detail?.subscribed ?? preview?.subscribed ?? false;
 
     // 头部封面：普通歌单用接口封面；我喜欢的音乐用第一首歌封面（再叠白心）
     final String coverUrl = liked
@@ -256,6 +257,7 @@ class _PlaylistDetailViewState extends State<_PlaylistDetailView> {
           statusBarHeight: MediaQuery.paddingOf(context).top,
           coverUrl: coverUrl,
           likedMusic: liked,
+          subscribed: subscribed,
           themeColor: _headerColor,
           title: title,
           creatorName: creatorName,

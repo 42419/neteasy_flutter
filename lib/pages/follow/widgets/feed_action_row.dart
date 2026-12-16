@@ -33,13 +33,12 @@ class FeedActionRow extends StatelessWidget {
   /// 图标与数字之间
   static const double _iconGap = 6;
 
-  /// 三个资源的留白比例不同（viewBox 16 / 24 / 24，墨迹分别占 100% / 77% / 79%），
-  /// 都按 16dp 画会出现「分享偏大、评论和点赞偏小」。
+  /// 三个资源的留白比例不同：转发满幅，评论和两枚赞图标在 24 格中
+  /// 墨迹约占 77%。都按 16dp 画会出现「分享偏大、评论和点赞偏小」。
   /// 按各自的墨迹占比折算绘制尺寸，可见部分就都是 16dp。
   static const double _forwardSize = 16;
   static const double _commentSize = 21;
   static const double _praiseSize = 20;
-  static const double _praisedSize = 16;
 
   final int shareCount;
   final int commentCount;
@@ -77,12 +76,12 @@ class FeedActionRow extends StatelessWidget {
         ),
         SizedBox(
           width: _slot,
-          // 已点赞的图标自带红色，且是 12 格满幅，不能再染色、也不放大
+          // 已赞图标自带红色不能染色；两枚赞图标已按相同留白归一，共用绘制尺寸
           child: _Action(
             asset: liked
                 ? AppConstants.feedPraisedIcon
                 : AppConstants.feedPraiseIcon,
-            size: liked ? _praisedSize : _praiseSize,
+            size: _praiseSize,
             count: likedCount,
             color: colors.textSecondary,
             tinted: !liked,
