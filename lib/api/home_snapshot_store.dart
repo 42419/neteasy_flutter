@@ -22,6 +22,10 @@ class HomeSnapshotStore {
   /// 测试里换成临时目录；生产走 path_provider
   final Future<Directory> Function() _directory;
 
+  /// 写盘与清盘必须按调用顺序串行：否则换号时已排队的旧 save 可能在 clear
+  /// 之后才完成，把上一个账号的快照重新写回磁盘。
+  Future<void> _tail = Future<void>.value();
+
   Future<File> _file() async {
     final Directory dir = await _directory();
     return File('${dir.path}${Platform.pathSeparator}$fileName');
@@ -48,10 +52,14 @@ class HomeSnapshotStore {
   }
 
   /// 写快照。先写临时文件再 rename，避免进程被杀时留下半个 JSON
-  Future<void> save(HomeSnapshot snapshot) async {
+  Future<void> save(HomeSnapshot snapshot) {
     if (snapshot.isEmpty) {
-      return;
+      return Future<void>.value();
     }
+    return _tail = _tail.then((_) => _save(snapshot));
+  }
+
+  Future<void> _save(HomeSnapshot snapshot) async {
     try {
       final File file = await _file();
       final File temp = File('${file.path}.tmp');
@@ -65,7 +73,11 @@ class HomeSnapshotStore {
     }
   }
 
-  Future<void> clear() async {
+  Future<void> clear() {
+    return _tail = _tail.then((_) => _clear());
+  }
+
+  Future<void> _clear() async {
     try {
       await _deleteQuietly(await _file());
     } catch (_) {

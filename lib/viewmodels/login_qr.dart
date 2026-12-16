@@ -34,7 +34,7 @@ extension QrLoginStateHint on QrLoginState {
     QrLoginState.scanned => '已扫码，请在手机上确认',
     QrLoginState.expired => '二维码已过期，点击刷新',
     QrLoginState.success => '登录成功',
-    QrLoginState.failed => '获取二维码失败，请稍后重试',
+    QrLoginState.failed => '登录未完成，请点击刷新重试',
   };
 
   /// 是否还需要继续轮询

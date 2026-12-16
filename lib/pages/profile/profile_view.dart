@@ -194,7 +194,7 @@ class _ProfileViewState extends State<ProfileView> {
                 child: LayoutBuilder(
                   builder: (BuildContext context, BoxConstraints constraints) =>
                       PullToRefresh(
-                        onRefresh: store.load,
+                        onRefresh: _refresh,
                         extraTop: _extraTop,
                         // 指示器压在头像模糊出来的深色头部上：浅色主题那圈近黑描边
                         // 在里面几乎看不见，固定用头部的白字色
@@ -402,6 +402,18 @@ class _ProfileViewState extends State<ProfileView> {
       _scrollController.hasClients ? _scrollController.offset : 0;
 
   void _onQuickEntry(String label) => _toast('$label暂未支持');
+
+  Future<void> _refresh() async {
+    final ProfileStore store = context.read<ProfileStore>();
+    await store.load();
+    if (!mounted) {
+      return;
+    }
+    final String? error = store.refreshError;
+    if (error != null) {
+      _toast('刷新失败：$error');
+    }
+  }
 
   void _toast(String message) => showAppToast(context, message);
 }

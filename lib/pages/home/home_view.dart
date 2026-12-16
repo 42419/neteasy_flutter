@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'dart:async';
 
+import '../../components/app_toast.dart';
 import '../../components/cover_image.dart';
 import '../../components/error_retry.dart';
 import '../../components/pull_to_refresh.dart';
@@ -48,7 +49,7 @@ class HomeView extends StatelessWidget {
     // 只有首次加载（还没有快照可铺）才会走到这里：铺骨架而不是转圈。
     // 下拉刷新时保留旧内容，由 RefreshIndicator 自己转。
     if (store.loading) {
-      return HomeSkeleton(onRefresh: store.load);
+      return HomeSkeleton(onRefresh: () => _refresh(context));
     }
     final String? error = store.error;
     if (error != null) {
@@ -57,7 +58,7 @@ class HomeView extends StatelessWidget {
 
     final List<Widget> sections = _buildSections(context, store);
     return PullToRefresh(
-      onRefresh: store.load,
+      onRefresh: () => _refresh(context),
       builder: (BuildContext context, double extraTop) => CustomScrollView(
         // 允许越界：下拉时内容才会真的跟着手指走，
         // 也才量得到负偏移喂给指示器
@@ -86,6 +87,18 @@ class HomeView extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _refresh(BuildContext context) async {
+    final HomeStore store = context.read<HomeStore>();
+    await store.load();
+    if (!context.mounted) {
+      return;
+    }
+    final String? error = store.refreshError;
+    if (error != null) {
+      showAppToast(context, '刷新失败：$error');
+    }
   }
 
   /// 把服务端区块、排行榜、我的歌单排成这个顺序：

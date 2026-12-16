@@ -73,6 +73,36 @@ void main() {
     expect(second.items, <String>['逆光', '海海海']);
   });
 
+  test('登录账号各存一份，换号看不到上一位的历史，游客旧记录也隔离', () async {
+    final SearchHistoryStore guest = await loadedStore();
+    await guest.add('游客词');
+
+    final SearchHistoryStore first = SearchHistoryStore(uid: 1);
+    await first.load();
+    expect(first.items, isEmpty, reason: '不能把旧游客键里可能混杂的词带给账号');
+    await first.add('甲');
+
+    final SearchHistoryStore second = SearchHistoryStore(uid: 2);
+    await second.load();
+    expect(second.items, isEmpty);
+    await second.add('乙');
+
+    final SearchHistoryStore firstReloaded = SearchHistoryStore(uid: 1);
+    await firstReloaded.load();
+    expect(firstReloaded.items, <String>['甲']);
+    final SearchHistoryStore guestReloaded = await loadedStore();
+    expect(guestReloaded.items, <String>['游客词']);
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    expect(
+      prefs.getKeys(),
+      containsAll(<String>[
+        'search_history',
+        'search_history_1',
+        'search_history_2',
+      ]),
+    );
+  });
+
   test('内存里的列表不能被外面改', () async {
     final SearchHistoryStore store = await loadedStore();
     await store.add('a');

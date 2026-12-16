@@ -13,10 +13,14 @@ import '../viewmodels/user_profile.dart';
 /// cookie 的读写由 [ApiClient] 负责（构造时从本地恢复，收到 Set-Cookie 就落盘），
 /// 这里只维护「当前是谁」，以及二维码的轮询状态机。
 class SessionStore extends ChangeNotifier {
-  SessionStore(this._repo, this._api);
+  SessionStore(
+    this._repo,
+    this._api, {
+    this.pollInterval = const Duration(seconds: 2),
+  });
 
-  /// 轮询间隔：页面也是 2 秒一次
-  static const Duration pollInterval = Duration(seconds: 2);
+  /// 轮询间隔：页面默认 2 秒一次；测试可以调短
+  final Duration pollInterval;
 
   /// 连续失败多少次后停止轮询（网络抖动不该让二维码直接作废）
   static const int maxPollFailures = 3;
@@ -142,9 +146,23 @@ class SessionStore extends ChangeNotifier {
           _safeNotify();
           return;
         case 803:
+          // 803 只代表登录凭证已下发，账号信息还没拿到就不算登录成功：
+          // 先拉资料，失败则进入可刷新的失败态，否则页面会停在假成功且没有重试入口
+          final UserProfile? profile = await _fetchProfile(generation);
+          if (_disposed || generation != _generation) {
+            return;
+          }
+          if (profile == null) {
+            _qrState = QrLoginState.failed;
+            _qrError = '登录成功，但获取账号信息失败，请点击刷新';
+            _safeNotify();
+            return;
+          }
+          _profile = profile;
           _qrState = QrLoginState.success;
+          _qrError = null;
           _safeNotify();
-          await _fetchProfile();
+          onLoginChanged?.call();
           return;
         default:
           // 未知状态码按「继续等」处理，避免一次异常响应就断掉流程
@@ -154,15 +172,16 @@ class SessionStore extends ChangeNotifier {
     }
   }
 
-  Future<void> _fetchProfile() async {
-    final Result<UserProfile?> result = await _repo.accountProfile();
-    if (_disposed) {
-      return;
-    }
-    _profile = result is Ok<UserProfile?> ? result.value : null;
-    _safeNotify();
-    if (_profile != null) {
-      onLoginChanged?.call();
+  /// 只负责取资料；是否落成登录态由调用方在确认代次后决定。
+  Future<UserProfile?> _fetchProfile(int generation) async {
+    try {
+      final Result<UserProfile?> result = await _repo.accountProfile();
+      if (_disposed || generation != _generation) {
+        return null;
+      }
+      return result is Ok<UserProfile?> ? result.value : null;
+    } catch (_) {
+      return null;
     }
   }
 

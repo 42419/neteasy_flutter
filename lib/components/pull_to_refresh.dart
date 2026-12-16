@@ -245,6 +245,9 @@ class _PullToRefreshState extends State<PullToRefresh>
   Future<void> _runRefresh() async {
     try {
       await widget.onRefresh();
+    } catch (error) {
+      // 回调抛异常也必须收起刷新态，并避免把异常漏成未处理的异步错误
+      debugPrint('下拉刷新失败：$error');
     } finally {
       if (mounted) {
         _refreshing = false;

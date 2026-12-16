@@ -7,6 +7,7 @@ import '../../api/ncm_repository.dart';
 import '../../components/mini_player/mini_player.dart';
 import '../../stores/player_store.dart';
 import '../../stores/search_history_store.dart';
+import '../../stores/session_store.dart';
 import '../../stores/search_home_cache.dart';
 import '../../stores/search_store.dart';
 import '../../theme/app_theme.dart';
@@ -47,7 +48,8 @@ class SearchPage extends StatelessWidget {
           ),
         ),
         ChangeNotifierProvider<SearchHistoryStore>(
-          create: (BuildContext context) => SearchHistoryStore(),
+          create: (BuildContext context) =>
+              SearchHistoryStore(uid: context.read<SessionStore>().uid),
         ),
       ],
       child: const _SearchView(),

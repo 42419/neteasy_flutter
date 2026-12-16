@@ -18,7 +18,12 @@
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="29" />
 
+    <!-- 关闭 Auto Backup / 换机迁移：Keystore 加密的 Cookie 换机后解不开，
+         首页快照、搜索历史与后端匿名 token 也都是账号态数据，不随系统备份离开本机。 -->
     <application
+        android:allowBackup="false"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
         android:requestLegacyExternalStorage="true"

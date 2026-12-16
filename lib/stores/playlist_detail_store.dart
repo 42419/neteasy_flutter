@@ -40,6 +40,12 @@ class PlaylistDetailStore extends ChangeNotifier {
   int _generation = 0;
   bool _disposed = false;
 
+  /// 正在进行的首次/刷新加载：补全歌曲前必须等它拿到 detail.trackCount
+  Future<bool>? _loadFuture;
+
+  /// 正在进行的翻页/补全请求：分页与播放全部共用，避免同一 offset 重复追加
+  Future<bool>? _moreFuture;
+
   PlaylistDetail? get detail => _detail;
 
   /// 已取到（不一定已展示）的歌曲，按歌单顺序
@@ -57,11 +63,11 @@ class PlaylistDetailStore extends ChangeNotifier {
 
   /// 还有没有下一页：本地展示没到底，或上游还有没取的
   bool get hasMore {
-    if (_reachedEnd) {
-      return false;
-    }
     if (_visible < _songs.length) {
       return true;
+    }
+    if (_reachedEnd) {
+      return false;
     }
     final PlaylistDetail? detail = _detail;
     return detail != null && _songs.length < detail.trackCount;
@@ -77,14 +83,38 @@ class PlaylistDetailStore extends ChangeNotifier {
 
   /// 拉取歌单。已在内存里的同一歌单直接复用；[refresh] 绕过缓存（下拉刷新）。
   Future<void> load(int playlistId, {bool refresh = false}) async {
-    if (!refresh &&
-        _id == playlistId &&
-        (_detail != null || _songs.isNotEmpty)) {
-      return;
+    if (!refresh && _id == playlistId) {
+      final Future<bool>? inFlight = _loadFuture;
+      if (inFlight != null) {
+        await inFlight;
+        return;
+      }
+      if (_detail != null || _songs.isNotEmpty) {
+        return;
+      }
     }
+    await _runLoad(playlistId, refresh: refresh);
+  }
+
+  Future<bool> _runLoad(int playlistId, {required bool refresh}) async {
+    final Future<bool> future = _load(playlistId, refresh: refresh);
+    _loadFuture = future;
+    try {
+      return await future;
+    } finally {
+      if (identical(_loadFuture, future)) {
+        _loadFuture = null;
+      }
+    }
+  }
+
+  Future<bool> _load(int playlistId, {required bool refresh}) async {
     _id = playlistId;
     _error = null;
     _reachedEnd = false;
+    // 新一代加载开始后，上一轮还在途的翻页请求不能再代表当前状态
+    _loadingMore = false;
+    _moreFuture = null;
     final int generation = ++_generation;
 
     final _CacheEntry? cached = refresh ? null : _cache[playlistId];
@@ -95,7 +125,7 @@ class PlaylistDetailStore extends ChangeNotifier {
       _loading = false;
       _listLoading = false;
       _safeNotify();
-      return;
+      return true;
     }
 
     // 下拉刷新保留旧内容：列表不闪骨架、头部胶囊也不会退化成「分享/评论/收藏」
@@ -114,15 +144,19 @@ class PlaylistDetailStore extends ChangeNotifier {
       refresh: refresh,
     );
 
-    // 第一页先到就先铺列表：头部可以后补，列表不必等整个详情
+    // 只有首次加载且还没有任何歌曲时才用第一页先铺列表；
+    // 刷新时详情还没回来，第一页只有 20 首，绝不能覆盖已经展示的 40/60 首。
     unawaited(
       pageFuture.then((Result<List<Song>> result) {
         if (_disposed || generation != _generation) {
           return;
         }
-        if (result is Ok<List<Song>> && (refresh || _songs.isEmpty)) {
+        if (result is Ok<List<Song>> && _detail == null && _songs.isEmpty) {
           _songs = List<Song>.unmodifiable(result.value);
-          _visible = math.min(math.max(_visible, pageSize), _songs.length);
+          _visible = math.min(
+            math.max(_visible, math.min(pageSize, _songs.length)),
+            _songs.length,
+          );
           _listLoading = false;
           _safeNotify();
         }
@@ -131,7 +165,7 @@ class PlaylistDetailStore extends ChangeNotifier {
 
     final Result<PlaylistDetail> detailResult = await detailFuture;
     if (_disposed || generation != _generation) {
-      return;
+      return false;
     }
     _loading = false;
     _listLoading = false;
@@ -141,12 +175,12 @@ class PlaylistDetailStore extends ChangeNotifier {
         _error = detailResult.error.message;
       }
       _safeNotify();
-      return;
+      return false;
     }
 
     final PlaylistDetail detail = (detailResult as Ok<PlaylistDetail>).value;
     _detail = detail;
-    // detail 自带 ≤1000 首，比一页更全，直接当数据源；展示数量不变，避免刷屏
+    // detail 自带 ≤1000 首，比一页更全，直接当数据源；展示数量保持用户已经滚到的位置
     if (refresh || detail.songs.length >= _songs.length) {
       _songs = detail.songs;
       _visible = _visible == 0
@@ -155,20 +189,30 @@ class PlaylistDetailStore extends ChangeNotifier {
     }
     _cache[playlistId] = _CacheEntry(detail, DateTime.now());
     _safeNotify();
+    return true;
   }
 
-  /// 下拉刷新：忽略缓存重拉
-  Future<void> refresh() async {
+  /// 下拉刷新：忽略缓存重拉；返回详情是否刷新成功，失败时保留旧内容。
+  Future<bool> refresh() async {
     final int? id = _id;
     if (id == null) {
-      return;
+      return false;
     }
-    await load(id, refresh: true);
+    return _runLoad(id, refresh: true);
   }
 
   /// 滚到底：本地还有就直接多展示 20 首，不够再拉一页
   Future<void> loadMore() async {
-    if (_loading || _loadingMore || !hasMore) {
+    // 刷新会整体替换列表。刷新中滚动触发的翻页如果立刻请求，offset 还属于旧列表，
+    // 刷新返回后就会跳页；先等刷新结束，再基于新列表决定本地展开还是继续拉取。
+    while (!_disposed) {
+      final Future<bool>? loading = _loadFuture;
+      if (loading == null) {
+        break;
+      }
+      await loading;
+    }
+    if (_disposed || _loading || _loadingMore || !hasMore) {
       return;
     }
     if (_visible < _songs.length) {
@@ -180,54 +224,147 @@ class PlaylistDetailStore extends ChangeNotifier {
     if (id == null) {
       return;
     }
+    await _startMore(id, limit: pageSize, expandVisible: true);
+  }
+
+  Future<bool> _startMore(
+    int playlistId, {
+    required int limit,
+    required bool expandVisible,
+  }) {
+    final Future<bool>? inFlight = _moreFuture;
+    if (inFlight != null) {
+      return inFlight;
+    }
+    final Future<bool> future = _fetchMore(
+      playlistId,
+      limit: limit,
+      expandVisible: expandVisible,
+    );
+    _moreFuture = future;
+    // 不用 whenComplete：它返回的派生 Future 若无人监听，原请求失败时会多出未处理异常
+    unawaited(
+      future.then(
+        (_) {
+          if (identical(_moreFuture, future)) {
+            _moreFuture = null;
+          }
+        },
+        onError: (Object error, StackTrace stack) {
+          if (identical(_moreFuture, future)) {
+            _moreFuture = null;
+          }
+        },
+      ),
+    );
+    return future;
+  }
+
+  Future<bool> _fetchMore(
+    int playlistId, {
+    required int limit,
+    required bool expandVisible,
+  }) async {
     final int generation = _generation;
     _loadingMore = true;
     _safeNotify();
-    final Result<List<Song>> result = await _repo.playlistSongsPage(
-      id,
-      offset: _songs.length,
-      limit: pageSize,
-    );
-    if (_disposed || generation != _generation) {
-      return;
-    }
-    _loadingMore = false;
-    if (result is Ok<List<Song>>) {
-      if (result.value.isEmpty) {
+    try {
+      final Result<List<Song>> result = await _repo.playlistSongsPage(
+        playlistId,
+        offset: _songs.length,
+        limit: limit,
+      );
+      if (_disposed || generation != _generation) {
+        return false;
+      }
+      if (result is! Ok<List<Song>>) {
+        return false;
+      }
+      final List<Song> incoming = result.value;
+      if (incoming.isEmpty) {
         _reachedEnd = true;
-      } else {
-        _songs = List<Song>.unmodifiable(<Song>[..._songs, ...result.value]);
-        _visible = math.min(_visible + result.value.length, _songs.length);
+        return true;
+      }
+      // 分页与「播放全部」可能先后拿到重叠的页：按歌曲 id 去重，offset 才不会越界重复
+      final Set<int> known = _songs.map((Song song) => song.id).toSet();
+      final List<Song> added = <Song>[];
+      for (final Song song in incoming) {
+        if (known.add(song.id)) {
+          added.add(song);
+        }
+      }
+      if (added.isEmpty) {
+        // 整页都是已取过的歌：继续用同一个 offset 只会死循环
+        _reachedEnd = true;
+        return true;
+      }
+      _songs = List<Song>.unmodifiable(<Song>[..._songs, ...added]);
+      if (expandVisible) {
+        _visible = math.min(_visible + added.length, _songs.length);
+      }
+      return true;
+    } catch (_) {
+      return false;
+    } finally {
+      // 新一代加载已经把 loadingMore 复位；旧请求回来不能覆盖新状态
+      if (!_disposed && generation == _generation) {
+        _loadingMore = false;
+        _safeNotify();
       }
     }
-    _safeNotify();
   }
 
-  /// 「播放全部」用：本地不够就把剩余一次补齐（最多一次大请求）。
+  /// 「播放全部」用：详情没到先等它，和分页共用 in-flight，并补齐到 trackCount。
   Future<List<Song>> ensureAllSongs() async {
-    final PlaylistDetail? detail = _detail;
     final int? id = _id;
-    if (detail == null || id == null || _songs.length >= detail.trackCount) {
+    if (id == null) {
       return _songs;
     }
-    final int generation = _generation;
-    final Result<List<Song>> result = await _repo.playlistSongsPage(
-      id,
-      offset: _songs.length,
-      limit: detail.trackCount - _songs.length,
-    );
-    if (_disposed || generation != _generation) {
-      return _songs;
-    }
-    if (result is Ok<List<Song>> && result.value.isNotEmpty) {
-      _songs = List<Song>.unmodifiable(<Song>[..._songs, ...result.value]);
-      _safeNotify();
+    while (!_disposed) {
+      // 刷新期间旧详情仍在，不能拿它和旧 offset 去补全；等新列表落定后再计算缺口。
+      final Future<bool>? loading = _loadFuture;
+      if (loading != null) {
+        await loading;
+        continue;
+      }
+      final PlaylistDetail? detail = _detail;
+      if (detail == null) {
+        return _songs;
+      }
+      final int generation = _generation;
+      while (!_disposed &&
+          generation == _generation &&
+          _songs.length < detail.trackCount) {
+        final int before = _songs.length;
+        final Future<bool>? inFlight = _moreFuture;
+        final bool ok;
+        if (inFlight != null) {
+          ok = await inFlight;
+        } else {
+          ok = await _startMore(
+            id,
+            limit: detail.trackCount - _songs.length,
+            expandVisible: false,
+          );
+        }
+        if (_disposed) {
+          return _songs;
+        }
+        if (generation != _generation) {
+          break;
+        }
+        if (!ok || _songs.length == before) {
+          return _songs;
+        }
+      }
+      if (!_disposed && generation == _generation) {
+        return _songs;
+      }
     }
     return _songs;
   }
 
-  /// 单测之间清缓存用
-  @visibleForTesting
+  /// 登录态变化时清空，单测之间也用它：收藏态与歌曲列表不能跨账号复用。
   static void clearCache() {
     _cache.clear();
   }

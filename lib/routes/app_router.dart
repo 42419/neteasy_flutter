@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -14,7 +16,9 @@ import '../pages/search/search_page.dart';
 import '../pages/main_page.dart';
 import '../player/netease_audio_handler.dart';
 import '../stores/daily_store.dart';
+import '../stores/feed_comment_store.dart';
 import '../stores/follow_store.dart';
+import '../stores/playlist_detail_store.dart';
 import '../viewmodels/playlist.dart';
 import '../stores/home_store.dart';
 import '../stores/player_store.dart';
@@ -58,7 +62,6 @@ Widget getRootWidget({
     uidProvider: () => session.uid,
     nicknameProvider: () => session.profile?.nickname,
     snapshotStore: HomeSnapshotStore(),
-    loggedInProvider: () => api.loggedIn,
     dailyFeed: daily,
   );
   final ProfileStore profile = ProfileStore(
@@ -93,23 +96,36 @@ Widget getRootWidget({
       );
   });
 
-  // 登录/登出后首页和「我的」页都要重拉：两者的数据都依赖登录态。
-  // 每日推荐是按账号生成的，登出必须清掉，不能留给下一个账号。
+  // 登录/登出后所有按账号区分的数据都要先丢再拉。每日推荐、首页、评论、
+  // 歌单详情和「我的」页都可能带着上一个身份的收藏、点赞或昵称。
   session.onLoginChanged = () {
     daily.clear();
+    home.reset();
+    FeedCommentStore.clearCache();
+    PlaylistDetailStore.clearCache();
     home.load();
     profile.load();
     follow.reset();
     follow.load();
   };
-  // 先把上次成功的结果铺到首屏（同步，不阻塞首帧），再恢复登录态并静默刷新。
-  // 顺序不能反：restore 完成前 uid 还是 null，先 load 会漏掉「我的歌单」。
-  home.hydrate(cached);
-  session.restore().whenComplete(() {
+  // 先恢复登录态拿到 uid，再铺快照：已登录时不能把游客快照先铺上去，
+  // 也不能在 restore 前 load，否则会漏掉「我的歌单」。游客快照可以立即铺，
+  // 不用等网络；restore 若恢复成别的身份，hydrate 会校验 uid 并丢弃它。
+  unawaited(() async {
+    if (!api.loggedIn) {
+      home.hydrate(cached);
+    }
+    try {
+      await session.restore();
+    } catch (error) {
+      // 恢复失败按未登录继续，不能把启动流程卡在这里或留下未处理的异常
+      debugPrint('登录态恢复失败：$error');
+    }
+    home.hydrate(cached);
     home.load();
     profile.load();
     follow.load();
-  });
+  }());
 
   return MultiProvider(
     providers: [

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../components/app_toast.dart';
 import '../../components/empty_hint.dart';
 import '../../components/error_retry.dart';
 import '../../components/mini_player/mini_player.dart';
@@ -37,6 +38,18 @@ class _DailyRecommendPageState extends State<DailyRecommendPage> {
         context.read<DailyStore>().ensureLoaded();
       }
     });
+  }
+
+  Future<void> _refresh() async {
+    final DailyStore store = context.read<DailyStore>();
+    await store.load(refresh: true);
+    if (!mounted) {
+      return;
+    }
+    final String? error = store.refreshError;
+    if (error != null) {
+      showAppToast(context, '刷新失败：$error');
+    }
   }
 
   @override
@@ -76,7 +89,7 @@ class _DailyRecommendPageState extends State<DailyRecommendPage> {
                 onPlayAll: songs.isEmpty
                     ? null
                     : () => context.read<PlayerStore>().playQueue(songs),
-                onRefresh: () => store.load(refresh: true),
+                onRefresh: _refresh,
               ),
             ),
             if (failed)

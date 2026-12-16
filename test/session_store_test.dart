@@ -10,6 +10,12 @@ import 'package:neteasy_flutter/viewmodels/user_profile.dart';
 class _FakeRepo extends Fake implements NcmRepository {
   Future<Result<UserProfile?>> Function() onAccount = () async =>
       const Ok<UserProfile?>(UserProfile(uid: 42, nickname: '小满'));
+  Future<Result<String>> Function() onKey = () async =>
+      const Err<String>(AppError('key 失败'));
+  Future<Result<String>> Function(String key) onImage = (String key) async =>
+      const Err<String>(AppError('不该走到这里'));
+  Future<Result<int>> Function(String key) onQrCheck = (String key) async =>
+      const Ok<int>(801);
 
   int qrImageCalls = 0;
 
@@ -17,12 +23,26 @@ class _FakeRepo extends Fake implements NcmRepository {
   Future<Result<UserProfile?>> accountProfile() => onAccount();
 
   @override
-  Future<Result<String>> qrKey() async => const Err<String>(AppError('key 失败'));
+  Future<Result<String>> qrKey() => onKey();
 
   @override
-  Future<Result<String>> qrImage(String key) async {
+  Future<Result<String>> qrImage(String key) {
     qrImageCalls++;
-    return const Err<String>(AppError('不该走到这里'));
+    return onImage(key);
+  }
+
+  @override
+  Future<Result<int>> qrCheck(String key) => onQrCheck(key);
+}
+
+/// 轮询协程没有返回句柄，只能等状态落地；加超时免得回归时测试挂住。
+Future<void> _waitUntil(bool Function() done, {required String reason}) async {
+  final DateTime deadline = DateTime.now().add(const Duration(seconds: 2));
+  while (!done()) {
+    if (DateTime.now().isAfter(deadline)) {
+      fail('等待超时：$reason');
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 5));
   }
 }
 
@@ -92,6 +112,68 @@ void main() {
     expect(store.qrError, isNull);
     expect(store.qrBytes, isNull);
 
+    store.dispose();
+  });
+
+  test('扫码 803 但账号资料失败：进入可重试的失败态，不报成功也不触发登录回调', () async {
+    final _FakeRepo repo = _FakeRepo();
+    repo.onKey = () async => const Ok<String>('qr-key');
+    repo.onImage = (String key) async =>
+        const Ok<String>('data:image/png;base64,iVBORw0KGgo=');
+    repo.onQrCheck = (String key) async => const Ok<int>(803);
+    int mode = 0;
+    repo.onAccount = () async {
+      if (mode == 0) {
+        throw StateError('资料解析异常');
+      }
+      if (mode == 1) {
+        return const Err<UserProfile?>(AppError('资料接口失败'));
+      }
+      return const Ok<UserProfile?>(UserProfile(uid: 42, nickname: '小满'));
+    };
+    final SessionStore store = SessionStore(
+      repo,
+      ApiClient(),
+      pollInterval: const Duration(milliseconds: 5),
+    );
+    int loginChanged = 0;
+    store.onLoginChanged = () => loginChanged++;
+
+    await store.startQrLogin();
+    await _waitUntil(
+      () =>
+          store.qrState != QrLoginState.loading &&
+          store.qrState != QrLoginState.waiting,
+      reason: '803 后资料抛异常应结束在失败态',
+    );
+    expect(store.qrState, QrLoginState.failed);
+    expect(store.qrError, contains('获取账号信息失败'));
+    expect(store.loggedIn, isFalse);
+    expect(store.uid, isNull);
+    expect(loginChanged, 0);
+
+    // 资料接口返回 Err 同样不能把状态写成成功
+    mode = 1;
+    await store.startQrLogin();
+    await _waitUntil(
+      () => store.qrState == QrLoginState.failed,
+      reason: '803 后资料返回 Err 应停在失败态',
+    );
+    expect(store.qrError, contains('获取账号信息失败'));
+    expect(store.loggedIn, isFalse);
+    expect(loginChanged, 0);
+
+    // 用户点刷新能重新扫码并真正登录成功，回调只发一次
+    mode = 2;
+    await store.startQrLogin();
+    await _waitUntil(
+      () => store.qrState == QrLoginState.success,
+      reason: '重试登录成功',
+    );
+    expect(store.loggedIn, isTrue);
+    expect(store.uid, 42);
+    expect(store.qrError, isNull);
+    expect(loginChanged, 1);
     store.dispose();
   });
 }

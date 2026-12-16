@@ -30,6 +30,7 @@ class FollowStore extends ChangeNotifier {
   List<FollowContact> _contacts = const <FollowContact>[];
   bool _loading = false;
   String? _error;
+  String? _refreshError;
 
   /// 并发只认最后一次：登录态变化和下拉刷新可能先后触发
   int _generation = 0;
@@ -45,6 +46,9 @@ class FollowStore extends ChangeNotifier {
 
   /// 只在完全没有数据时才有值
   String? get error => _error;
+
+  /// 保留旧内容刷新失败时的提示；下次加载或登出时清空
+  String? get refreshError => _refreshError;
 
   /// 有没有人带乐迷团：决定头像条首位要不要出现「乐迷团」
   bool get hasFansGroup => _contacts.any((FollowContact c) => c.hasFansGroup);
@@ -86,11 +90,13 @@ class FollowStore extends ChangeNotifier {
       _contacts = const <FollowContact>[];
       _loading = false;
       _error = null;
+      _refreshError = null;
       _safeNotify();
       return;
     }
 
     final int generation = ++_generation;
+    _refreshError = null;
     if (_events.isEmpty) {
       _loading = true;
       _error = null;
@@ -119,6 +125,8 @@ class FollowStore extends ChangeNotifier {
         // 有旧内容就留着，只有第一次就失败才当整页错误
         if (_events.isEmpty) {
           _error = error.message;
+        } else {
+          _refreshError = error.message;
         }
     }
     if (contacts is Ok<List<FollowContact>>) {
@@ -135,6 +143,7 @@ class FollowStore extends ChangeNotifier {
     _contacts = const <FollowContact>[];
     _loading = false;
     _error = null;
+    _refreshError = null;
     _safeNotify();
   }
 

@@ -28,8 +28,12 @@ class ProfileStore extends ChangeNotifier {
   static const int _playlistLimit = 1000;
 
   ProfileSummary? _data;
+
+  /// 当前 [_data] 属于哪个 uid；null 表示还没有属于任何账号的数据
+  int? _dataUid;
   bool _loading = false;
   String? _error;
+  String? _refreshError;
 
   /// 并发只认最后一次：登录态变化和下拉刷新可能先后触发
   int _generation = 0;
@@ -47,19 +51,33 @@ class ProfileStore extends ChangeNotifier {
   /// 只在完全没有数据时才有值
   String? get error => _error;
 
+  /// 保留旧内容刷新失败（含部分区块降级）时的提示；下次加载或换号时清空
+  String? get refreshError => _refreshError;
+
   /// 拉取整页数据。未登录时清空，页面会显示登录入口。
   Future<void> load() async {
     final int? uid = uidProvider?.call();
     if (uid == null) {
       _generation++;
       _data = null;
+      _dataUid = null;
+      _sharedAvatarCache.clear();
       _loading = false;
       _error = null;
+      _refreshError = null;
       _safeNotify();
       return;
     }
 
     final int generation = ++_generation;
+    _refreshError = null;
+    if (_dataUid != uid) {
+      // 换号时不能沿用上一个账号的统计、歌单或头像，否则新资料回来前会先闪一遍旧数据
+      _data = null;
+      _dataUid = null;
+      _sharedAvatarCache.clear();
+      _error = null;
+    }
     if (_data == null) {
       _loading = true;
       _error = null;
@@ -96,6 +114,8 @@ class ProfileStore extends ChangeNotifier {
       // 详情都拿不到时保留旧数据；没有旧数据才当整页失败
       if (_data == null) {
         _error = detail.error.message;
+      } else {
+        _refreshError = detail.error.message;
       }
       _loading = false;
       _safeNotify();
@@ -128,7 +148,17 @@ class ProfileStore extends ChangeNotifier {
           ? _sortPlaylists(lists.value)
           : (previous?.playlists ?? const <Playlist>[]),
     );
+    _dataUid = uid;
     _error = null;
+    // 详情成功时其余统计任一失败只降级对应区块，但下拉刷新不能装作全部成功。
+    _refreshError = _firstErrorMessage(<Result<Object?>>[
+      vip,
+      badge,
+      hours,
+      sub,
+      lists,
+      topSong,
+    ]);
     _loading = false;
     _safeNotify();
 
@@ -249,4 +279,13 @@ class ProfileStore extends ChangeNotifier {
     _generation++;
     super.dispose();
   }
+}
+
+String? _firstErrorMessage(Iterable<Result<Object?>> results) {
+  for (final Result<Object?> result in results) {
+    if (result is Err<Object?>) {
+      return result.error.message;
+    }
+  }
+  return null;
 }

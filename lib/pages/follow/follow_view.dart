@@ -110,7 +110,7 @@ class _FollowViewState extends State<FollowView> {
     );
 
     return PullToRefresh(
-      onRefresh: store.load,
+      onRefresh: _refresh,
       builder: (BuildContext context, double extraTop) => CustomScrollView(
         physics: const BouncingScrollPhysics(
           parent: AlwaysScrollableScrollPhysics(),
@@ -211,6 +211,18 @@ class _FollowViewState extends State<FollowView> {
       title: playlist.name,
     )) {
       _toast('歌单详情暂未支持');
+    }
+  }
+
+  Future<void> _refresh() async {
+    final FollowStore store = context.read<FollowStore>();
+    await store.load();
+    if (!mounted) {
+      return;
+    }
+    final String? error = store.refreshError;
+    if (error != null) {
+      _toast('刷新失败：$error');
     }
   }
 

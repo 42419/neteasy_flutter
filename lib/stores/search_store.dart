@@ -87,9 +87,12 @@ class SearchStore extends ChangeNotifier {
   SearchDefault? _defaultWord;
   List<Rank> _ranks = const <Rank>[];
   bool _homeLoaded = false;
+  bool _homeLoading = false;
+  String? _homeError;
+  Future<void>? _homeFuture;
   final Map<int, List<Song>> _rankSongs = <int, List<Song>>{};
   final Set<int> _rankLoading = <int>{};
-  final Set<int> _rankFailed = <int>{};
+  final Map<int, String> _rankErrors = <int, String>{};
 
   /// 搜索框的默认词；还没取到或取失败为 null
   SearchDefault? get defaultWord => _defaultWord;
@@ -97,8 +100,16 @@ class SearchStore extends ChangeNotifier {
   /// 首页底部横滑的榜单卡
   List<Rank> get ranks => _ranks;
 
+  bool get homeLoading => _homeLoading;
+
+  /// 首页加载失败时的提示；只有成功或仍在加载时为 null，部分失败也会保留到下次重试
+  String? get homeError => _homeError;
+
   /// 某个榜取到的歌；还没取到为 null
   List<Song>? rankSongs(int rankId) => _rankSongs[rankId];
+
+  /// 某个榜加载失败时的提示；重试或成功时清空
+  String? rankError(int rankId) => _rankErrors[rankId];
 
   /// 榜单卡一次最多放几张
   static const int rankCardLimit = SearchHomeCache.rankCardLimit;
@@ -108,50 +119,98 @@ class SearchStore extends ChangeNotifier {
 
   /// 取默认词和榜单列表。同一进程里第一次进入搜索页时才发请求，
   /// 之后直接用 [SearchHomeCache] 里的结果；失败了下次进入还会再试。
-  Future<void> loadHome() async {
+  Future<void> loadHome() {
     if (_homeLoaded) {
-      return;
+      return Future<void>.value();
     }
+    final Future<void>? pending = _homeFuture;
+    if (pending != null) {
+      return pending;
+    }
+    // whenComplete 会生成新的 Future，必须连它一起保存并交给调用方，
+    // 否则底层请求抛异常时，这个派生 Future 会变成未处理的异步异常。
+    late final Future<void> request;
+    request = _loadHome().whenComplete(() {
+      if (identical(_homeFuture, request)) {
+        _homeFuture = null;
+      }
+    });
+    _homeFuture = request;
+    return request;
+  }
+
+  Future<void> _loadHome() async {
+    _homeLoading = true;
+    _homeError = null;
     // 别的 SearchStore 可能刚把缓存填好，先把能显示的内容同步拿过来
     _defaultWord ??= _homeCache.defaultWord;
     _ranks = _homeCache.ranks ?? _ranks;
-    final Future<Result<SearchDefault>> defaultFuture = _homeCache
-        .loadDefault();
-    final Future<Result<List<Rank>>> ranksFuture = _homeCache.loadRanks();
-    final Result<SearchDefault> defaultResult = await defaultFuture;
-    final Result<List<Rank>> ranksResult = await ranksFuture;
-    if (defaultResult is Ok<SearchDefault>) {
-      _defaultWord = defaultResult.value;
+    _notify();
+    String? failure;
+    try {
+      final Future<Result<SearchDefault>> defaultFuture = _homeCache
+          .loadDefault();
+      final Future<Result<List<Rank>>> ranksFuture = _homeCache.loadRanks();
+      final Result<SearchDefault> defaultResult = await defaultFuture;
+      final Result<List<Rank>> ranksResult = await ranksFuture;
+      if (defaultResult is Ok<SearchDefault>) {
+        _defaultWord = defaultResult.value;
+      }
+      if (ranksResult is Ok<List<Rank>>) {
+        _ranks = ranksResult.value;
+      }
+      if (ranksResult is Err<List<Rank>>) {
+        failure = ranksResult.error.message;
+      } else if (defaultResult is Err<SearchDefault>) {
+        failure = defaultResult.error.message;
+      }
+    } catch (error) {
+      debugPrint('搜索首页加载异常：$error');
+      failure = '加载失败，请稍后重试';
     }
-    if (ranksResult is Ok<List<Rank>>) {
-      _ranks = ranksResult.value;
-    }
+    _homeLoading = false;
     _homeLoaded = _homeCache.defaultWord != null && _homeCache.ranks != null;
+    _homeError = _homeLoaded ? null : (failure ?? '加载失败，请稍后重试');
     _notify();
   }
 
   /// 榜单卡出现在屏幕上时才取它的歌，别一进页面就发十几个请求。
-  Future<void> ensureRankSongs(int rankId) async {
+  ///
+  /// 失败后默认不自动重试（避免界面重建触发请求死循环），由错误态里的
+  /// 重试按钮传 [force] 主动清除错误并重新请求。
+  Future<void> ensureRankSongs(int rankId, {bool force = false}) async {
     if (_rankSongs.containsKey(rankId) ||
         _rankLoading.contains(rankId) ||
-        _rankFailed.contains(rankId)) {
+        (!force && _rankErrors.containsKey(rankId))) {
       return;
     }
     final List<Song>? cached = _homeCache.rankSongs(rankId);
     if (cached != null) {
       // 在 initState 里调用，先不要 notify；紧接着的 build 会读到
       _rankSongs[rankId] = cached;
+      _rankErrors.remove(rankId);
       return;
     }
+    _rankErrors.remove(rankId);
     _rankLoading.add(rankId);
-    final Result<List<Song>> result = await _homeCache.loadRankSongs(rankId);
-    _rankLoading.remove(rankId);
-    switch (result) {
-      case Ok(:final List<Song> value):
-        _rankSongs[rankId] = value;
-      case Err():
-        // 记下失败，不然界面一重建又来请求，失败就会死循环
-        _rankFailed.add(rankId);
+    if (force) {
+      // 主动重试时把骨架铺回来，让用户看到请求已经重新开始
+      _notify();
+    }
+    try {
+      final Result<List<Song>> result = await _homeCache.loadRankSongs(rankId);
+      switch (result) {
+        case Ok(:final List<Song> value):
+          _rankSongs[rankId] = value;
+          _rankErrors.remove(rankId);
+        case Err(:final AppError error):
+          _rankErrors[rankId] = error.message;
+      }
+    } catch (error) {
+      debugPrint('榜单歌曲加载异常：$error');
+      _rankErrors[rankId] = '加载失败，请稍后重试';
+    } finally {
+      _rankLoading.remove(rankId);
     }
     _notify();
   }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 及以下的 Auto Backup 规则。
+     登录 Cookie 由 Keystore 加密，备份恢复到另一台设备时无法解密；
+     首页快照、搜索历史、后端匿名 token 又属于账号态数据，不应随系统备份离开本机，
+     因此整个应用都不参与备份。 -->
+<full-backup-content>
+    <exclude domain="root" path="." />
+    <exclude domain="file" path="." />
+    <exclude domain="database" path="." />
+    <exclude domain="sharedpref" path="." />
+    <exclude domain="external" path="." />
+</full-backup-content>

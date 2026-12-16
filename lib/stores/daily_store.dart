@@ -23,6 +23,7 @@ class DailyStore extends ChangeNotifier {
   bool _loading = false;
   bool _refreshing = false;
   String? _error;
+  String? _refreshError;
   List<Song> _songs = const <Song>[];
 
   /// 手里这批数据属于哪个「推荐日」，见 [dayKeyOf]
@@ -61,6 +62,9 @@ class DailyStore extends ChangeNotifier {
   bool get refreshing => _refreshing;
   String? get error => _error;
 
+  /// 保留旧列表刷新失败时的提示；下次加载或清空账号数据时清除
+  String? get refreshError => _refreshError;
+
   /// 手里这批数据是不是今天的。跨天后为 false，旧列表不再展示
   bool get isFresh => _songs.isNotEmpty && _dayKey == dayKeyOf(_clock());
 
@@ -96,6 +100,7 @@ class DailyStore extends ChangeNotifier {
     _dayKey = 0;
     _attempted = false;
     _error = null;
+    _refreshError = null;
     _loading = false;
     _refreshing = false;
     _safeNotify();
@@ -111,19 +116,23 @@ class DailyStore extends ChangeNotifier {
     }
     final Future<void> future = _load(refresh: refresh);
     if (!refresh) {
-      _inFlight = future;
-      // 成败都要放开，否则失败之后页面再也发不出请求
-      future.whenComplete(() {
-        if (identical(_inFlight, future)) {
+      // whenComplete 派生的是另一个 Future，保存并返回它；只监听原 future 会
+      // 在请求抛异常时留下未处理的异步异常。成败都要放开 _inFlight。
+      late final Future<void> tracked;
+      tracked = future.whenComplete(() {
+        if (identical(_inFlight, tracked)) {
           _inFlight = null;
         }
       });
+      _inFlight = tracked;
+      return tracked;
     }
     return future;
   }
 
   Future<void> _load({required bool refresh}) async {
     final int epoch = _epoch;
+    _refreshError = null;
     if (refresh) {
       _refreshing = true;
       _safeNotify();
@@ -144,9 +153,14 @@ class DailyStore extends ChangeNotifier {
       _songs = result.value;
       _dayKey = dayKeyOf(_clock());
       _error = null;
-    } else if (result is Err<List<Song>> && _songs.isEmpty) {
-      // 已经有内容时不要用错误页盖掉，保留旧列表
-      _error = result.error.message;
+      _refreshError = null;
+    } else if (result is Err<List<Song>>) {
+      // 已经有内容时不要用错误页盖掉，保留旧列表并记下刷新错误供页面提示
+      if (_songs.isEmpty) {
+        _error = result.error.message;
+      } else {
+        _refreshError = result.error.message;
+      }
     }
 
     _loading = false;

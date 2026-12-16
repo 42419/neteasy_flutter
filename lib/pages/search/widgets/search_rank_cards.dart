@@ -110,6 +110,9 @@ class _RankCardState extends State<_RankCard> {
     final List<Song>? songs = context.select<SearchStore, List<Song>?>(
       (SearchStore store) => store.rankSongs(widget.rank.id),
     );
+    final String? error = context.select<SearchStore, String?>(
+      (SearchStore store) => store.rankError(widget.rank.id),
+    );
     return Container(
       height: _RankCard.height,
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
@@ -144,7 +147,18 @@ class _RankCardState extends State<_RankCard> {
           ),
           Divider(height: 1, thickness: 1, color: search.rankDivider),
           const SizedBox(height: 6),
-          if (songs == null)
+          if (songs == null && error != null)
+            Expanded(
+              child: _RankLoadError(
+                message: error,
+                colors: colors,
+                onRetry: () => context.read<SearchStore>().ensureRankSongs(
+                  widget.rank.id,
+                  force: true,
+                ),
+              ),
+            )
+          else if (songs == null)
             for (int i = 0; i < 8; i++) _SkeletonRow(colors: colors)
           else
             for (int i = 0; i < songs.length; i++)
@@ -154,6 +168,37 @@ class _RankCardState extends State<_RankCard> {
                 colors: colors,
                 onTap: () => _play(songs, i),
               ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 榜单歌曲请求失败时占满列表区，避免把失败误画成永远在加载的骨架。
+class _RankLoadError extends StatelessWidget {
+  const _RankLoadError({
+    required this.message,
+    required this.colors,
+    required this.onRetry,
+  });
+
+  final String message;
+  final AppColors colors;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 13, color: colors.textSecondary),
+          ),
+          const SizedBox(height: 4),
+          TextButton(onPressed: onRetry, child: const Text('重试')),
         ],
       ),
     );

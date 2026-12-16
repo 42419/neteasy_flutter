@@ -35,7 +35,7 @@ class FeedCommentStore extends ChangeNotifier {
   static final Map<String, _CommentCacheEntry> _cache =
       <String, _CommentCacheEntry>{};
 
-  @visibleForTesting
+  /// 登录态变化时清空：缓存里带着点赞状态，不能跨账号复用。
   static void clearCache() => _cache.clear();
 
   @visibleForTesting

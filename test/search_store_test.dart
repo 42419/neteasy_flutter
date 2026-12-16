@@ -346,6 +346,39 @@ void main() {
       expect(result, isA<Ok<List<Song>>>());
       expect(repo.rankSongCalls, <int>[1, 1]);
     });
+    test('榜单列表失败露出错误，手动重试成功后清掉', () async {
+      final SearchStore store = SearchStore(repo);
+      repo.onToplists = () async => const Err<List<Rank>>(AppError('断网'));
+      await store.loadHome();
+      expect(store.homeLoading, isFalse);
+      expect(store.homeError, '断网');
+      expect(store.ranks, isEmpty);
+
+      repo.onToplists = () async =>
+          Ok<List<Rank>>(<Rank>[Rank(id: 1, name: '热歌榜', coverUrl: '')]);
+      await store.loadHome();
+      expect(store.homeError, isNull);
+      expect(store.ranks.single.name, '热歌榜');
+      expect(repo.toplistCalls, 2);
+    });
+
+    test('榜单歌曲失败能区分出来，强制重试成功后清错并显示歌曲', () async {
+      final SearchStore store = SearchStore(repo);
+      repo.onRankSongs = (int id) async =>
+          const Err<List<Song>>(AppError('榜单歌曲断网'));
+      await store.ensureRankSongs(8);
+      expect(store.rankError(8), '榜单歌曲断网');
+      expect(store.rankSongs(8), isNull);
+      await store.ensureRankSongs(8);
+      expect(repo.rankSongCalls, <int>[8], reason: '失败后页面重建不会自动重拉');
+
+      repo.onRankSongs = (int id) async =>
+          Ok<List<Song>>(<Song>[Song(id: id * 100, name: '榜单歌', artist: '歌手')]);
+      await store.ensureRankSongs(8, force: true);
+      expect(repo.rankSongCalls, <int>[8, 8]);
+      expect(store.rankError(8), isNull);
+      expect(store.rankSongs(8)!.single.id, 800);
+    });
   });
 
   group('联想', () {

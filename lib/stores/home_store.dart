@@ -23,7 +23,6 @@ class HomeStore extends ChangeNotifier {
     this.uidProvider,
     this.nicknameProvider,
     this._snapshotStore,
-    this._loggedInProvider,
     this._dailyFeed,
   });
 
@@ -39,9 +38,6 @@ class HomeStore extends ChangeNotifier {
   /// 上次成功加载的快照；null 表示不落盘（测试里就是这么用的）
   final HomeSnapshotStore? _snapshotStore;
 
-  /// 当前是否已登录。cookie 在建 ApiClient 时就能读到，早于 [restoreCached]
-  final bool Function()? _loggedInProvider;
-
   /// 当前登录用户 id 的来源；返回 null 表示未登录
   final int? Function()? uidProvider;
 
@@ -51,6 +47,7 @@ class HomeStore extends ChangeNotifier {
   /// 首次加载才显示整页转圈；之后的刷新保留旧内容，不要替换列表与滚动位置
   bool _loading = true;
   String? _error;
+  String? _refreshError;
   List<HomeBlock> _blocks = const <HomeBlock>[];
   List<HomeEntry> _entries = const <HomeEntry>[];
   List<Rank> _ranks = const <Rank>[];
@@ -69,6 +66,9 @@ class HomeStore extends ChangeNotifier {
 
   /// 只有「没有任何内容可显示」时才有值
   String? get error => _error;
+
+  /// 保留旧内容刷新失败时的提示；下次加载或换号时清空
+  String? get refreshError => _refreshError;
   List<HomeBlock> get blocks => _blocks;
 
   /// 顶部入口卡：登录态才有数据，空表示用页面内置的默认配置
@@ -93,19 +93,50 @@ class HomeStore extends ChangeNotifier {
     if (snapshot == null || snapshot.isEmpty) {
       return;
     }
+    final int? uid = uidProvider?.call();
+    // 快照整体属于一个身份：只比登录态会让换号后的新账号看到旧账号的榜单与入口，
+    // 游客之间虽然没有 uid，但同样不能把旧快照留给下一位登录用户。
+    if (snapshot.loggedIn != (uid != null) || snapshot.uid != uid) {
+      unawaited(_clearSnapshot());
+      return;
+    }
     _blocks = snapshot.blocks;
     _ranks = snapshot.ranks;
-    // 登录态才有数据的那几块（入口卡、我的歌单、每日推荐封面）只在身份一致时复用，
-    // 否则会把上一个账号的内容铺给游客
-    final bool loggedIn = _loggedInProvider?.call() ?? false;
-    if (loggedIn == snapshot.loggedIn) {
-      _entries = snapshot.entries;
-      _myPlaylists = snapshot.myPlaylists;
-      _dailyCover = snapshot.dailyCover;
-      _nickname = snapshot.nickname;
-      _uid = snapshot.uid;
-    }
+    _entries = snapshot.entries;
+    _myPlaylists = snapshot.myPlaylists;
+    _dailyCover = snapshot.dailyCover;
+    _nickname = snapshot.nickname;
+    _uid = snapshot.uid;
     _loading = false;
+    _safeNotify();
+  }
+
+  Future<void> _clearSnapshot() {
+    final HomeSnapshotStore? store = _snapshotStore;
+    if (store == null) {
+      return Future<void>.value();
+    }
+    return store.clear();
+  }
+
+  void _resetContent() {
+    _blocks = const <HomeBlock>[];
+    _entries = const <HomeEntry>[];
+    _ranks = const <Rank>[];
+    _myPlaylists = const <Playlist>[];
+    _dailyCover = '';
+    _nickname = '';
+    _uid = null;
+    _error = null;
+    _refreshError = null;
+    _loading = true;
+  }
+
+  /// 登录态变化时同步丢掉上一个身份的全部首页数据与待落盘快照。
+  void reset() {
+    _generation++;
+    _resetContent();
+    unawaited(_clearSnapshot());
     _safeNotify();
   }
 
@@ -135,22 +166,27 @@ class HomeStore extends ChangeNotifier {
   /// 拉首页所需数据。下拉刷新、首次进入、登录状态变化都走这里。
   Future<void> load() async {
     final int generation = ++_generation;
+    final int? uid = uidProvider?.call();
+    final String nickname = nicknameProvider?.call() ?? '';
+    if (uid != _uid) {
+      _resetContent();
+      _uid = uid;
+      unawaited(_clearSnapshot());
+    }
+    _refreshError = null;
     final bool hasContent = _blocks.isNotEmpty || _ranks.isNotEmpty;
     if (!hasContent) {
       _loading = true;
       _error = null;
-      _safeNotify();
     }
-
-    final int? uid = uidProvider?.call();
-    final String nickname = nicknameProvider?.call() ?? '';
+    _safeNotify();
 
     // 三个请求并行发出，再依次取结果
     final Future<Result<List<HomeBlock>>> blocksFuture = _repo.homeBlocks(
       refresh: true,
     );
     final Future<Result<List<HomeEntry>>> entriesFuture = _repo.homeEntries();
-    final Future<List<Rank>> ranksFuture = _loadRanks();
+    final Future<Result<List<Rank>>> ranksFuture = _loadRanks();
     // 未登录不请求需要登录的接口，省一次必然失败的往返
     final Future<Result<List<Playlist>>> mineFuture = uid == null
         ? Future<Result<List<Playlist>>>.value(
@@ -165,7 +201,10 @@ class HomeStore extends ChangeNotifier {
 
     final Result<List<HomeBlock>> blocks = await blocksFuture;
     final Result<List<HomeEntry>> entries = await entriesFuture;
-    final List<Rank> ranks = await ranksFuture;
+    final Result<List<Rank>> ranksResult = await ranksFuture;
+    final List<Rank> ranks = ranksResult is Ok<List<Rank>>
+        ? ranksResult.value
+        : const <Rank>[];
     final Result<List<Playlist>> mine = await mineFuture;
     await dailyFuture;
     if (generation != _generation) {
@@ -185,7 +224,9 @@ class HomeStore extends ChangeNotifier {
       _blocks = blocks.value;
     }
     // 入口卡只有登录态才下发，空返回不覆盖已有数据
-    if (entries is Ok<List<HomeEntry>> && entries.value.isNotEmpty) {
+    if (uid != null &&
+        entries is Ok<List<HomeEntry>> &&
+        entries.value.isNotEmpty) {
       _entries = entries.value;
     }
     // 榜单和歌单失败时保留旧数据，不用空列表覆盖
@@ -207,6 +248,18 @@ class HomeStore extends ChangeNotifier {
     _error = (!hasAny && blocks is Err<List<HomeBlock>>)
         ? blocks.error.message
         : null;
+    // 有旧内容时页面保留列表，但失败不能静默；优先报主体区块的错误。
+    String? failure;
+    if (blocks is Err<List<HomeBlock>>) {
+      failure = blocks.error.message;
+    } else if (entries is Err<List<HomeEntry>>) {
+      failure = entries.error.message;
+    } else if (ranksResult is Err<List<Rank>>) {
+      failure = ranksResult.error.message;
+    } else if (mine is Err<List<Playlist>>) {
+      failure = mine.error.message;
+    }
+    _refreshError = hasAny ? failure : null;
     // 只有区块这次真的取到了才落盘，避免网络抖动时把旧快照反复写一遍
     if (blocks is Ok<List<HomeBlock>>) {
       _persist();
@@ -217,10 +270,10 @@ class HomeStore extends ChangeNotifier {
 
   /// 榜单：官方榜（新歌/热歌/原创/飙升）排前，其后按播放量补到 6 个；
   /// 每个榜再补前 3 首歌名给卡片下方用。
-  Future<List<Rank>> _loadRanks() async {
+  Future<Result<List<Rank>>> _loadRanks() async {
     final Result<List<Rank>> ranks = await _repo.toplists(limit: 20);
     if (ranks is! Ok<List<Rank>>) {
-      return const <Rank>[];
+      return ranks;
     }
     final List<Rank> sorted = List<Rank>.of(ranks.value)
       ..sort((Rank a, Rank b) {
@@ -239,7 +292,7 @@ class HomeStore extends ChangeNotifier {
         }
       }),
     );
-    return top;
+    return Ok<List<Rank>>(top);
   }
 
   /// 异步返回后 store 可能已随页面销毁，不要再调 notifyListeners

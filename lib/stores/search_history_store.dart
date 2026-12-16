@@ -5,16 +5,23 @@ import 'package:shared_preferences/shared_preferences.dart';
 ///
 /// 历史只在本机，不走服务端；App 的「搜索历史」也是本地记录。
 class SearchHistoryStore extends ChangeNotifier {
-  SearchHistoryStore({Future<SharedPreferences> Function()? prefs})
-    : _prefs = prefs ?? SharedPreferences.getInstance;
+  SearchHistoryStore({Future<SharedPreferences> Function()? prefs, int? uid})
+    : _prefs = prefs ?? SharedPreferences.getInstance,
+      _storageKey = storageKeyFor(uid);
 
   /// 存储用的键
   static const String storageKey = 'search_history';
+
+  /// 未登录沿用旧键；登录账号各用一份，避免换号后看到上一位用户的搜索词。
+  /// 旧键不迁移给账号：里面可能混有上一位用户的历史，只当游客数据保留。
+  static String storageKeyFor(int? uid) =>
+      uid == null ? storageKey : '${storageKey}_$uid';
 
   /// 最多留多少条，超过的把最旧的挤掉
   static const int maxItems = 30;
 
   final Future<SharedPreferences> Function() _prefs;
+  final String _storageKey;
 
   List<String> _items = const <String>[];
   bool _loaded = false;
@@ -47,7 +54,7 @@ class SearchHistoryStore extends ChangeNotifier {
     try {
       final SharedPreferences prefs = await _prefs();
       _items = List<String>.unmodifiable(
-        prefs.getStringList(storageKey) ?? const <String>[],
+        prefs.getStringList(_storageKey) ?? const <String>[],
       );
     } catch (error) {
       // 读失败按「没有历史」处理，不该把异常抛给页面初始化
@@ -95,7 +102,7 @@ class SearchHistoryStore extends ChangeNotifier {
     _safeNotify();
     try {
       final SharedPreferences prefs = await _prefs();
-      await prefs.setStringList(storageKey, next);
+      await prefs.setStringList(_storageKey, next);
     } catch (error) {
       // 调用方是 unawaited，这里必须吞掉，否则写盘失败会变成未处理异常
       debugPrint('搜索历史落盘失败：$error');

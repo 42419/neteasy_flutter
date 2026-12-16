@@ -30,11 +30,13 @@ typedef ScrobbleCallback = Future<void> Function(
 class NeteaseAudioHandler extends BaseAudioHandler
     with SeekHandler
     implements PlaybackFeed {
-  NeteaseAudioHandler() {
+  /// [player] 只用于测试注入假播放器；生产环境走 just_audio 的默认实例。
+  NeteaseAudioHandler({AudioPlayer? player})
+    : _player = player ?? AudioPlayer() {
     _init();
   }
 
-  final AudioPlayer _player = AudioPlayer();
+  final AudioPlayer _player;
 
   /// 取播放地址的函数，仓库建好之后由外面注入
   SongUrlResolver? urlResolver;
@@ -129,9 +131,10 @@ class NeteaseAudioHandler extends BaseAudioHandler
 
   @override
   Future<void> pause() async {
+    // 取地址中的暂停要取消这次加载；失败后等待自动跳下一首的 600ms 也要作废。
+    // 统一递增 token，旧流程回来发现代次变了就不会继续加载或切歌。
+    _loadToken++;
     if (_resolving) {
-      // 还在取地址就暂停：取消这次加载，之后再点播放会重新来
-      _loadToken++;
       _resolving = false;
       await _player.stop();
       _broadcast(_player.playbackEvent);
@@ -214,41 +217,41 @@ class NeteaseAudioHandler extends BaseAudioHandler
     _broadcast(_player.playbackEvent);
 
     try {
-      await _player.stop();
-    } on Object catch (error) {
-      debugPrint('停止上一首失败: $error');
-    }
-    if (token != _loadToken) {
-      return;
-    }
+      try {
+        await _player.stop();
+      } on Object catch (error) {
+        debugPrint('停止上一首失败: $error');
+      }
+      if (token != _loadToken) {
+        return;
+      }
 
-    final int? songId = int.tryParse(item.id);
-    final SongUrlResolver? resolver = urlResolver;
-    if (songId == null || resolver == null) {
-      await _onUnplayable(token, item, null);
-      return;
-    }
-    // 切歌前先确认本地后端可达：息屏或进程被回收后可能「缓存了端口但没人监听」，
-    // 不通就重启（JNI 幂等，后端还活着只是一次本地握手）
-    await ensureServerReady?.call();
-    if (token != _loadToken) {
-      return;
-    }
-    final Result<SongUrl> result = await resolver(songId);
-    if (token != _loadToken) {
-      return;
-    }
-    if (result is! Ok<SongUrl>) {
-      await _onUnplayable(
-        token,
-        item,
-        result is Err<SongUrl> ? result.error.message : null,
-      );
-      return;
-    }
+      final int? songId = int.tryParse(item.id);
+      final SongUrlResolver? resolver = urlResolver;
+      if (songId == null || resolver == null) {
+        await _onUnplayable(token, item, null);
+        return;
+      }
+      // 切歌前先确认本地后端可达：息屏或进程被回收后可能「缓存了端口但没人监听」，
+      // 不通就重启（JNI 幂等，后端还活着只是一次本地握手）
+      await ensureServerReady?.call();
+      if (token != _loadToken) {
+        return;
+      }
+      final Result<SongUrl> result = await resolver(songId);
+      if (token != _loadToken) {
+        return;
+      }
+      if (result is! Ok<SongUrl>) {
+        await _onUnplayable(
+          token,
+          item,
+          result is Err<SongUrl> ? result.error.message : null,
+        );
+        return;
+      }
 
-    final SongUrl playable = result.value;
-    try {
+      final SongUrl playable = result.value;
       await _player.setUrl(playable.url);
       if (token != _loadToken) {
         return;
@@ -265,7 +268,16 @@ class NeteaseAudioHandler extends BaseAudioHandler
       return;
     } on Object catch (error) {
       debugPrint('加载失败: $error');
-      await _onUnplayable(token, item, null);
+      if (token == _loadToken) {
+        await _onUnplayable(token, item, null);
+      }
+    } finally {
+      // 确认后端、取地址或 setUrl 抛异常时也要退出 loading；若 token 已变，
+      // 说明新的切歌或暂停已经接管状态，不能把它的状态清掉
+      if (token == _loadToken && _resolving) {
+        _resolving = false;
+        _broadcast(_player.playbackEvent);
+      }
     }
   }
 
@@ -292,54 +304,69 @@ class NeteaseAudioHandler extends BaseAudioHandler
     _failures++;
     _messages.add('《${item.title}》${reason ?? '暂时无法播放'}');
 
-    final int? next = nextIndex(
-      current: _index,
-      length: queue.value.length,
-      repeat: _repeat,
-      shuffle: _shuffle,
-      manual: true,
-    );
-    final bool canSkip = shouldSkipAfterFailure(
-      failures: _failures,
-      queueLength: queue.value.length,
-      nextIndex: next,
-    );
-    if (!canSkip || next == null) {
-      _failures = 0;
-      await _player.stop();
-      _broadcast(_player.playbackEvent);
-      return;
-    }
-    // 稍等一下再跳，免得提示一闪而过；期间用户自己切了歌就算了
-    await Future<void>.delayed(const Duration(milliseconds: 600));
-    if (token == _loadToken) {
-      await _playAt(next);
+    try {
+      final int? next = nextIndex(
+        current: _index,
+        length: queue.value.length,
+        repeat: _repeat,
+        shuffle: _shuffle,
+        manual: true,
+      );
+      final bool canSkip = shouldSkipAfterFailure(
+        failures: _failures,
+        queueLength: queue.value.length,
+        nextIndex: next,
+      );
+      if (!canSkip || next == null) {
+        _failures = 0;
+        await _player.stop();
+        _broadcast(_player.playbackEvent);
+        return;
+      }
+      // 稍等一下再跳，免得提示一闪而过；期间用户切歌或暂停都会让 token 失效
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      if (token == _loadToken) {
+        await _playAt(next);
+      }
+    } on Object catch (error) {
+      // 这里由流监听 unawaited 调用，异常不能漏到 Zone 变成未处理错误
+      debugPrint('播放失败后的收尾出错: $error');
     }
   }
 
   Future<void> _onCompleted() async {
-    // 这首播完了：先结算上报。单曲循环重放时，下面会重新开始记
-    _finishListen();
-    final int? next = nextIndex(
-      current: _index,
-      length: queue.value.length,
-      repeat: _repeat,
-      shuffle: _shuffle,
-      manual: false,
-    );
-    if (next == null) {
-      // 队尾且不循环：停在开头
-      await _player.pause();
-      await _player.seek(Duration.zero);
-    } else if (next == _index) {
-      final MediaItem? current = mediaItem.value;
-      if (current != null) {
-        _beginListen(current);
+    // 由 processingStateStream 的监听 unawaited 调用，所有异常就地消化
+    final int token = _loadToken;
+    try {
+      // 这首播完了：先结算上报。单曲循环重放时，下面会重新开始记
+      _finishListen();
+      final int? next = nextIndex(
+        current: _index,
+        length: queue.value.length,
+        repeat: _repeat,
+        shuffle: _shuffle,
+        manual: false,
+      );
+      if (next == null) {
+        // 队尾且不循环：停在开头
+        await _player.pause();
+        await _player.seek(Duration.zero);
+      } else if (next == _index) {
+        final MediaItem? current = mediaItem.value;
+        await _player.seek(Duration.zero);
+        // 回开头也要等 seek 落定；期间点暂停或切歌，token 会变，不能重新开始播放。
+        if (token != _loadToken) {
+          return;
+        }
+        if (current != null) {
+          _beginListen(current);
+        }
+        unawaited(_playQuietly());
+      } else {
+        await _playAt(next);
       }
-      await _player.seek(Duration.zero);
-      unawaited(_playQuietly());
-    } else {
-      await _playAt(next);
+    } on Object catch (error) {
+      debugPrint('播放完成后的收尾出错: $error');
     }
   }
 

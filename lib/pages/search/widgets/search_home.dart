@@ -2,6 +2,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../../components/error_retry.dart';
 import '../../../constants/app_constants.dart';
 import '../../../stores/search_history_store.dart';
 import '../../../stores/search_store.dart';
@@ -45,6 +46,16 @@ class SearchHome extends StatelessWidget {
         if (store.ranks.isNotEmpty) ...<Widget>[
           const SizedBox(height: 22),
           SearchRankCards(ranks: store.ranks),
+          // 默认词与榜单分开请求：榜单成功时也要把默认词的失败和重试露出来
+          if (store.homeError != null)
+            ErrorRetry(
+              message: '部分内容加载失败：${store.homeError}',
+              onRetry: store.loadHome,
+              spacing: 8,
+            ),
+        ] else if (store.homeError != null) ...<Widget>[
+          const SizedBox(height: 22),
+          ErrorRetry(message: store.homeError!, onRetry: store.loadHome),
         ],
       ],
     );

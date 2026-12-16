@@ -153,6 +153,17 @@ class _PlaylistDetailViewState extends State<_PlaylistDetailView> {
     );
   }
 
+  Future<void> _refresh() async {
+    final PlaylistDetailStore store = context.read<PlaylistDetailStore>();
+    final bool ok = await store.refresh();
+    if (!mounted) {
+      return;
+    }
+    if (!ok) {
+      _toast('刷新失败，请稍后重试');
+    }
+  }
+
   void _toast(String message) => showAppToast(context, message);
 
   Future<void> _playAll() async {
@@ -367,7 +378,7 @@ class _PlaylistDetailViewState extends State<_PlaylistDetailView> {
     );
 
     final Widget body = PullToRefresh(
-      onRefresh: store.refresh,
+      onRefresh: _refresh,
       // 指示器放到顶栏下面、封面标题上面；顶栏下拉时钉住不动
       indicatorTop:
           MediaQuery.paddingOf(context).top +
