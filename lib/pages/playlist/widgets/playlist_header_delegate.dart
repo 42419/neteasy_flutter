@@ -573,7 +573,10 @@ class _HeaderInfo extends StatelessWidget {
                       : AppConstants.playlistCollectIcon,
                   label: '收藏',
                   count: subscribedCount,
-                  onTap: onCollect,
+                  // 收藏数要求展示完整数字，不缩写成「万 / 亿」。
+                  abbreviateCount: false,
+                  // 我喜欢的音乐随账号自带，不能收藏；置灰并去掉点击响应
+                  onTap: likedMusic ? null : onCollect,
                 ),
               ),
             ],
@@ -732,12 +735,16 @@ class _Pill extends StatelessWidget {
     required this.label,
     required this.count,
     required this.onTap,
+    this.abbreviateCount = true,
   });
 
   final String icon;
   final String label;
   final int? count;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+
+  /// 为 false 时原样展示计数，不把上万 / 上亿的数字简化成单位缩写。
+  final bool abbreviateCount;
 
   @override
   Widget build(BuildContext context) {
@@ -745,7 +752,7 @@ class _Pill extends StatelessWidget {
     final PlaylistColors palette = AppTheme.playlistOf(context);
     final int? count = this.count;
     final bool hasCount = count != null && count > 0;
-    return GestureDetector(
+    final Widget pill = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
@@ -767,24 +774,37 @@ class _Pill extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 4),
-            Text(
-              hasCount ? formatCount(count) : label,
-              // 有数字走数字字体；没数字时是「分享/评论/收藏」，
-              // 中文在 Dolphin 里是空字形，不能套。
-              // 用 w700 命中 `dolphin_bold.ttf`：常规字重在这个尺寸下偏细
-              style: hasCount
-                  ? AppTheme.numeric(
-                      TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: colors.onMedia,
-                      ),
-                    )
-                  : TextStyle(fontSize: 12, color: colors.onMedia),
+            // 完整数字位数多，再叠加系统大字体时不能挤爆胶囊：
+            // 先占图标与间距外的剩余宽度，实在放不下才等比缩小。
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  hasCount
+                      ? (abbreviateCount ? formatCount(count) : '$count')
+                      : label,
+                  // 有数字走数字字体；没数字时是「分享/评论/收藏」，
+                  // 中文在 Dolphin 里是空字形，不能套。
+                  // 用 w700 命中 `dolphin_bold.ttf`：常规字重在这个尺寸下偏细
+                  style: hasCount
+                      ? AppTheme.numeric(
+                          TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: colors.onMedia,
+                          ),
+                        )
+                      : TextStyle(fontSize: 12, color: colors.onMedia),
+                ),
+              ),
             ),
           ],
         ),
       ),
     );
+    if (onTap != null) {
+      return pill;
+    }
+    return Opacity(opacity: AppTheme.disabledOpacity, child: pill);
   }
 }

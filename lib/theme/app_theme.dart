@@ -549,6 +549,10 @@ class AppTheme {
   static const double alphaTint = 0.06;
   static const double alphaBadgeBorder = 0.33;
 
+  /// 禁用态整颗胶囊（底色、图标、文字一起）的透明度。
+  /// 官方真机截图的灰色收藏按钮约是正常态的一半，不是只把文字调灰。
+  static const double disabledOpacity = 0.5;
+
   /// 把已有语义色调成指定不透明度——页面里唯一的透明度入口。
   static Color faded(Color color, double alpha) =>
       color.withValues(alpha: alpha);
