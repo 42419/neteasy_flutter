@@ -29,10 +29,26 @@ class SearchHistorySection extends StatefulWidget {
 class _SearchHistorySectionState extends State<SearchHistorySection> {
   bool _expanded = false;
 
-  static const double _chipHeight = 32;
+  static const double _collapsedHeight = 32;
   static const double _gap = 8;
   static const double _chipPadding = 14;
-  static const TextStyle _chipTextStyle = TextStyle(fontSize: 14, height: 1.2);
+  static const TextStyle _chipTextStyle = TextStyle(fontSize: 13, height: 1.2);
+
+  /// 单条历史的实际高度，只用于给展开/收起按钮定高。
+  ///
+  /// 用 TextPainter 量而不是手算 fontSize * height：Flutter 会把行高取整，
+  /// 手算 27.6 会和胶囊实际的 28 差一点。
+  static double _chipHeightFor(TextScaler scaler) {
+    final TextPainter painter = TextPainter(
+      text: const TextSpan(text: '搜索历史', style: _chipTextStyle),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+      maxLines: 1,
+    )..layout();
+    final double height = painter.height + 5 * 2 + 1 * 2;
+    painter.dispose();
+    return height;
+  }
 
   /// 所有词排成一行放不放得下（用文字实际宽度估算，不是按个数）。
   bool _fitsOneRow(double maxWidth, TextScaler scaler) {
@@ -61,6 +77,7 @@ class _SearchHistorySectionState extends State<SearchHistorySection> {
   Widget build(BuildContext context) {
     final AppColors colors = AppTheme.colorsOf(context);
     final TextScaler scaler = MediaQuery.textScalerOf(context);
+    final double buttonHeight = _chipHeightFor(scaler);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -106,6 +123,7 @@ class _SearchHistorySectionState extends State<SearchHistorySection> {
               final Widget chips = Wrap(
                 spacing: _gap,
                 runSpacing: _gap,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: <Widget>[
                   for (final String item in widget.items)
                     _Chip(
@@ -114,28 +132,22 @@ class _SearchHistorySectionState extends State<SearchHistorySection> {
                       colors: colors,
                       onTap: () => widget.onTapItem(item),
                     ),
-                ],
-              );
-              if (!overflow) {
-                return chips;
-              }
-              if (_expanded) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: <Widget>[
-                    Align(alignment: Alignment.centerLeft, child: chips),
-                    const SizedBox(height: 6),
+                  // 展开时收起按钮跟着最后一条历史走，不再单独占一行靠右
+                  if (overflow && _expanded)
                     _ChevronButton(
                       up: true,
+                      height: buttonHeight,
                       colors: colors,
                       onTap: () => setState(() => _expanded = false),
                     ),
-                  ],
-                );
+                ],
+              );
+              if (!overflow || _expanded) {
+                return chips;
               }
               // 折叠：只露第一行，其余裁掉；右端压渐隐 + 下箭头
               return SizedBox(
-                height: _chipHeight,
+                height: _collapsedHeight,
                 child: Stack(
                   children: <Widget>[
                     // 1. 底层：渲染所有标签，并使用 ShaderMask 做平滑渐隐
@@ -169,13 +181,11 @@ class _SearchHistorySectionState extends State<SearchHistorySection> {
                     Positioned(
                       right: 0,
                       top: 0,
-                      bottom: 0,
-                      child: Center(
-                        child: _ChevronButton(
-                          up: false,
-                          colors: colors,
-                          onTap: () => setState(() => _expanded = true),
-                        ),
+                      child: _ChevronButton(
+                        up: false,
+                        height: buttonHeight,
+                        colors: colors,
+                        onTap: () => setState(() => _expanded = true),
                       ),
                     ),
                   ],
@@ -235,11 +245,13 @@ class _Chip extends StatelessWidget {
 class _ChevronButton extends StatelessWidget {
   const _ChevronButton({
     required this.up,
+    required this.height,
     required this.colors,
     required this.onTap,
   });
 
   final bool up;
+  final double height;
   final AppColors colors;
   final VoidCallback onTap;
 
@@ -249,8 +261,8 @@ class _ChevronButton extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
-        width: 30,
-        height: 30,
+        width: height,
+        height: height,
         decoration: BoxDecoration(
           color: colors.background,
           shape: BoxShape.circle,
