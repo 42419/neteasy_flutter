@@ -20,6 +20,7 @@ import '../stores/home_store.dart';
 import '../stores/player_store.dart';
 import '../stores/profile_store.dart';
 import '../stores/session_store.dart';
+import '../stores/search_home_cache.dart';
 import '../theme/app_theme.dart';
 import '../api/cookie_store.dart';
 import '../api/home_snapshot_store.dart';
@@ -45,6 +46,9 @@ Widget getRootWidget({
     initialCookies: cookies,
   );
   final NcmRepository repo = NcmRepository(api);
+  // 搜索首页的默认词、榜单与榜单歌曲按进程缓存：冷启动后第一次进入搜索页
+  // 才请求，之后退出再进都复用这一份，不随 SearchPage 销毁
+  final SearchHomeCache searchHomeCache = SearchHomeCache(repo);
   final SessionStore session = SessionStore(repo, api);
   // 每日推荐页的数据挂在全局：首页加载时会用同一份响应预热它，
   // 进页面就不用再等一次 `/recommend/songs`
@@ -111,6 +115,7 @@ Widget getRootWidget({
     providers: [
       // 页面直接要仓库的地方（动态详情拉评论）从这里取
       Provider<NcmRepository>.value(value: repo),
+      Provider<SearchHomeCache>.value(value: searchHomeCache),
       ChangeNotifierProvider<SessionStore>.value(value: session),
       ChangeNotifierProvider<HomeStore>.value(value: home),
       ChangeNotifierProvider<DailyStore>.value(value: daily),

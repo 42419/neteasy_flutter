@@ -7,6 +7,7 @@ import '../../api/ncm_repository.dart';
 import '../../components/mini_player/mini_player.dart';
 import '../../stores/player_store.dart';
 import '../../stores/search_history_store.dart';
+import '../../stores/search_home_cache.dart';
 import '../../stores/search_store.dart';
 import '../../theme/app_theme.dart';
 import '../../viewmodels/search.dart';
@@ -23,8 +24,9 @@ import 'widgets/search_suggest_list.dart';
 /// - 联想：在输入 —— 联想词列表
 /// - 结果：点了搜索 / 联想词 / 历史词 —— 单曲、歌词两个标签
 ///
-/// 状态（联想、结果、榜单）在页面自己的 [SearchStore] 里，退出页面就丢；
-/// 搜索历史单独存本地，下次进来还在。
+/// 状态（联想、结果）在页面自己的 [SearchStore] 里，退出页面就丢；
+/// 搜索首页的默认词、榜单由根 Provider 的 [SearchHomeCache] 跨页面复用，
+/// 冷启动后第一次进入才请求；搜索历史单独存本地，下次进来还在。
 class SearchPage extends StatelessWidget {
   const SearchPage({super.key});
 
@@ -39,8 +41,10 @@ class SearchPage extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider<SearchStore>(
-          create: (BuildContext context) =>
-              SearchStore(context.read<NcmRepository>()),
+          create: (BuildContext context) => SearchStore(
+            context.read<NcmRepository>(),
+            homeCache: context.read<SearchHomeCache>(),
+          ),
         ),
         ChangeNotifierProvider<SearchHistoryStore>(
           create: (BuildContext context) => SearchHistoryStore(),

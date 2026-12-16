@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neteasy_flutter/api/ncm_repository.dart';
+import 'package:neteasy_flutter/stores/search_home_cache.dart';
 import 'package:neteasy_flutter/stores/search_store.dart';
 import 'package:neteasy_flutter/utils/highlight.dart';
 import 'package:neteasy_flutter/utils/result.dart';
@@ -173,6 +174,177 @@ void main() {
       await store.ensureRankSongs(8);
       expect(repo.rankSongCalls, <int>[7, 8]);
       expect(store.rankSongs(8), isNull);
+    });
+
+    test('退出再进搜索页：默认词、榜单和榜单歌曲都复用同一份缓存', () async {
+      final SearchHomeCache cache = SearchHomeCache(repo);
+      final SearchStore first = SearchStore(repo, homeCache: cache);
+      await first.loadHome();
+      await first.ensureRankSongs(1);
+      expect(repo.defaultCalls, 1);
+      expect(repo.toplistCalls, 1);
+      expect(repo.rankSongCalls, <int>[1]);
+      first.dispose();
+
+      final SearchStore second = SearchStore(repo, homeCache: cache);
+      expect(second.defaultWord?.keyword, '提示');
+      expect(second.ranks.single.name, '热歌榜');
+      await second.loadHome();
+      await second.ensureRankSongs(1);
+      expect(repo.defaultCalls, 1, reason: '默认词在第一次进入时已经取到');
+      expect(repo.toplistCalls, 1, reason: '榜单列表不随页面重进重新请求');
+      expect(repo.rankSongCalls, <int>[1], reason: '榜单歌曲同样复用缓存');
+      expect(second.rankSongs(1)!.single.id, 100);
+      second.dispose();
+
+      // 冷启动相当于新建一份缓存：新进程第一次进入还是要取一次
+      final SearchStore coldStart = SearchStore(
+        repo,
+        homeCache: SearchHomeCache(repo),
+      );
+      await coldStart.loadHome();
+      await coldStart.ensureRankSongs(1);
+      expect(repo.defaultCalls, 2);
+      expect(repo.toplistCalls, 2);
+      expect(repo.rankSongCalls, <int>[1, 1]);
+      coldStart.dispose();
+    });
+
+    test('同时进入两次：默认词、榜单列表和榜单歌曲都只发一次请求', () async {
+      final Completer<Result<List<Rank>>> ranksPending =
+          Completer<Result<List<Rank>>>();
+      final Completer<Result<List<Song>>> songsPending =
+          Completer<Result<List<Song>>>();
+      repo.onToplists = () => ranksPending.future;
+      repo.onRankSongs = (int id) => songsPending.future;
+      final SearchHomeCache cache = SearchHomeCache(repo);
+      final SearchStore first = SearchStore(repo, homeCache: cache);
+      final SearchStore second = SearchStore(repo, homeCache: cache);
+
+      final Future<void> firstHome = first.loadHome();
+      final Future<void> secondHome = second.loadHome();
+      expect(repo.defaultCalls, 1);
+      expect(repo.toplistCalls, 1);
+      ranksPending.complete(
+        Ok<List<Rank>>(<Rank>[Rank(id: 1, name: '热歌榜', coverUrl: '')]),
+      );
+      await Future.wait(<Future<void>>[firstHome, secondHome]);
+      expect(first.ranks.single.name, '热歌榜');
+      expect(second.ranks.single.name, '热歌榜');
+
+      final Future<void> firstSongs = first.ensureRankSongs(1);
+      final Future<void> secondSongs = second.ensureRankSongs(1);
+      expect(repo.rankSongCalls, <int>[1]);
+      songsPending.complete(
+        Ok<List<Song>>(<Song>[Song(id: 100, name: '榜单歌', artist: '歌手')]),
+      );
+      await Future.wait(<Future<void>>[firstSongs, secondSongs]);
+      expect(first.rankSongs(1)!.single.id, 100);
+      expect(second.rankSongs(1)!.single.id, 100);
+      first.dispose();
+      second.dispose();
+    });
+
+    test('榜单列表失败不写入缓存，下次进入重试成功后不再请求', () async {
+      bool fail = true;
+      repo.onToplists = () async {
+        if (fail) {
+          return const Err<List<Rank>>(AppError('断网'));
+        }
+        return Ok<List<Rank>>(<Rank>[Rank(id: 1, name: '热歌榜', coverUrl: '')]);
+      };
+      final SearchHomeCache cache = SearchHomeCache(repo);
+      final SearchStore first = SearchStore(repo, homeCache: cache);
+      await first.loadHome();
+      expect(first.ranks, isEmpty);
+      first.dispose();
+
+      fail = false;
+      final SearchStore second = SearchStore(repo, homeCache: cache);
+      await second.loadHome();
+      expect(second.ranks.single.name, '热歌榜');
+      expect(repo.toplistCalls, 2);
+      second.dispose();
+
+      final SearchStore third = SearchStore(repo, homeCache: cache);
+      await third.loadHome();
+      expect(third.ranks.single.name, '热歌榜');
+      expect(repo.toplistCalls, 2, reason: '重试成功后的榜单进入缓存');
+      third.dispose();
+    });
+
+    test('榜单歌曲失败不写入缓存，退出再进可以重试', () async {
+      bool fail = true;
+      repo.onRankSongs = (int id) async {
+        if (fail) {
+          return const Err<List<Song>>(AppError('断网'));
+        }
+        return Ok<List<Song>>(<Song>[
+          Song(id: id * 100, name: '榜单歌', artist: '歌手'),
+        ]);
+      };
+      final SearchHomeCache cache = SearchHomeCache(repo);
+      final SearchStore first = SearchStore(repo, homeCache: cache);
+      await first.ensureRankSongs(1);
+      await first.ensureRankSongs(1);
+      expect(repo.rankSongCalls, <int>[1]);
+      expect(first.rankSongs(1), isNull);
+      first.dispose();
+
+      fail = false;
+      final SearchStore second = SearchStore(repo, homeCache: cache);
+      await second.ensureRankSongs(1);
+      expect(second.rankSongs(1)!.single.id, 100);
+      expect(repo.rankSongCalls, <int>[1, 1]);
+      second.dispose();
+
+      final SearchStore third = SearchStore(repo, homeCache: cache);
+      await third.ensureRankSongs(1);
+      expect(third.rankSongs(1)!.single.id, 100);
+      expect(repo.rankSongCalls, <int>[1, 1]);
+      third.dispose();
+    });
+
+    test('默认词请求抛异常：异常交给调用方，清理后可以重试', () async {
+      final SearchHomeCache cache = SearchHomeCache(repo);
+      repo.onDefault = () async {
+        throw StateError('默认词异常');
+      };
+      await expectLater(cache.loadDefault(), throwsA(isA<StateError>()));
+
+      repo.onDefault = () async =>
+          const Ok<SearchDefault>(SearchDefault(hint: '提示', keyword: '提示'));
+      final Result<SearchDefault> result = await cache.loadDefault();
+      expect(result, isA<Ok<SearchDefault>>());
+      expect(repo.defaultCalls, 2);
+    });
+
+    test('榜单请求抛异常：异常交给调用方，清理后可以重试', () async {
+      final SearchHomeCache cache = SearchHomeCache(repo);
+      repo.onToplists = () async {
+        throw StateError('榜单异常');
+      };
+      await expectLater(cache.loadRanks(), throwsA(isA<StateError>()));
+
+      repo.onToplists = () async =>
+          Ok<List<Rank>>(<Rank>[Rank(id: 1, name: '热歌榜', coverUrl: '')]);
+      final Result<List<Rank>> result = await cache.loadRanks();
+      expect(result, isA<Ok<List<Rank>>>());
+      expect(repo.toplistCalls, 2);
+    });
+
+    test('榜单歌曲请求抛异常：异常交给调用方，清理后可以重试', () async {
+      final SearchHomeCache cache = SearchHomeCache(repo);
+      repo.onRankSongs = (int id) async {
+        throw StateError('榜单歌曲异常');
+      };
+      await expectLater(cache.loadRankSongs(1), throwsA(isA<StateError>()));
+
+      repo.onRankSongs = (int id) async =>
+          Ok<List<Song>>(<Song>[Song(id: id * 100, name: '榜单歌', artist: '歌手')]);
+      final Result<List<Song>> result = await cache.loadRankSongs(1);
+      expect(result, isA<Ok<List<Song>>>());
+      expect(repo.rankSongCalls, <int>[1, 1]);
     });
   });
 

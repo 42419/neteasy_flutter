@@ -7,6 +7,7 @@ import '../utils/result.dart';
 import '../viewmodels/rank.dart';
 import '../viewmodels/search.dart';
 import '../viewmodels/song.dart';
+import 'search_home_cache.dart';
 
 /// 搜索结果的两个标签页。另外还有歌单、播客、专辑等十几个，这里只做这两个。
 enum SearchTab { songs, lyrics }
@@ -64,9 +65,17 @@ class SearchStore extends ChangeNotifier {
   SearchStore(
     this._repo, {
     this.suggestDelay = const Duration(milliseconds: 250),
-  });
+    SearchHomeCache? homeCache,
+  }) : _homeCache = homeCache ?? SearchHomeCache(_repo) {
+    _defaultWord = _homeCache.defaultWord;
+    _ranks = _homeCache.ranks ?? const <Rank>[];
+    _homeLoaded = _defaultWord != null && _homeCache.ranks != null;
+  }
 
   final NcmRepository _repo;
+
+  /// 搜索首页的跨页面缓存；App 里由根 Provider 让每个 SearchStore 共用同一份
+  final SearchHomeCache _homeCache;
 
   /// 停止输入多久后才去取联想，免得每敲一个字发一次请求
   final Duration suggestDelay;
@@ -92,20 +101,23 @@ class SearchStore extends ChangeNotifier {
   List<Song>? rankSongs(int rankId) => _rankSongs[rankId];
 
   /// 榜单卡一次最多放几张
-  static const int rankCardLimit = 10;
+  static const int rankCardLimit = SearchHomeCache.rankCardLimit;
 
   /// 榜单卡每张放几首
-  static const int rankSongLimit = 20;
+  static const int rankSongLimit = SearchHomeCache.rankSongLimit;
 
-  /// 取默认词和榜单列表。成功过一次就不再重复取；失败了下次进来还会再试。
+  /// 取默认词和榜单列表。同一进程里第一次进入搜索页时才发请求，
+  /// 之后直接用 [SearchHomeCache] 里的结果；失败了下次进入还会再试。
   Future<void> loadHome() async {
     if (_homeLoaded) {
       return;
     }
-    final Future<Result<SearchDefault>> defaultFuture = _repo.searchDefault();
-    final Future<Result<List<Rank>>> ranksFuture = _repo.toplists(
-      limit: rankCardLimit,
-    );
+    // 别的 SearchStore 可能刚把缓存填好，先把能显示的内容同步拿过来
+    _defaultWord ??= _homeCache.defaultWord;
+    _ranks = _homeCache.ranks ?? _ranks;
+    final Future<Result<SearchDefault>> defaultFuture = _homeCache
+        .loadDefault();
+    final Future<Result<List<Rank>>> ranksFuture = _homeCache.loadRanks();
     final Result<SearchDefault> defaultResult = await defaultFuture;
     final Result<List<Rank>> ranksResult = await ranksFuture;
     if (defaultResult is Ok<SearchDefault>) {
@@ -114,8 +126,7 @@ class SearchStore extends ChangeNotifier {
     if (ranksResult is Ok<List<Rank>>) {
       _ranks = ranksResult.value;
     }
-    _homeLoaded =
-        defaultResult is Ok<SearchDefault> && ranksResult is Ok<List<Rank>>;
+    _homeLoaded = _homeCache.defaultWord != null && _homeCache.ranks != null;
     _notify();
   }
 
@@ -126,11 +137,14 @@ class SearchStore extends ChangeNotifier {
         _rankFailed.contains(rankId)) {
       return;
     }
+    final List<Song>? cached = _homeCache.rankSongs(rankId);
+    if (cached != null) {
+      // 在 initState 里调用，先不要 notify；紧接着的 build 会读到
+      _rankSongs[rankId] = cached;
+      return;
+    }
     _rankLoading.add(rankId);
-    final Result<List<Song>> result = await _repo.playlistSongs(
-      rankId,
-      limit: rankSongLimit,
-    );
+    final Result<List<Song>> result = await _homeCache.loadRankSongs(rankId);
     _rankLoading.remove(rankId);
     switch (result) {
       case Ok(:final List<Song> value):
