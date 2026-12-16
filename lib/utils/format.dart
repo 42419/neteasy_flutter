@@ -53,6 +53,29 @@ String formatPlaylistDuration(int milliseconds) {
   return minutes == 0 ? '$hours小时' : '$hours小时$minutes分';
 }
 
+/// 动态列表的发布时间：今天 `HH:mm`、昨天 `昨天 HH:mm`、今年 `M月D日`。
+///
+/// 关注流按这套口径显示（昨天 12:00、12月13日）。
+String formatFeedTime(int milliseconds, {DateTime? now}) {
+  if (milliseconds <= 0) {
+    return '';
+  }
+  final DateTime time = DateTime.fromMillisecondsSinceEpoch(milliseconds);
+  final DateTime current = now ?? DateTime.now();
+  final DateTime today = DateTime(current.year, current.month, current.day);
+  final DateTime day = DateTime(time.year, time.month, time.day);
+  final int diffDays = today.difference(day).inDays;
+  final String hh = time.hour.toString().padLeft(2, '0');
+  final String mm = time.minute.toString().padLeft(2, '0');
+  if (diffDays == 0) {
+    return '$hh:$mm';
+  }
+  if (diffDays == 1) {
+    return '昨天 $hh:$mm';
+  }
+  return formatMonthDay(milliseconds, now: current);
+}
+
 /// 毫秒时间戳 → `11月26日`。
 ///
 /// 关注页的动态按这个口径显示发布时间（不是「2 天前」）。

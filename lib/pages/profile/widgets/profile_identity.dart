@@ -43,10 +43,13 @@ class ProfileIdentity extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 18,
                   height: 1.2,
-                  // SVIP 昵称是金色，普通用户和 VIP 都是白
-                  color: data.svipActive
-                      ? profileColors.svipName
-                      : profileColors.onHeader,
+                  // 深色头部上：SVIP 金色，VIP / 普通用户用头部前景白
+                  color: AppTheme.userNameColor(
+                    svip: data.svipActive,
+                    colors: colors,
+                    normal: profileColors.onHeader,
+                    svipColor: profileColors.svipName,
+                  ),
                 ),
               ),
             ),

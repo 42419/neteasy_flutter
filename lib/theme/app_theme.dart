@@ -19,6 +19,8 @@ class AppColors {
     required this.textTertiary,
     required this.textDescription,
     required this.textAlias,
+    required this.vipName,
+    required this.fieldFill,
     required this.divider,
     required this.placeholder,
     required this.chipBorder,
@@ -61,6 +63,12 @@ class AppColors {
   /// 取 #7D8085 附近的中灰：比正文浅、比次要文字略深且带一点蓝；
   /// 字号与歌名相同，只靠颜色分层——不要拿 textPrimary 或 textSecondary 顶。
   final Color textAlias;
+
+  /// 会员昵称的金色（关注流/评论/详情里 VIP 用户的名字）
+  final Color vipName;
+
+  /// 评论输入框、搜索框这类浅灰胶囊的底色
+  final Color fieldFill;
 
   /// 细描边：按钮边框、分割线
   final Color divider;
@@ -123,6 +131,8 @@ class AppColors {
     textTertiary: Color(0xFFA4A6A7),
     textDescription: Color(0xFF6B6C7A),
     textAlias: Color(0xFF7D8085),
+    vipName: Color(0xFFCB7F21),
+    fieldFill: Color(0xFFF6F6F6),
     divider: Color(0xFFE3E5E8),
     placeholder: Color(0xFFE6E9EE),
     chipBorder: Color(0xFFB6C3DD),
@@ -154,6 +164,8 @@ class AppColors {
     textDescription: Color(0xFF8C8C8C),
     // 与次要文字同一档：压在 #151515 上不会和纯白歌名糊在一起
     textAlias: Color(0xFFA4A8AE),
+    vipName: Color(0xFFD99B4A),
+    fieldFill: Color(0xFF26262A),
     divider: Color(0xFF2C2C2C),
     placeholder: Color(0xFF262629),
     chipBorder: Color(0xFF3A4356),
@@ -541,6 +553,17 @@ class AppTheme {
   static Color faded(Color color, double alpha) =>
       color.withValues(alpha: alpha);
 
+  /// 用户昵称颜色：**SVIP 是金色，VIP 与普通用户用所在底色的主文字色**。
+  ///
+  /// 「我的」页深色头部自己传 `normal: onHeader` 和 `svipColor: svipName`；
+  /// 关注流、评论、详情这些浅色/卡片底直接省略 [svipColor] 用 [AppColors.vipName]。
+  static Color userNameColor({
+    required bool svip,
+    required AppColors colors,
+    required Color normal,
+    Color? svipColor,
+  }) => svip ? (svipColor ?? colors.vipName) : normal;
+
   /// 当前主题的语义色。页面在 build 里取一次，往下传
   static AppColors colorsOf(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark
@@ -613,6 +636,13 @@ class AppTheme {
   ];
 
   // ---------- 大图页 ----------
+
+  /// 关注页「乐迷团」入口的粉紫渐变圆（浅深色共用）
+  static const List<Color> fansGroupGradient = [
+    Color(0xFFC6A6EB),
+    Color(0xFFD886C0),
+    Color(0xFFF06F98),
+  ];
 
   /// 大图页的底色：纯黑，深浅主题都一样
   static const Color viewerBackground = Color(0xFF000000);

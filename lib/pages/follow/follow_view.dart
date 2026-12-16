@@ -23,7 +23,7 @@ import 'widgets/follow_top_bar.dart';
 ///
 /// 三个标签是**客户端过滤**（服务端没有按关系分流的参数）：
 /// 音乐人看 `userType == 2`，朋友看互关，其余只在「全部」里出现。
-/// 过滤完再套 [FollowStore.visibleOf]（近 3 天全显示，不足 3 条补旧的），
+/// 过滤完再套 [FollowStore.visibleOf]（只留近 3 天），
 /// 所以每个标签各算各的，切到没内容的标签就会是空态。
 ///
 /// 这个流**不分页**：关注 tab 只给这么多，更多内容在「全部动态」页，
@@ -120,6 +120,8 @@ class _FollowViewState extends State<FollowView> {
           SliverToBoxAdapter(
             child: FollowStrip(
               contacts: store.stripContacts,
+              showFansGroup: store.hasFansGroup,
+              onFansGroup: () => _toast('乐迷团暂未支持'),
               onContact: (FollowContact contact) =>
                   _toast('${contact.user.displayName}主页暂未支持'),
               onAllFriends: () => _toast('全部好友暂未支持'),

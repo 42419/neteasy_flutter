@@ -25,9 +25,10 @@ class FeedShareCard extends StatelessWidget {
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: Container(
-        padding: const EdgeInsets.all(8),
+        height: 56,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
         decoration: BoxDecoration(
-          color: colors.card,
+          color: colors.placeholder,
           borderRadius: BorderRadius.circular(AppTheme.radiusCard),
         ),
         child: Row(

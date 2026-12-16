@@ -255,7 +255,7 @@ void main() {
     expect(page.comments[1].replyCount, 2, reason: '楼中楼两条');
   });
 
-  test('评论为空时退回热评；缺用户的条目被丢掉', () {
+  test('热评与最新评论分开保留；缺用户的条目被丢掉', () {
     final FeedCommentPage page = toCommentPage(<String, dynamic>{
       'total': 1,
       'comments': <dynamic>[],
@@ -263,12 +263,18 @@ void main() {
         <String, dynamic>{
           'commentId': 1,
           'content': '热评',
+          'timeStr': '昨天13:05',
+          'ipLocation': <String, dynamic>{'location': '广东'},
+          'parentCommentId': 0,
           'user': <String, dynamic>{'userId': 1, 'nickname': '甲'},
         },
         <String, dynamic>{'commentId': 2, 'content': '无用户'},
       ],
     });
-    expect(page.comments, hasLength(1));
-    expect(page.comments.single.content, '热评');
+    expect(page.hotComments, hasLength(1));
+    expect(page.hotComments.single.content, '热评');
+    expect(page.hotComments.single.timeText, '昨天13:05');
+    expect(page.hotComments.single.location, '广东');
+    expect(page.comments, isEmpty);
   });
 }

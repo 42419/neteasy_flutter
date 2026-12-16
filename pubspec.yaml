@@ -38,6 +38,7 @@ dependencies:
 
   gal: ^3.0.1
   svg_animate: ^0.8.1
+  extended_image: ^10.1.0
 
 dev_dependencies:
   flutter_test:
@@ -60,6 +61,7 @@ flutter:
     - assets/icons/profile/
     - assets/icons/playlist/
     - assets/icons/mini_player/
+    - assets/icons/follow/
     # - assets/images/
     - assets/anim/
 

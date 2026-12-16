@@ -6,56 +6,145 @@ import '../../../constants/app_constants.dart';
 import '../../../theme/app_theme.dart';
 import '../../../viewmodels/feed_event.dart';
 
-/// 「关注」页顶部的头像条：好友/歌手 + 全部好友。
+/// 「关注」页顶部的头像条：乐迷团 + 好友/歌手 + 全部好友。
 ///
-/// 尺寸：圆 52、每格 71（圆心间隔 213px ÷ 3）、左边距 16。
-/// 人数超过屏幕就横向滚动，也是这么处理的。
-///
-/// 首位还有「乐迷团」入口，团徽是图片资源、代号未定，暂不渲染，
-/// 拿到图标后在这里补一格即可。
+/// 尺寸：圆 52、滚动区每格 71、乐迷团单独占左侧 62 宽的固定格，
+/// 与滚动区之间一条细竖线；最右固定是「全部好友」。
 class FollowStrip extends StatelessWidget {
   const FollowStrip({
     super.key,
     required this.contacts,
+    this.showFansGroup = false,
+    this.onFansGroup,
     this.onContact,
     this.onAllFriends,
   });
 
-  /// 已经筛过的候选（好友 + 关注的歌手）
+  /// 已经筛过并排好序的候选（歌手在前、好友在后）
   final List<FollowContact> contacts;
 
+  /// 关注的人里有人带乐迷团：决定首位「乐迷团」入口出不出现
+  final bool showFansGroup;
+
+  final VoidCallback? onFansGroup;
   final ValueChanged<FollowContact>? onContact;
   final VoidCallback? onAllFriends;
 
-  /// 圆 52 + 间距 10 + 文字 15 + 上下留白
+  /// 圆 52 + 间距 9 + 文字 + 上下留白
   static const double height = 96;
 
   /// 一格的宽度：比圆宽，左右各留出一点间隙
   static const double _slotWidth = 71;
+
+  /// 乐迷团固定格的宽度
+  static const double _fansSlotWidth = 62;
 
   /// 圆直径
   static const double _avatarSize = 52;
 
   @override
   Widget build(BuildContext context) {
+    final AppColors colors = AppTheme.colorsOf(context);
+    final List<Widget> slots = <Widget>[
+      for (final FollowContact contact in contacts)
+        _StripSlot(
+          label: contact.user.displayName,
+          onTap: () => onContact?.call(contact),
+          child: _Avatar(url: contact.user.avatarUrl, size: _avatarSize),
+        ),
+      _StripSlot(
+        label: '全部好友',
+        onTap: onAllFriends,
+        child: const _AllFriendsAvatar(),
+      ),
+    ];
     return SizedBox(
       height: height,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: AppTheme.pagePadding),
+      child: Row(
         children: <Widget>[
-          for (final FollowContact contact in contacts)
-            _StripSlot(
-              label: contact.user.displayName,
-              onTap: () => onContact?.call(contact),
-              child: _Avatar(url: contact.user.avatarUrl, size: _avatarSize),
+          if (showFansGroup) ...<Widget>[
+            const SizedBox(width: AppTheme.pagePadding),
+            _FansGroupSlot(onTap: onFansGroup),
+            // 乐迷团和滚动区之间留一条很淡的竖线
+            Container(
+              width: 0.5,
+              height: 40,
+              margin: const EdgeInsets.only(left: 5, right: 5),
+              color: colors.divider,
             ),
-          _StripSlot(
-            label: '全部好友',
-            onTap: onAllFriends,
-            child: const _AllFriendsAvatar(),
+          ],
+          Expanded(
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.only(
+                left: showFansGroup ? 0 : AppTheme.pagePadding,
+                right: AppTheme.pagePadding,
+              ),
+              children: slots,
+            ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 首位「乐迷团」：粉紫渐变圆 + 白色实心爱心
+class _FansGroupSlot extends StatelessWidget {
+  const _FansGroupSlot({this.onTap});
+
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColors colors = AppTheme.colorsOf(context);
+    return SizedBox(
+      width: FollowStrip._fansSlotWidth,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Column(
+          children: <Widget>[
+            const SizedBox(height: 8),
+            Container(
+              width: FollowStrip._avatarSize,
+              height: FollowStrip._avatarSize,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  begin: Alignment(0.6, -1.0),
+                  end: Alignment(-0.6, 1.0),
+                  colors: AppTheme.fansGroupGradient,
+                ),
+              ),
+              child: SvgPicture.asset(
+                AppConstants.musicFansIcon,
+                width: 30,
+                height: 30,
+                colorFilter: ColorFilter.mode(
+                  colors.onMedia.withValues(alpha: 0.75),
+                  BlendMode.srcIn,
+                ),
+              ),
+            ),
+            const SizedBox(height: 9),
+            SizedBox(
+              width: FollowStrip._fansSlotWidth,
+              child: Text(
+                '乐迷团',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.2,
+                  color: colors.textSecondary,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -78,7 +167,7 @@ class _StripSlot extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         child: Column(
           children: <Widget>[
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             child,
             const SizedBox(height: 9),
             Text(

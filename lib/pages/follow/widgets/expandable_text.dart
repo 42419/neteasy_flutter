@@ -35,7 +35,8 @@ final RegExp _topic = RegExp(r'#[^#\n]{1,30}#');
 ({String body, List<String> topics}) splitTopics(String text) {
   final List<String> topics = <String>[];
   for (final RegExpMatch match in _topic.allMatches(text)) {
-    topics.add(match.group(0)!);
+    // 只显示左侧一个 `#`（`#黑哥的打工日常`），数据里是 `#...#`
+    topics.add(match.group(0)!.replaceFirst(RegExp(r'#$'), ''));
   }
   if (topics.isEmpty) {
     return (body: text.trim(), topics: const <String>[]);

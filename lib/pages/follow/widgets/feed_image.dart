@@ -1,97 +1,93 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../components/cover_image.dart';
 import '../../../constants/app_constants.dart';
 import '../../../theme/app_theme.dart';
+import '../../../utils/feed_pic_urls.dart';
 import '../../../viewmodels/feed_event.dart';
 
-/// 动态里的配图：**不裁剪、不改比例**。
+/// 动态配图：取原图的低分辨率版本（`?imageView&thumbnail=1080x0`，保持原比例），
+/// 展示时用 `BoxFit.cover`，不会留空白边。
 ///
-/// 尺寸规则保持一致：给一个上限（宽不超过正文栏，高不超过 [maxHeight]），
-/// 图按自己的比例缩到装得下为止——竖图自然变窄，横图自然变矮，
-/// 不会出现「先塞进一个固定框再 cover」那种切边或留灰边。
-///
-/// 另外不要用 `?param=WxH`：那是裁方图。这里用 `?imageView&thumbnail=Wx0`，
-/// 宽 W、高自适应（实测 1440×1920 → 450×600，比例不变）。
-class FeedImage extends StatelessWidget {
-  const FeedImage({
+/// 列表（单图/多图格子）、动态详情图集和大图页预览共用同一个 URL，
+/// 列表读过的图打开大图时直接命中缓存；只有点「原图」才重新下高清原文件。
+class FeedPicImage extends StatelessWidget {
+  const FeedPicImage({
     super.key,
     required this.pic,
-    this.maxWidth,
-    this.maxHeight = 240,
-    this.radius = AppTheme.radiusThumb,
+    required this.width,
+    required this.height,
+    this.borderRadius = const BorderRadius.all(
+      Radius.circular(AppTheme.radiusCard),
+    ),
+    this.memCacheWidth = 720,
   });
 
   final FeedPic pic;
+  final double width;
+  final double height;
 
-  /// 正文栏的宽度；不传就用父级的可用宽度
-  final double? maxWidth;
+  /// 圆角：多图只在外圈边角有圆角，靠内的角传 0
+  final BorderRadius borderRadius;
+  final int? memCacheWidth;
 
-  /// 高度上限（约 240dp）
+  @override
+  Widget build(BuildContext context) {
+    final AppColors colors = AppTheme.colorsOf(context);
+    final String url = FeedPicUrls.preview(pic);
+    return ClipRRect(
+      borderRadius: borderRadius,
+      child: SizedBox(
+        width: width,
+        height: height,
+        child: Stack(
+          fit: StackFit.expand,
+          children: <Widget>[
+            ColoredBox(color: colors.placeholder),
+            if (url.isNotEmpty)
+              CachedNetworkImage(
+                imageUrl: url,
+                fit: BoxFit.cover,
+                memCacheWidth: memCacheWidth,
+                httpHeaders: AppConstants.coverHeaders,
+                fadeInDuration: const Duration(milliseconds: 120),
+                placeholder: (BuildContext context, String _) =>
+                    const SizedBox.shrink(),
+                errorWidget: (BuildContext context, String _, Object _) =>
+                    const SizedBox.shrink(),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 单图在正文栏里按原比例放到最大（高不超过 [maxHeight]），图本身不留边。
+class FeedImage extends StatelessWidget {
+  const FeedImage({super.key, required this.pic, this.maxHeight = 300});
+
+  final FeedPic pic;
+
+  /// 高度上限；9:16 的图约 170×302dp，封顶 300
   final double maxHeight;
-
-  final double radius;
-
-  /// 450 是列表这一档：450×600 解码后约 90KB，3x 屏上 180dp 宽够用
-  static const int _preset = 450;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
-        return _build(context, maxWidth ?? constraints.maxWidth);
+        final double limitWidth = constraints.maxWidth;
+        final double ratio = pic.aspectRatio;
+        final double byHeight = maxHeight * ratio;
+        final double width = byHeight < limitWidth ? byHeight : limitWidth;
+        final double height = width / ratio;
+        return FeedPicImage(
+          pic: pic,
+          width: width,
+          height: height,
+          memCacheWidth: 1080,
+        );
       },
     );
-  }
-
-  Widget _build(BuildContext context, double limitWidth) {
-    final AppColors colors = AppTheme.colorsOf(context);
-    final String url = _url(pic);
-    if (url.isEmpty) {
-      return SizedBox(
-        width: _fitWidth(pic.aspectRatio, limitWidth),
-        height: _fitWidth(pic.aspectRatio, limitWidth) / pic.aspectRatio,
-      );
-    }
-    // 占位按接口给的宽高比先撑住位置；真图到了按自己的比例落位，
-    // 两者比例一致时不会有跳动
-    final double placeholderWidth = _fitWidth(pic.aspectRatio, limitWidth);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: limitWidth, maxHeight: maxHeight),
-        child: CachedNetworkImage(
-          imageUrl: url,
-          fit: BoxFit.contain,
-          httpHeaders: AppConstants.coverHeaders,
-          memCacheWidth: _preset,
-          fadeInDuration: const Duration(milliseconds: 120),
-          placeholder: (BuildContext context, String _) => SizedBox(
-            width: placeholderWidth,
-            height: placeholderWidth / pic.aspectRatio,
-            child: ColoredBox(color: colors.placeholder),
-          ),
-          errorWidget: (BuildContext context, String _, Object _) =>
-              ColoredBox(color: colors.placeholder),
-        ),
-      ),
-    );
-  }
-
-  /// 按比例算「装进 limitWidth × maxHeight」后的宽度
-  double _fitWidth(double aspectRatio, double limitWidth) {
-    final double byHeight = maxHeight * aspectRatio;
-    return byHeight < limitWidth ? byHeight : limitWidth;
-  }
-
-  /// 原图地址 + 等比缩略参数；已经是带参数的地址就不动
-  String _url(FeedPic pic) {
-    final String origin = pic.originUrl.isNotEmpty ? pic.originUrl : pic.url;
-    final String normalized = CoverImage.normalizeCoverUrl(origin);
-    if (normalized.isEmpty || normalized.contains('?')) {
-      return normalized;
-    }
-    return '$normalized?imageView&thumbnail=${_preset}x0';
   }
 }

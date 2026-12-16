@@ -1,212 +1,350 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:extended_image/extended_image.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../components/viewer_close_button.dart';
+import '../../components/app_toast.dart';
 import '../../components/cover_image.dart';
+import '../../components/viewer_close_button.dart';
 import '../../constants/app_constants.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/feed_pic_urls.dart';
 import '../../viewmodels/feed_event.dart';
 import 'image_origin_cache.dart';
 import 'widgets/feed_action_count.dart';
 import 'widgets/feed_vip_badge.dart';
+import 'widgets/viewer_comment_sheet.dart';
 
 /// 动态配图的大图页。
 ///
-/// 三条硬要求：
+/// 三条内容要求：
 /// - 打开时**不加载原图**，用 `thumbnail=1080x0` 的等比预览（不裁剪）
 /// - 右上角「原图」按了才去下 [FeedPic.originUrl]，下载完按钮就收起来；
 ///   这张图以后从列表再点开，直接按原图显示、不再出现按钮（[ImageOriginCache]）
-/// - 全部走 `cached_network_image`：预览和原图各缓存一份，返回再进不重下
+/// - 预览和原图都走 `cached_network_image` 的磁盘缓存，返回再进不重下
 ///
-/// 不直接用服务端的 `rectangleUrl`：那一档是 `param=WxH` 裁出来的方图，
-/// 竖图会缺上下半截（实测 1440×1920 → 1080×1080）。
-///
-/// 底部保留发布者的文字与互动数，方便边看图边确认是哪条动态。
+/// 交互用 `extended_image`：多图左右滑、双击放大/还原、下滑关闭；
+/// 顶栏与底栏仍叠在页面上，下滑时渐隐。
 class ImageViewerPage extends StatefulWidget {
   const ImageViewerPage({
     super.key,
     required this.event,
     this.initialIndex = 0,
+    this.heroPrefix = 'feed',
   });
 
   final FeedEvent event;
   final int initialIndex;
 
+  /// Hero 标签前缀：关注流缩略图 `feed`、动态详情图集 `detail`
+  final String heroPrefix;
+
   @override
   State<ImageViewerPage> createState() => _ImageViewerPageState();
 }
 
-class _ImageViewerPageState extends State<ImageViewerPage> {
-  late final int _index = widget.initialIndex;
+class _ImageViewerPageState extends State<ImageViewerPage>
+    with SingleTickerProviderStateMixin {
+  List<FeedPic> get _pics => widget.event.pics;
 
-  /// 是否已经切到原图。上次点过「原图」的这张图，这次直接按原图显示
-  bool _origin = false;
+  late int _index;
+
+  /// 已经切到原图的页（按页记，滑走再滑回来仍按原图显示）
+  final Set<int> _originPages = <int>{};
+
+  /// 每页的失败重试次数：作为图片 key 的一部分，重建状态重新加载
+  final Map<int, int> _retries = <int, int>{};
+
+  late final ExtendedPageController _pageController;
+
+  /// 滑动退出时的状态：Hero 退场动画要靠它拿当前拖拽的位移与缩放
+  final GlobalKey<ExtendedImageSlidePageState> _slideKey =
+      GlobalKey<ExtendedImageSlidePageState>();
+
+  /// 下滑时顶栏/底栏的透明度
+  final ValueNotifier<double> _chromeOpacity = ValueNotifier<double>(1.0);
+
+  /// 双击放大/还原的动画
+  late final AnimationController _doubleTapController;
+  ExtendedImageGestureState? _doubleTapState;
+  Offset? _doubleTapPosition;
+  double _doubleTapFrom = 1;
+  double _doubleTapTo = 1;
+
+  /// 顶栏高度（不含状态栏），与动态详情页一致
+  static const double _barHeight = 56;
 
   @override
   void initState() {
     super.initState();
-    _origin = ImageOriginCache.isLoaded(_pic?.originUrl ?? '');
+    _index = _pics.isEmpty ? 0 : widget.initialIndex.clamp(0, _pics.length - 1);
+    _pageController = ExtendedPageController(initialPage: _index);
+    for (int i = 0; i < _pics.length; i++) {
+      if (ImageOriginCache.isLoaded(_pics[i].originUrl)) {
+        _originPages.add(i);
+      }
+    }
+    _doubleTapController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 220),
+    )..addListener(_onDoubleTapTick);
   }
 
-  /// 重试计数：加载失败后靠它强制重建图片组件
-  int _attempt = 0;
-
-  /// 顶栏高度（不含状态栏），与动态页一致
-  static const double _barHeight = 56;
-
-  FeedPic? get _pic {
-    if (widget.event.pics.isEmpty) {
-      return null;
-    }
-    return widget.event.pics[_index.clamp(0, widget.event.pics.length - 1)];
+  @override
+  void dispose() {
+    _doubleTapController.dispose();
+    _pageController.dispose();
+    _chromeOpacity.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final FeedPic? pic = _pic;
     return Scaffold(
-      backgroundColor: AppTheme.viewerBackground,
+      // 透明路由 + 透明页面：下滑时由 SlidePage 的黑色底板渐隐，透出下面的列表
+      backgroundColor: _pics.isEmpty
+          ? AppTheme.viewerBackground
+          : AppTheme.transparent,
       body: Stack(
         children: <Widget>[
           Positioned.fill(
-            child: pic == null
+            child: _pics.isEmpty
                 ? const SizedBox.shrink()
-                : _buildImage(context, pic),
+                : _buildGallery(context),
           ),
-          // 必须定位：Stack 里只要有非定位子节点，整页高度就按它算。
-          // 之前没定位，Stack 只有顶栏那 56dp，所有内容全挤在屏幕顶上
+          // 必须定位：Stack 里只要有非定位子节点，整页高度就按它算
           Positioned(
             top: 0,
             left: 0,
             right: 0,
-            child: SafeArea(
-              bottom: false,
-              child: SizedBox(
-                height: _barHeight,
-                child: Row(
-                  children: <Widget>[
-                    const SizedBox(width: 4),
-                    ViewerCloseButton(onTap: () => Navigator.of(context).pop()),
-                    const Spacer(),
-                    if (pic != null && !_origin)
-                      _OriginButton(onTap: _loadOrigin),
-                    const SizedBox(width: 16),
-                  ],
-                ),
-              ),
-            ),
+            child: _fadeChrome(_buildTopBar(context)),
           ),
           Positioned(
             left: 0,
             right: 0,
             bottom: 0,
-            child: _buildFooter(context),
+            child: _fadeChrome(_buildFooter(context)),
           ),
         ],
       ),
     );
   }
 
-  /// 图片区：整屏容器 + `BoxFit.contain`，**绝不裁剪**。
-  ///
-  /// 之前按 `width/height` 算了一个容器再 cover 填进去，元数据不准就直接切边；
-  /// 现在容器就是屏幕，图按原比例缩放到装得下为准，上下（或左右）留黑边。
-  ///
-  /// 预览和原图的 URL 不同，`CachedNetworkImage` 各存一份磁盘缓存，
-  /// 再进大图页或再切原图都不会重新下载。
-  Widget _buildImage(BuildContext context, FeedPic pic) {
-    final String url = _origin ? pic.originUrl : _previewUrl(pic);
-    return InteractiveViewer(
-      minScale: 1,
-      maxScale: 4,
-      child: SizedBox.expand(
-        child: CachedNetworkImage(
-          key: ValueKey<String>('$_attempt-$url'),
-          imageUrl: CoverImage.normalizeCoverUrl(url),
-          fit: BoxFit.contain,
-          httpHeaders: AppConstants.coverHeaders,
-          // 预览按 1080 解码就够；原图不限制，否则「看原图」没意义
-          memCacheWidth: _origin ? null : 1080,
-          fadeInDuration: const Duration(milliseconds: 120),
-          // 原图真的解码出来才记账：下载失败的不算，下次还会给按钮
-          imageBuilder: (BuildContext context, ImageProvider<Object> provider) {
-            if (_origin) {
-              ImageOriginCache.markLoaded(pic.originUrl);
-            }
-            return Image(image: provider, fit: BoxFit.contain);
-          },
-          // 占位直接用列表那张（缓存里，瞬间有），
-          // 预览图到了再淡入；两者都不裁，切换时不会跳比例
-          placeholder: (BuildContext context, String _) => CachedNetworkImage(
-            imageUrl: _listThumbUrl(pic),
-            fit: BoxFit.contain,
-            httpHeaders: AppConstants.coverHeaders,
-          ),
-          errorWidget: (BuildContext context, String _, Object _) =>
-              _buildError(context),
-        ),
+  Widget _fadeChrome(Widget child) {
+    return ValueListenableBuilder<double>(
+      valueListenable: _chromeOpacity,
+      builder: (BuildContext context, double opacity, Widget? inner) =>
+          Opacity(opacity: opacity, child: inner),
+      child: child,
+    );
+  }
+
+  // ---------- 图区：extended_image 滑动关闭 + 分页 + 手势缩放 ----------
+
+  Widget _buildGallery(BuildContext context) {
+    return ExtendedImageSlidePage(
+      key: _slideKey,
+      // 只认竖向拖拽；横向留给图集翻页
+      slideAxis: SlideAxis.vertical,
+      // 只动图片、底板单独渐隐（onlyImage），
+      // 页面背景保持透明，拖拽时能透出下面的列表
+      slideType: SlideType.onlyImage,
+      slidePageBackgroundHandler: (Offset offset, Size pageSize) {
+        // 越往下拉底板越透，但始终是纯黑体系，不露主题底色
+        final double opacity = (1 - offset.dy.abs() / (pageSize.height / 2))
+            .clamp(0.0, 1.0);
+        return AppTheme.faded(AppTheme.viewerBackground, opacity);
+      },
+      onSlidingPage: _onSliding,
+      child: ExtendedImageGesturePageView.builder(
+        controller: _pageController,
+        itemCount: _pics.length,
+        onPageChanged: _onPageChanged,
+        itemBuilder: _buildPage,
       ),
     );
   }
 
-  /// 预览图：原图地址 + `imageView&thumbnail=1080x0`。
-  ///
-  /// 实测（1440×1920 的图）：
-  /// - `?param=1080y1080` → 1080×1080，**裁成方图**（服务端的 rectangleUrl 就是这个）
-  /// - `?imageView&thumbnail=1080x0` → 1080×1440，**等比缩放不裁**，约 400KB
-  ///
-  /// 宽 0 表示高度自适应，正好满足「完整显示、不拉原图」。
-  String _previewUrl(FeedPic pic) {
-    final String origin = pic.originUrl.isNotEmpty ? pic.originUrl : pic.url;
-    final String normalized = CoverImage.normalizeCoverUrl(origin);
-    if (normalized.isEmpty || normalized.contains('?')) {
-      return normalized;
+  void _onSliding(ExtendedImageSlidePageState state) {
+    if (!mounted) {
+      return;
     }
-    return '$normalized?imageView&thumbnail=1080x0';
+    final double height = state.pageSize.height;
+    final double progress = (state.offset.dy.abs() / (height * 0.18)).clamp(
+      0.0,
+      1.0,
+    );
+    final double next = 1 - progress;
+    if ((_chromeOpacity.value - next).abs() > 0.001) {
+      _chromeOpacity.value = next;
+    }
   }
 
-  /// 列表里那张的地址（与 `CoverImage(crop: false)` 在 152dp 宽时拼的一致），
-  /// 只当加载时的占位：已经在磁盘缓存里，进页面立刻有内容，不会白屏
-  String _listThumbUrl(FeedPic pic) {
-    final String normalized = CoverImage.normalizeCoverUrl(pic.url);
-    if (normalized.isEmpty || normalized.contains('?')) {
-      return normalized;
+  void _onPageChanged(int page) {
+    _doubleTapController.stop();
+    _doubleTapState = null;
+    if (!mounted) {
+      return;
     }
-    return '$normalized?imageView&thumbnail=450x0';
+    setState(() => _index = page);
   }
 
-  Widget _buildError(BuildContext context) {
-    return GestureDetector(
-      onTap: () => setState(() {
-        _attempt++;
-        if (_origin) {
-          // 原图拉不下来就退回预览，不要让整页空着；
-          // 同时撤销记账，下次还会给「原图」按钮
-          ImageOriginCache.forget(_pic?.originUrl ?? '');
-          _origin = false;
+  Widget _buildPage(BuildContext context, int index) {
+    final FeedPic pic = _pics[index];
+    final bool useOrigin = _originPages.contains(index);
+    final String url = useOrigin
+        ? FeedPicUrls.origin(pic)
+        : FeedPicUrls.preview(pic);
+    final Widget content;
+    if (url.isEmpty) {
+      content = _ViewerError(onRetry: () => _retry(index));
+    } else {
+      // 预览 URL 和列表、详情图集同一个（1080x0，等比原图），磁盘缓存直接命中；
+      // 只有点「原图」才取原文件
+      final CachedNetworkImageProvider provider = CachedNetworkImageProvider(
+        url,
+        headers: AppConstants.coverHeaders,
+      );
+      content = ExtendedImage(
+        key: ValueKey<String>(
+          '$index-${_retries[index] ?? 0}-${useOrigin ? 'origin' : 'preview'}-$url',
+        ),
+        image: provider,
+        fit: BoxFit.contain,
+        mode: ExtendedImageMode.gesture,
+        enableSlideOutPage: true,
+        loadStateChanged: (ExtendedImageState state) =>
+            _onLoadState(state, index: index, pic: pic, useOrigin: useOrigin),
+        initGestureConfigHandler: (ExtendedImageState state) => GestureConfig(
+          minScale: 1.0,
+          maxScale: 4.0,
+          initialScale: 1.0,
+          inPageView: true,
+          initialAlignment: InitialAlignment.center,
+        ),
+        onDoubleTap: _handleDoubleTap,
+      );
+    }
+    // 只有当前这张挂 Hero：PageView 会把相邻页也留在树里，
+    // 全部挂上会导致进出场时多张同时飞
+    if (index != _index) {
+      return content;
+    }
+    return _SlidingHero(
+      tag: FeedPicUrls.heroTag(
+        widget.event.id,
+        index,
+        prefix: widget.heroPrefix,
+      ),
+      slidePagekey: _slideKey,
+      child: content,
+    );
+  }
+
+  Widget? _onLoadState(
+    ExtendedImageState state, {
+    required int index,
+    required FeedPic pic,
+    required bool useOrigin,
+  }) {
+    switch (state.extendedImageLoadState) {
+      case LoadState.loading:
+        return _ViewerPlaceholder(imageUrl: FeedPicUrls.preview(pic));
+      case LoadState.failed:
+        return _ViewerError(onRetry: () => _retry(index));
+      case LoadState.completed:
+        // 原图真的解码出来才记账：下载失败的不算，下次还会给按钮
+        if (useOrigin) {
+          ImageOriginCache.markLoaded(pic.originUrl);
         }
-      }),
-      child: Text(
-        '图片加载失败，点击重试',
-        style: TextStyle(
-          fontSize: 13,
-          height: 1.3,
-          color: AppTheme.colorsOf(context).onMediaSecondary,
+        // 返回 null 让手势层接管完成图（缩放/平移/双击）
+        return null;
+    }
+  }
+
+  void _retry(int index) {
+    setState(() {
+      if (_originPages.remove(index)) {
+        // 原图拉不下来就退回预览，同时撤销记账，下次还会给「原图」按钮
+        ImageOriginCache.forget(_pics[index].originUrl);
+      }
+      _retries[index] = (_retries[index] ?? 0) + 1;
+    });
+  }
+
+  // ---------- 双击放大 ----------
+
+  void _handleDoubleTap(ExtendedImageGestureState state) {
+    final double current = state.gestureDetails?.totalScale ?? 1.0;
+    _doubleTapState = state;
+    _doubleTapPosition = state.pointerDownPosition;
+    _doubleTapFrom = current;
+    _doubleTapTo = current > 1.05 ? 1.0 : 2.5;
+    _doubleTapController
+      ..stop()
+      ..value = 0
+      ..forward();
+  }
+
+  void _onDoubleTapTick() {
+    final ExtendedImageGestureState? state = _doubleTapState;
+    if (state == null || !state.mounted) {
+      _doubleTapController.stop();
+      return;
+    }
+    final double t = Curves.easeOutCubic.transform(_doubleTapController.value);
+    state.handleDoubleTap(
+      scale: _doubleTapFrom + (_doubleTapTo - _doubleTapFrom) * t,
+      doubleTapPosition: _doubleTapPosition,
+    );
+  }
+
+  // ---------- 顶栏 ----------
+
+  Widget _buildTopBar(BuildContext context) {
+    final FeedPic? pic = _currentPic;
+    return SafeArea(
+      bottom: false,
+      child: SizedBox(
+        height: _barHeight,
+        child: Row(
+          children: <Widget>[
+            const SizedBox(width: 4),
+            ViewerCloseButton(onTap: () => Navigator.of(context).pop()),
+            const Spacer(),
+            if (pic != null && !_originPages.contains(_index))
+              _OriginButton(onTap: _loadOrigin),
+            const SizedBox(width: 16),
+          ],
         ),
       ),
     );
   }
 
-  /// 切原图：按钮立刻收起，加载中的转圈由图片自己显示。
-  /// 失败时 [errorWidget] 会把 `_origin` 退回 false，按钮重新出现
-  void _loadOrigin() {
-    setState(() => _origin = true);
+  FeedPic? get _currentPic {
+    if (_pics.isEmpty) {
+      return null;
+    }
+    return _pics[_index.clamp(0, _pics.length - 1)];
   }
 
-  /// 底部：发布者的话（一行，超出省略）+ 作者与互动数
+  /// 切原图：按钮立刻收起，加载中的占位由图自己显示；
+  /// 失败时点提示会退回预览并让按钮重新出现
+  void _loadOrigin() {
+    setState(() => _originPages.add(_index));
+  }
+
+  // ---------- 图片地址 ----------
+
+  // ---------- 底栏：正文一行 + 作者/点赞/评论/分享 ----------
+
   Widget _buildFooter(BuildContext context) {
     final AppColors colors = AppTheme.colorsOf(context);
     final FeedEvent event = widget.event;
+    // 底栏说明文字取标题（「咪也是拿到大芒果了😆」），没有标题才用正文
+    final String caption = (event.title.isNotEmpty ? event.title : event.text)
+        .replaceAll('\n', ' ')
+        .trim();
     return SafeArea(
       top: false,
       minimum: const EdgeInsets.only(bottom: 8),
@@ -216,11 +354,11 @@ class _ImageViewerPageState extends State<ImageViewerPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            if (event.text.isNotEmpty)
+            if (caption.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Text(
-                  event.text.replaceAll('\n', ' '),
+                  caption,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -272,6 +410,7 @@ class _ImageViewerPageState extends State<ImageViewerPage> {
                   gap: 6,
                   fontSize: 15,
                   tinted: !event.liked,
+                  onTap: () => showAppToast(context, '点赞暂未支持'),
                 ),
                 const SizedBox(width: 22),
                 FeedActionCount(
@@ -281,19 +420,92 @@ class _ImageViewerPageState extends State<ImageViewerPage> {
                   iconSize: 24,
                   gap: 6,
                   fontSize: 15,
+                  onTap: () => ViewerCommentSheet.show(context, event: event),
                 ),
                 const SizedBox(width: 22),
-                FeedActionCount(
-                  asset: AppConstants.feedForwardIcon,
-                  count: event.shareCount,
-                  color: colors.onMedia,
-                  iconSize: 24,
-                  gap: 6,
-                  fontSize: 15,
+                GestureDetector(
+                  onTap: () => showAppToast(context, '分享暂未支持'),
+                  behavior: HitTestBehavior.opaque,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      SvgPicture.asset(
+                        AppConstants.feedForwardIcon,
+                        width: 24,
+                        height: 24,
+                        colorFilter: ColorFilter.mode(
+                          colors.onMedia,
+                          BlendMode.srcIn,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        '分享',
+                        style: TextStyle(
+                          fontSize: 15,
+                          height: 1.2,
+                          color: colors.onMedia,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 加载态占位：直接复用列表里的同一张预览图（缓存里已有，进页面立刻有内容）
+class _ViewerPlaceholder extends StatelessWidget {
+  const _ViewerPlaceholder({required this.imageUrl});
+
+  final String imageUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    if (imageUrl.isEmpty) {
+      return const SizedBox.expand();
+    }
+    return SizedBox.expand(
+      child: CachedNetworkImage(
+        imageUrl: imageUrl,
+        fit: BoxFit.contain,
+        httpHeaders: AppConstants.coverHeaders,
+        fadeInDuration: const Duration(milliseconds: 120),
+        placeholder: (BuildContext context, String _) =>
+            const SizedBox.shrink(),
+        errorWidget: (BuildContext context, String _, Object _) =>
+            const SizedBox.shrink(),
+      ),
+    );
+  }
+}
+
+/// 加载失败：整块可点重试（原图失败时还会退回预览）
+class _ViewerError extends StatelessWidget {
+  const _ViewerError({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox.expand(
+      child: GestureDetector(
+        onTap: onRetry,
+        behavior: HitTestBehavior.opaque,
+        child: Center(
+          child: Text(
+            '图片加载失败，点击重试',
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.3,
+              color: AppTheme.colorsOf(context).onMediaSecondary,
+            ),
+          ),
         ),
       ),
     );
@@ -334,6 +546,109 @@ class _OriginButton extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// 带下滑修正的 Hero：退场时把 SlidePage 当前位移/缩放补进飞行起点。
+///
+/// 拖拽下滑松手 `pop` 时，`SlidePage` 还停留在手指拖出的位移/缩放上；
+/// 普通 Hero 会从静止的整屏位置起飞。这里在退场飞行里把这段位移和缩放
+/// 补回起点，松手后图片就从当前位置平滑飞回缩略图，而不是瞬间消失。
+class _SlidingHero extends StatefulWidget {
+  const _SlidingHero({
+    required this.tag,
+    required this.slidePagekey,
+    required this.child,
+  });
+
+  final Object tag;
+  final GlobalKey<ExtendedImageSlidePageState> slidePagekey;
+  final Widget child;
+
+  @override
+  State<_SlidingHero> createState() => _SlidingHeroState();
+}
+
+class _SlidingHeroState extends State<_SlidingHero> {
+  Tween<Rect?>? _rectTween;
+
+  @override
+  Widget build(BuildContext context) {
+    return Hero(
+      tag: widget.tag,
+      createRectTween: (Rect? begin, Rect? end) {
+        final Tween<Rect?> tween = RectTween(begin: begin, end: end);
+        _rectTween = tween;
+        return tween;
+      },
+      flightShuttleBuilder:
+          (
+            BuildContext flightContext,
+            Animation<double> animation,
+            HeroFlightDirection flightDirection,
+            BuildContext fromHeroContext,
+            BuildContext toHeroContext,
+          ) {
+            final Hero hero =
+                (flightDirection == HeroFlightDirection.pop
+                        ? fromHeroContext.widget
+                        : toHeroContext.widget)
+                    as Hero;
+            if (_rectTween == null) {
+              return hero.child;
+            }
+            if (flightDirection != HeroFlightDirection.pop) {
+              return hero.child;
+            }
+            final ExtendedImageSlidePageState? slide =
+                widget.slidePagekey.currentState;
+            final bool fixTransform =
+                slide != null &&
+                (slide.offset != Offset.zero || slide.scale != 1.0);
+            final Widget toHeroWidget = (toHeroContext.widget as Hero).child;
+            return AnimatedBuilder(
+              animation: animation,
+              builder: (BuildContext buildContext, Widget? child) {
+                Widget shuttle = Stack(
+                  clipBehavior: Clip.antiAlias,
+                  alignment: Alignment.center,
+                  children: <Widget>[
+                    Opacity(
+                      opacity: 1 - animation.value,
+                      child: UnconstrainedBox(
+                        child: SizedBox(
+                          width: _rectTween!.begin!.width,
+                          height: _rectTween!.begin!.height,
+                          child: toHeroWidget,
+                        ),
+                      ),
+                    ),
+                    Opacity(opacity: animation.value, child: hero.child),
+                  ],
+                );
+                if (fixTransform) {
+                  final Tween<Offset> offsetTween = Tween<Offset>(
+                    begin: Offset.zero,
+                    end: slide.offset,
+                  );
+                  final Tween<double> scaleTween = Tween<double>(
+                    begin: 1.0,
+                    end: slide.scale,
+                  );
+                  shuttle = Transform.translate(
+                    offset: offsetTween.evaluate(animation),
+                    child: Transform.scale(
+                      scale: scaleTween.evaluate(animation),
+                      child: shuttle,
+                    ),
+                  );
+                }
+                return shuttle;
+              },
+            );
+          },
+      child: widget.child,
     );
   }
 }

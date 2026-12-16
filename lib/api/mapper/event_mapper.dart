@@ -191,15 +191,13 @@ bool _isSvip(Map<dynamic, dynamic>? rights) {
 
 /// `/comment/event` → 一页评论。
 ///
-/// 优先 `comments`，它是空的时候退到 `hotComments`：部分资源只下发热评。
+/// 两个列表都保留：界面先展示 `hotComments`（热评），再展示
+/// `comments`（最新）。以前二选一会把热评整个丢掉。
 FeedCommentPage toCommentPage(Map<dynamic, dynamic> json) {
-  final Object? latest = json['comments'];
-  final Object? source = latest is List && latest.isNotEmpty
-      ? latest
-      : json['hotComments'];
   return FeedCommentPage(
     total: asInt(json['total']),
-    comments: mapList<FeedComment>(source, toFeedComment),
+    hotComments: mapList<FeedComment>(json['hotComments'], toFeedComment),
+    comments: mapList<FeedComment>(json['comments'], toFeedComment),
     more: json['more'] == true,
   );
 }
@@ -228,16 +226,20 @@ FeedComment? toFeedComment(Map<dynamic, dynamic> json) {
       ? asInt(json['replyCount'] ?? json['beRepliedCount'])
       : (replied is List ? replied.length : 0);
 
+  final Map<dynamic, dynamic>? ip = asMap(json['ipLocation']);
   return FeedComment(
     id: id,
     user: user,
     content: content,
     timeMs: asInt(json['time']),
+    timeText: ((json['timeStr'] as String?) ?? '').trim(),
+    location: ((ip?['location'] as String?) ?? '').trim(),
     liked: json['liked'] == true,
     likedCount: asInt(json['likedCount']),
     replyToName: replyToName,
     replyToContent: replyToContent,
     replyCount: replyCount > 1 ? replyCount : 0,
+    parentId: asInt(json['parentCommentId']),
   );
 }
 

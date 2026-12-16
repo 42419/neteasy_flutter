@@ -63,6 +63,21 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('点标题/正文或空白都进动态详情', (WidgetTester tester) async {
+    int opened = 0;
+    await tester.pumpWidget(
+      _host(
+        FollowFeedItem(
+          event: _event(text: '秋天真好'),
+          onOpenDetail: () => opened++,
+        ),
+      ),
+    );
+    await tester.tap(find.text('秋天真好'));
+    await tester.tap(find.text('11月26日'));
+    expect(opened, 2, reason: '标题、日期这些空白区域都能打开详情');
+  });
+
   testWidgets('短正文不出现查看全文', (WidgetTester tester) async {
     await tester.pumpWidget(_host(FollowFeedItem(event: _event())));
     expect(find.textContaining('查看全文', findRichText: true), findsNothing);
@@ -124,8 +139,8 @@ void main() {
       _host(FollowFeedItem(event: _event(text: '$long\n#摄影# #秋天#'))),
     );
 
-    expect(find.text('#摄影#'), findsOneWidget);
-    expect(find.text('#秋天#'), findsOneWidget);
+    expect(find.text('#摄影'), findsOneWidget);
+    expect(find.text('#秋天'), findsOneWidget);
     expect(
       find.textContaining('查看全文', findRichText: true),
       findsOneWidget,
@@ -138,7 +153,7 @@ void main() {
       _host(FollowFeedItem(event: _event(text: '秋天真好 #摄影#'))),
     );
     expect(find.text('秋天真好'), findsOneWidget);
-    expect(find.text('#摄影#'), findsOneWidget);
+    expect(find.text('#摄影'), findsOneWidget);
     expect(find.textContaining('查看全文', findRichText: true), findsNothing);
   });
 

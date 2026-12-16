@@ -1,98 +1,144 @@
-import 'package:animations/animations.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../components/cover_image.dart';
-import '../../../components/cover_thumb.dart';
+import '../../../routes/app_nav.dart';
+import '../../../utils/feed_pic_urls.dart';
+import '../../../constants/app_constants.dart';
 import '../../../theme/app_theme.dart';
 import '../../../utils/format.dart';
 import '../../../viewmodels/feed_event.dart';
-import '../image_viewer_page.dart';
 import 'expandable_text.dart';
-import 'feed_vip_badge.dart';
+import 'feed_share_card.dart';
 
-/// 动态详情上半部分：作者行 + 正文（含话题）+ 配图。
+/// 动态详情的上半部分：全宽图集 + 标题/正文/话题 + 时间地点。
 ///
-/// 三块原来散在 `EventDetailPage` 的 `_buildAuthor` / `_buildText` / `_buildPics`，
-/// 都是纯展示、不碰页面状态，所以整块搬出来。
-class EventBody extends StatelessWidget {
+/// 图下圆点指示；作者信息在详情页顶栏里，正文区不再重复头像行。
+class EventBody extends StatefulWidget {
   const EventBody({super.key, required this.event});
 
   final FeedEvent event;
 
   @override
+  State<EventBody> createState() => _EventBodyState();
+}
+
+class _EventBodyState extends State<EventBody> {
+  final PageController _controller = PageController();
+  int _page = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final AppColors colors = AppTheme.colorsOf(context);
+    final FeedEvent event = widget.event;
+    final ({String body, List<String> topics}) parts = splitTopics(event.text);
+    final String meta = <String>[
+      formatFeedTime(event.timeMs),
+      event.location,
+    ].where((String part) => part.isNotEmpty).join(' ');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        if (event.pics.isNotEmpty) ...<Widget>[
+          _buildGallery(context, event.pics, colors),
+          if (event.pics.length > 1)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  for (int i = 0; i < event.pics.length; i++)
+                    Container(
+                      width: 5,
+                      height: 5,
+                      margin: const EdgeInsets.symmetric(horizontal: 2),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: i == _page ? AppTheme.highlight : colors.divider,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-          child: _buildAuthor(colors),
-        ),
-        if (event.text.isNotEmpty) _buildText(colors),
-        if (event.pics.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: _buildPics(),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildAuthor(AppColors colors) {
-    final String meta = <String>[
-      formatRelativeTime(event.timeMs),
-      event.location,
-    ].where((String part) => part.isNotEmpty).join(' ');
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        ClipOval(
-          child: SizedBox(
-            width: 40,
-            height: 40,
-            child: event.user.avatarUrl.isEmpty
-                ? ColoredBox(color: colors.placeholder)
-                : CoverImage(url: event.user.avatarUrl, logicalWidth: 40),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Row(
-                children: <Widget>[
-                  Flexible(
-                    child: Text(
-                      event.user.displayName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 15,
-                        height: 1.2,
-                        fontWeight: FontWeight.w500,
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                  ),
-                  if (event.user.vipLevel > 0) ...<Widget>[
-                    const SizedBox(width: 6),
-                    FeedVipBadge(user: event.user),
-                  ],
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                meta,
-                style: AppTheme.tabularNumbers(
-                  TextStyle(
-                    fontSize: 12,
-                    height: 1.2,
-                    color: colors.textSecondary,
+              if (event.title.isNotEmpty) ...<Widget>[
+                Text(
+                  event.title,
+                  style: TextStyle(
+                    fontSize: 18,
+                    height: 1.35,
+                    fontWeight: FontWeight.w500,
+                    color: colors.textPrimary,
                   ),
                 ),
-              ),
+                if (parts.body.isNotEmpty || parts.topics.isNotEmpty)
+                  const SizedBox(height: 8),
+              ],
+              if (parts.body.isNotEmpty)
+                Text(
+                  parts.body,
+                  style: TextStyle(
+                    fontSize: 14,
+                    height: 1.5,
+                    color: colors.textPrimary,
+                  ),
+                ),
+              if (parts.topics.isNotEmpty) ...<Widget>[
+                if (parts.body.isNotEmpty) const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: <Widget>[
+                    for (final String topic in parts.topics)
+                      Text(
+                        topic,
+                        style: TextStyle(
+                          fontSize: 14,
+                          height: 1.5,
+                          color: colors.linkText,
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+              if (event.playlist != null || event.song != null) ...<Widget>[
+                const SizedBox(height: 12),
+                if (event.playlist != null)
+                  FeedShareCard(
+                    coverUrl: event.playlist!.coverUrl,
+                    title: '歌单: ${event.playlist!.name}',
+                    subtitle: event.user.displayName.isEmpty
+                        ? ''
+                        : 'by ${event.user.displayName}',
+                  ),
+                if (event.song != null)
+                  FeedShareCard(
+                    coverUrl: event.song!.coverUrl,
+                    title: event.song!.name,
+                    subtitle: event.song!.artist,
+                  ),
+              ],
+              if (meta.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 10),
+                Text(
+                  meta,
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.3,
+                    color: colors.textTertiary,
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -100,62 +146,76 @@ class EventBody extends StatelessWidget {
     );
   }
 
-  /// 正文 + 话题：话题和列表一样从正文里摘出来，放在最下面一行
-  Widget _buildText(AppColors colors) {
-    final ({String body, List<String> topics}) parts = splitTopics(event.text);
-    final TextStyle bodyStyle = TextStyle(
-      fontSize: 15,
-      height: 1.5,
-      color: colors.textPrimary,
-    );
-    final TextStyle linkStyle = TextStyle(
-      fontSize: 15,
-      height: 1.5,
-      color: colors.linkText,
-    );
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          if (parts.body.isNotEmpty) Text(parts.body, style: bodyStyle),
-          if (parts.topics.isNotEmpty)
-            Padding(
-              padding: EdgeInsets.only(top: parts.body.isEmpty ? 0 : 8),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: <Widget>[
-                  for (final String topic in parts.topics)
-                    Text(topic, style: linkStyle),
-                ],
+  Widget _buildGallery(
+    BuildContext context,
+    List<FeedPic> pics,
+    AppColors colors,
+  ) {
+    final FeedPic first = pics[_page.clamp(0, pics.length - 1)];
+    final double ratio = first.aspectRatio;
+    return Stack(
+      children: <Widget>[
+        AspectRatio(
+          aspectRatio: ratio,
+          child: PageView.builder(
+            controller: _controller,
+            itemCount: pics.length,
+            onPageChanged: (int index) => setState(() => _page = index),
+            itemBuilder: (BuildContext context, int index) {
+              final String url = FeedPicUrls.preview(pics[index]);
+              final Widget image = url.isEmpty
+                  ? ColoredBox(color: colors.placeholder)
+                  : CachedNetworkImage(
+                      imageUrl: url,
+                      fit: BoxFit.cover,
+                      httpHeaders: AppConstants.coverHeaders,
+                      memCacheWidth: 1080,
+                      fadeInDuration: const Duration(milliseconds: 120),
+                      placeholder: (BuildContext context, String _) =>
+                          ColoredBox(color: colors.placeholder),
+                      errorWidget: (BuildContext context, String _, Object _) =>
+                          ColoredBox(color: colors.placeholder),
+                    );
+              return GestureDetector(
+                onTap: () => AppNav.openImageViewer(
+                  context,
+                  event: widget.event,
+                  initialIndex: index,
+                  heroPrefix: 'detail',
+                ),
+                child: index == _page
+                    ? Hero(
+                        tag: FeedPicUrls.heroTag(
+                          widget.event.id,
+                          index,
+                          prefix: 'detail',
+                        ),
+                        child: image,
+                      )
+                    : image,
+              );
+            },
+          ),
+        ),
+        if (pics.length > 1)
+          Positioned(
+            top: 12,
+            right: 12,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: colors.mediaScrim,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                '${_page + 1}/${pics.length}',
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.2,
+                  color: colors.onMedia,
+                ),
               ),
             ),
-        ],
-      ),
-    );
-  }
-
-  /// 配图：和列表一样按固定宽度展示，点开进大图页（同样走容器变换）
-  Widget _buildPics() {
-    return Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      children: <Widget>[
-        for (final (int index, FeedPic pic) in event.pics.indexed)
-          OpenContainer(
-            closedColor: AppTheme.transparent,
-            closedElevation: 0,
-            closedShape: const RoundedRectangleBorder(),
-            openColor: AppTheme.viewerBackground,
-            middleColor: AppTheme.viewerBackground,
-            openBuilder: (BuildContext context, VoidCallback _) =>
-                ImageViewerPage(event: event, initialIndex: index),
-            closedBuilder: (BuildContext context, VoidCallback open) =>
-                GestureDetector(
-                  onTap: open,
-                  child: CoverThumb(url: pic.url, size: 108, crop: false),
-                ),
           ),
       ],
     );

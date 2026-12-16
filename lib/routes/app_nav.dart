@@ -2,9 +2,12 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_theme.dart';
+
 import '../pages/daily/daily_recommend_page.dart';
 import '../components/cover_image.dart';
 import '../pages/follow/event_detail_page.dart';
+import '../pages/follow/image_viewer_page.dart';
 import '../pages/login/login_view.dart';
 import '../pages/playlist/playlist_detail_page.dart';
 import '../pages/playlist/playlist_intro_page.dart';
@@ -43,10 +46,40 @@ class AppNav {
     FeedEvent event, {
     bool atComments = false,
   }) {
-    return openDetail<void>(
-      context,
-      (BuildContext _) =>
-          EventDetailPage(event: event, openAtComments: atComments),
+    // 显式给路由过渡：左上角返回和系统返回走同一段淡入上移
+    return Navigator.of(context).push<void>(
+      PageRouteBuilder<void>(
+        transitionDuration: const Duration(milliseconds: 340),
+        reverseTransitionDuration: const Duration(milliseconds: 300),
+        pageBuilder: (
+          BuildContext context,
+          Animation<double> animation,
+          Animation<double> secondaryAnimation,
+        ) => EventDetailPage(event: event, openAtComments: atComments),
+        transitionsBuilder:
+            (
+              BuildContext context,
+              Animation<double> animation,
+              Animation<double> secondaryAnimation,
+              Widget child,
+            ) {
+              final CurvedAnimation curved = CurvedAnimation(
+                parent: animation,
+                curve: Curves.easeOutCubic,
+                reverseCurve: Curves.easeInCubic,
+              );
+              return FadeTransition(
+                opacity: curved,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: const Offset(0, 0.04),
+                    end: Offset.zero,
+                  ).animate(curved),
+                  child: child,
+                ),
+              );
+            },
+      ),
     );
   }
 
@@ -70,6 +103,54 @@ class AppNav {
     return openDetail<void>(
       context,
       (BuildContext _) => PlaylistDetailPage(playlistId: id, preview: preview),
+    );
+  }
+
+  /// 关注流配图的大图页：透明路由，下滑关闭时能透出下面的列表页。
+  ///
+  /// 以前用 `OpenContainer`：打开动画是没问题，但它是按点击的那张缩略图做
+  /// 关闭变换的——滑到第 N 张再下滑，会反着变回第一张。改成透明 PageRoute
+  /// 后下滑只做自己的位移/淡出，不再绑定某张缩略图。
+  static Future<void> openImageViewer(
+    BuildContext context, {
+    required FeedEvent event,
+    int initialIndex = 0,
+    String heroPrefix = 'feed',
+  }) {
+    return Navigator.of(context).push<void>(
+      PageRouteBuilder<void>(
+        opaque: false,
+        barrierColor: AppTheme.transparent,
+        transitionDuration: const Duration(milliseconds: 340),
+        reverseTransitionDuration: const Duration(milliseconds: 300),
+        pageBuilder:
+            (
+              BuildContext context,
+              Animation<double> animation,
+              Animation<double> secondaryAnimation,
+            ) => ImageViewerPage(
+              event: event,
+              initialIndex: initialIndex,
+              heroPrefix: heroPrefix,
+            ),
+        transitionsBuilder:
+            (
+              BuildContext context,
+              Animation<double> animation,
+              Animation<double> secondaryAnimation,
+              Widget child,
+            ) {
+              // 图片本身的位移/缩放交给 Hero，这里只做整体淡入淡出
+              return FadeTransition(
+                opacity: CurvedAnimation(
+                  parent: animation,
+                  curve: Curves.easeOutCubic,
+                  reverseCurve: Curves.easeInCubic,
+                ),
+                child: child,
+              );
+            },
+      ),
     );
   }
 

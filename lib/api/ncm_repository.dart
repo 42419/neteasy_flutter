@@ -314,10 +314,12 @@ class NcmRepository {
   ///
   /// [threadId] 取自 `event.info.threadId`（形如 `A_EV_2_<动态id>_<用户id>`），
   /// 不是动态 id，不要混用。
+  /// [refresh] 为 true 时带时间戳绕过后端 2 分钟读缓存（下拉刷新用）。
   Future<Result<FeedCommentPage>> eventComments(
     String threadId, {
     int limit = 20,
     int offset = 0,
+    bool refresh = false,
   }) async {
     final Result<Map<String, dynamic>> result = await _api.get(
       NcmEndpoints.commentEvent,
@@ -325,6 +327,7 @@ class NcmRepository {
         'threadId': threadId,
         'limit': '$limit',
         'offset': '$offset',
+        if (refresh) 'timestamp': _stamp,
       },
     );
     return switch (result) {

@@ -31,4 +31,34 @@ void main() {
     // 官方口径是「大于5小时」，正好 5 小时不算
     expect(formatPlaylistDuration(5 * 3600000 + 1), '大于5小时');
   });
+
+  test('formatFeedTime：今天 HH:mm、昨天带「昨天」、更早退回月日', () {
+    final DateTime now = DateTime(2026, 12, 15, 12, 30);
+    expect(
+      formatFeedTime(
+        DateTime(2026, 12, 15, 9, 5).millisecondsSinceEpoch,
+        now: now,
+      ),
+      '09:05',
+    );
+    expect(
+      formatFeedTime(
+        DateTime(2026, 12, 14, 12, 0).millisecondsSinceEpoch,
+        now: now,
+      ),
+      '昨天 12:00',
+    );
+    expect(
+      formatFeedTime(
+        DateTime(2026, 12, 13, 23, 59).millisecondsSinceEpoch,
+        now: now,
+      ),
+      '12月13日',
+    );
+    expect(
+      formatFeedTime(DateTime(2025, 12, 13).millisecondsSinceEpoch, now: now),
+      '2025年12月13日',
+    );
+    expect(formatFeedTime(0, now: now), '');
+  });
 }

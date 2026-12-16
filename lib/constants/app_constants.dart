@@ -126,6 +126,9 @@ class AppConstants {
   // 代码与文件对应关系见图标库的 names.csv，代号即文件名：
   //   awf 分享 / aew 已点赞 / aon 右上角加号
 
+  /// 乐迷团
+  static const String musicFansIcon = 'assets/icons/follow/music_fans.svg';
+
   /// 动态底部的评论、未点赞
   static const String feedCommentIcon = 'assets/icons/comment.svg';
   static const String feedPraiseIcon = 'assets/icons/praise.svg';
@@ -138,6 +141,17 @@ class AppConstants {
 
   /// 大图页左上角的关闭（描边色，靠 srcIn 染白）
   static const String viewerCloseIcon = 'assets/icons/close.svg';
+
+  /// 评论输入框右侧三枚单色图标：表情 / 音乐（带加号）/ 图片
+  static const String commentEmojiIcon =
+      'assets/icons/follow/comment_emoji.svg';
+  static const String commentMusicIcon =
+      'assets/icons/follow/comment_music.svg';
+  static const String commentImageIcon =
+      'assets/icons/follow/comment_image.svg';
+
+  /// 动态详情底栏「收藏」的星星（不是歌单详情页的收藏图标）
+  static const String collectStarIcon = 'assets/icons/follow/star.svg';
 
   // ---------- 歌单详情页 ----------
   // 只在这一个页面用，所以放 assets/icons/playlist/；跨页面共用的图标走上面的目录。
