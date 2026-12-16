@@ -9,7 +9,6 @@ import '../../components/pull_to_refresh.dart';
 import '../../constants/app_constants.dart';
 import '../../stores/feed_comment_store.dart';
 import '../../theme/app_theme.dart';
-import '../../viewmodels/feed_comment.dart';
 import '../../viewmodels/feed_event.dart';
 import 'widgets/comment_section.dart';
 import 'widgets/event_body.dart';
@@ -62,16 +61,21 @@ class _EventDetailViewState extends State<_EventDetailView> {
   /// 顶栏高度（不含状态栏）
   static const double _barHeight = 56;
 
+  /// 评论跳转的滚动时长与曲线，和页面路由的进出场保持同一节奏
+  static const Duration _commentScrollDuration = Duration(milliseconds: 320);
+  static const Curve _commentScrollCurve = Curves.easeOutCubic;
+
   final ScrollController _scroll = ScrollController();
   final GlobalKey _commentsKey = GlobalKey();
+
+  /// 评论首屏还没回来时先记下跳转意图：加载中页面可能还不够高，
+  /// 这时 ensureVisible 会被 maxScrollExtent 卡住，等加载完又没有第二次机会。
+  bool _waitingForComments = false;
 
   @override
   void initState() {
     super.initState();
-    if (widget.openAtComments) {
-      // 评论区标题第一帧就在（内容是加载中），不必等数据回来
-      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToComments());
-    }
+    _waitingForComments = widget.openAtComments;
   }
 
   @override
@@ -80,13 +84,30 @@ class _EventDetailViewState extends State<_EventDetailView> {
     super.dispose();
   }
 
+  /// 点击评论按钮 / 进入评论区时调用；评论还在加载就先等首屏结果。
+  void _requestCommentsScroll() {
+    if (!mounted) {
+      return;
+    }
+    if (context.read<FeedCommentStore>().loading) {
+      _waitingForComments = true;
+      return;
+    }
+    _scrollToComments();
+  }
+
   void _scrollToComments() {
     final BuildContext? target = _commentsKey.currentContext;
     if (!mounted || target == null) {
       return;
     }
-    // 进页就直接落在评论区顶部，不先露一帧正文再滚下去
-    Scrollable.ensureVisible(target, alignment: 0.0, duration: Duration.zero);
+    // 从正文平滑滚到评论区顶部，不再瞬间跳过去
+    Scrollable.ensureVisible(
+      target,
+      alignment: 0.0,
+      duration: _commentScrollDuration,
+      curve: _commentScrollCurve,
+    );
   }
 
   /// 下拉刷新评论：强制绕过缓存；失败保留现有列表并提示
@@ -104,6 +125,11 @@ class _EventDetailViewState extends State<_EventDetailView> {
     final AppColors colors = AppTheme.colorsOf(context);
     final FeedEvent event = widget.event;
     final FeedCommentStore store = context.watch<FeedCommentStore>();
+    if (_waitingForComments && !store.loading) {
+      _waitingForComments = false;
+      // 等这一帧的评论列表排完版，拿到真实的滚动范围再滚
+      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToComments());
+    }
     // 接口没给 total 或有旧值时退回动态本身的评论数
     final int total = store.total > 0 ? store.total : event.commentCount;
     return Scaffold(
@@ -125,25 +151,25 @@ class _EventDetailViewState extends State<_EventDetailView> {
               onRefresh: _refreshComments,
               builder: (BuildContext context, double extraTop) =>
                   CommentAutoLoadMore(
-                    child: SingleChildScrollView(
+                    child: CustomScrollView(
                       controller: _scroll,
                       physics: const BouncingScrollPhysics(
                         parent: AlwaysScrollableScrollPhysics(),
                       ),
-                      padding: EdgeInsets.zero,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: <Widget>[
-                          SizedBox(height: extraTop),
-                          EventBody(event: event),
-                          Padding(
+                      slivers: <Widget>[
+                        SliverToBoxAdapter(child: SizedBox(height: extraTop)),
+                        SliverToBoxAdapter(child: EventBody(event: event)),
+                        SliverToBoxAdapter(
+                          child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             child: Container(
                               height: 0.5,
                               color: colors.divider,
                             ),
                           ),
-                          Column(
+                        ),
+                        SliverToBoxAdapter(
+                          child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: <Widget>[
                               Padding(
@@ -164,14 +190,11 @@ class _EventDetailViewState extends State<_EventDetailView> {
                                 ),
                               ),
                               CommentInputRow(),
-                              CommentThreadList(
-                                onTapComment: (FeedComment _) =>
-                                    showAppToast(context, '查看评论暂未支持'),
-                              ),
                             ],
                           ),
-                        ],
-                      ),
+                        ),
+                        ...buildCommentSlivers(context, store),
+                      ],
                     ),
                   ),
             ),
@@ -182,7 +205,7 @@ class _EventDetailViewState extends State<_EventDetailView> {
             commentCount: event.commentCount,
             onLike: () => showAppToast(context, '点赞暂未支持'),
             onCollect: () => showAppToast(context, '收藏暂未支持'),
-            onComment: _scrollToComments,
+            onComment: _requestCommentsScroll,
           ),
         ],
       ),

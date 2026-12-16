@@ -101,19 +101,16 @@ class ViewerCommentSheet extends StatelessWidget {
                   onRefresh: () => _refresh(context),
                   builder: (BuildContext context, double extraTop) =>
                       CommentAutoLoadMore(
-                        child: SingleChildScrollView(
+                        child: CustomScrollView(
                           physics: const BouncingScrollPhysics(
                             parent: AlwaysScrollableScrollPhysics(),
                           ),
-                          child: Column(
-                            children: <Widget>[
-                              SizedBox(height: extraTop),
-                              CommentThreadList(
-                                onTapComment: (_) =>
-                                    showAppToast(context, '查看评论暂未支持'),
-                              ),
-                            ],
-                          ),
+                          slivers: <Widget>[
+                            SliverToBoxAdapter(
+                              child: SizedBox(height: extraTop),
+                            ),
+                            ...buildCommentSlivers(context, store),
+                          ],
                         ),
                       ),
                 ),

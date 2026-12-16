@@ -244,6 +244,22 @@ void main() {
     store.dispose();
   });
 
+  test('缓存超过上限淘汰最旧条目', () async {
+    for (int i = 0; i < FeedCommentStore.maxCacheEntries + 2; i++) {
+      final FeedCommentStore store = FeedCommentStore(repo, threadId: 't$i');
+      await store.load();
+      store.dispose();
+    }
+
+    expect(FeedCommentStore.cacheCount, FeedCommentStore.maxCacheEntries);
+    expect(FeedCommentStore.isCached('t0'), isFalse, reason: '最旧的条目被淘汰');
+    expect(
+      FeedCommentStore.isCached('t${FeedCommentStore.maxCacheEntries + 1}'),
+      isTrue,
+      reason: '最新写入的条目保留',
+    );
+  });
+
   test('threadId 为空时不发请求', () async {
     final FeedCommentStore store = FeedCommentStore(repo, threadId: '');
 

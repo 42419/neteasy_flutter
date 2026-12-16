@@ -45,19 +45,6 @@ class FollowStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppColors colors = AppTheme.colorsOf(context);
-    final List<Widget> slots = <Widget>[
-      for (final FollowContact contact in contacts)
-        _StripSlot(
-          label: contact.user.displayName,
-          onTap: () => onContact?.call(contact),
-          child: _Avatar(url: contact.user.avatarUrl, size: _avatarSize),
-        ),
-      _StripSlot(
-        label: '全部好友',
-        onTap: onAllFriends,
-        child: const _AllFriendsAvatar(),
-      ),
-    ];
     return SizedBox(
       height: height,
       child: Row(
@@ -74,13 +61,31 @@ class FollowStrip extends StatelessWidget {
             ),
           ],
           Expanded(
-            child: ListView(
+            child: ListView.builder(
               scrollDirection: Axis.horizontal,
+              itemCount: contacts.length + 1,
               padding: EdgeInsets.only(
                 left: showFansGroup ? 0 : AppTheme.pagePadding,
                 right: AppTheme.pagePadding,
               ),
-              children: slots,
+              itemBuilder: (BuildContext context, int index) {
+                if (index == contacts.length) {
+                  return _StripSlot(
+                    label: '全部好友',
+                    onTap: onAllFriends,
+                    child: const _AllFriendsAvatar(),
+                  );
+                }
+                final FollowContact contact = contacts[index];
+                return _StripSlot(
+                  label: contact.user.displayName,
+                  onTap: () => onContact?.call(contact),
+                  child: _Avatar(
+                    url: contact.user.avatarUrl,
+                    size: _avatarSize,
+                  ),
+                );
+              },
             ),
           ),
         ],

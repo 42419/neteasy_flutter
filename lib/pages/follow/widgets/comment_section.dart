@@ -46,9 +46,14 @@ class CommentAutoLoadMore extends StatelessWidget {
       child: NotificationListener<ScrollNotification>(
         onNotification: (ScrollNotification notification) {
           final ScrollMetrics metrics = notification.metrics;
-          if (metrics.axis == Axis.vertical &&
-              metrics.maxScrollExtent > 0 &&
-              metrics.pixels >= metrics.maxScrollExtent - threshold) {
+          if (metrics.axis != Axis.vertical) {
+            return false;
+          }
+          // 短列表（maxScrollExtent == 0）上次翻页失败后，上滑越界也要能重试
+          final bool nearBottom = metrics.maxScrollExtent == 0
+              ? metrics.pixels >= 0
+              : metrics.pixels >= metrics.maxScrollExtent - threshold;
+          if (nearBottom) {
             unawaited(store.loadMore());
           }
           return false;
@@ -59,43 +64,101 @@ class CommentAutoLoadMore extends StatelessWidget {
   }
 }
 
-/// 评论区列表：热评在前、最新在后，状态与分页都读 [FeedCommentStore]。
+/// 生成评论区的 sliver：加载态 / 错误 / 空态 + 懒加载的楼层列表 + 底部翻页状态。
 ///
-/// 动态详情页和「看大图时打开的评论面板」共用这一块；
-/// 加载中/失败/空态都收在这里，翻页交给外层 [CommentAutoLoadMore]。
-class CommentThreadList extends StatelessWidget {
-  const CommentThreadList({super.key, this.onTapComment});
+/// 不要再用非懒加载的 `Column` 一次铺完所有楼层；长列表滚到后面会把所有
+/// 头像、徽章、文字都建进同一棵子树，越滑越卡。外层用 `CustomScrollView`
+/// 接收返回值，配合 `CommentAutoLoadMore` 触底自动翻页。
+List<Widget> buildCommentSlivers(BuildContext context, FeedCommentStore store) {
+  final AppColors colors = AppTheme.colorsOf(context);
+  final List<CommentThread> threads = store.threads;
 
-  /// 点评论内容/楼中楼时回调（占位提示也由这里给）
-  final ValueChanged<FeedComment>? onTapComment;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppColors colors = AppTheme.colorsOf(context);
-    final FeedCommentStore store = context.watch<FeedCommentStore>();
-    final List<CommentThread> threads = store.threads;
-
-    if (store.loading && threads.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 28),
-        child: Center(
-          child: SizedBox(
-            width: 20,
-            height: 20,
-            child: CircularProgressIndicator(strokeWidth: 2),
+  if (store.loading && threads.isEmpty) {
+    return <Widget>[
+      const SliverToBoxAdapter(
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: 28),
+          child: Center(
+            child: SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
           ),
         ),
-      );
-    }
-    if (store.error != null && threads.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-        child: Column(
-          children: <Widget>[
-            Text(store.error!, style: AppTheme.caption(colors)),
-            const SizedBox(height: 8),
-            GestureDetector(
-              onTap: store.load,
+      ),
+    ];
+  }
+  if (store.error != null && threads.isEmpty) {
+    return <Widget>[
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+          child: Column(
+            children: <Widget>[
+              Text(store.error!, style: AppTheme.caption(colors)),
+              const SizedBox(height: 8),
+              GestureDetector(
+                onTap: store.load,
+                behavior: HitTestBehavior.opaque,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
+                  ),
+                  child: Text(
+                    '重试',
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.2,
+                      color: colors.linkText,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ];
+  }
+  if (threads.isEmpty) {
+    return <Widget>[
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 36),
+          child: Center(
+            child: Text(
+              '还没有评论',
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.2,
+                color: colors.textTertiary,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ];
+  }
+
+  final Widget? footer = store.loadingMore
+      ? const Padding(
+          padding: EdgeInsets.symmetric(vertical: 14),
+          child: Center(
+            child: SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          ),
+        )
+      : store.moreError != null
+      ? Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Center(
+            child: GestureDetector(
+              onTap: store.loadMore,
               behavior: HitTestBehavior.opaque,
               child: Padding(
                 padding: const EdgeInsets.symmetric(
@@ -103,76 +166,34 @@ class CommentThreadList extends StatelessWidget {
                   vertical: 4,
                 ),
                 child: Text(
-                  '重试',
+                  '加载失败，点击重试',
                   style: TextStyle(
                     fontSize: 13,
                     height: 1.2,
-                    color: colors.linkText,
+                    color: colors.textSecondary,
                   ),
                 ),
               ),
             ),
-          ],
-        ),
-      );
-    }
-    if (threads.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 36),
-        child: Center(
-          child: Text(
-            '还没有评论',
-            style: TextStyle(
-              fontSize: 13,
-              height: 1.2,
-              color: colors.textTertiary,
-            ),
           ),
-        ),
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        for (final CommentThread thread in threads)
-          CommentThreadTile(
-            thread: thread,
-            onLike: () => showAppToast(context, '点赞暂未支持'),
-            onReply: () => showAppToast(context, '回复暂未支持'),
-            onExpand: () => showAppToast(context, '展开评论暂未支持'),
-          ),
-        // 接近底部时由外层 CommentAutoLoadMore 自动翻页；这里只显示状态，
-        // 正常情况没有可点的「加载更多」按钮
-        if (store.loadingMore)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 14),
-            child: Center(
-              child: SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            ),
-          )
-        else if (store.moreError != null)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Center(
-              child: Text(
-                '加载失败，上滑重试',
-                style: TextStyle(
-                  fontSize: 13,
-                  height: 1.2,
-                  color: colors.textSecondary,
-                ),
-              ),
-            ),
-          ),
-        const SizedBox(height: 8),
-      ],
-    );
-  }
+        )
+      : null;
+  return <Widget>[
+    SliverList.builder(
+      itemCount: threads.length,
+      itemBuilder: (BuildContext context, int index) {
+        final CommentThread thread = threads[index];
+        return CommentThreadTile(
+          thread: thread,
+          onLike: () => showAppToast(context, '点赞暂未支持'),
+          onReply: () => showAppToast(context, '回复暂未支持'),
+          onExpand: () => showAppToast(context, '展开评论暂未支持'),
+        );
+      },
+    ),
+    if (footer != null) SliverToBoxAdapter(child: footer),
+    const SliverToBoxAdapter(child: SizedBox(height: 8)),
+  ];
 }
 
 /// 评论区自带的输入行（动态详情页用）：当前账号头像 + 灰胶囊 + 表情入口。

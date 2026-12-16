@@ -29,14 +29,42 @@ class FeedCommentStore extends ChangeNotifier {
   @visibleForTesting
   static Duration cacheTtl = const Duration(minutes: 2);
 
+  /// 进程内最多保留多少条动态的评论缓存；超出时淘汰最久未更新的
+  static const int maxCacheEntries = 20;
+
   static final Map<String, _CommentCacheEntry> _cache =
       <String, _CommentCacheEntry>{};
 
   @visibleForTesting
   static void clearCache() => _cache.clear();
 
+  @visibleForTesting
+  static bool isCached(String threadId) => _cache.containsKey(threadId);
+
+  @visibleForTesting
+  static int get cacheCount => _cache.length;
+
   static void _writeCache(String threadId, FeedCommentPage page) {
-    _cache[threadId] = _CommentCacheEntry(page, DateTime.now());
+    final DateTime now = DateTime.now();
+    // 过期项没有复用价值，写入时顺手清掉，避免长会话里越积越多
+    _cache.removeWhere(
+      (String _, _CommentCacheEntry entry) => entry.isExpired(now),
+    );
+    _cache[threadId] = _CommentCacheEntry(page, now);
+    while (_cache.length > maxCacheEntries) {
+      String? oldestKey;
+      DateTime? oldestAt;
+      _cache.forEach((String key, _CommentCacheEntry entry) {
+        if (oldestAt == null || entry.savedAt.isBefore(oldestAt!)) {
+          oldestAt = entry.savedAt;
+          oldestKey = key;
+        }
+      });
+      if (oldestKey == null) {
+        break;
+      }
+      _cache.remove(oldestKey);
+    }
   }
 
   final NcmRepository _repo;
