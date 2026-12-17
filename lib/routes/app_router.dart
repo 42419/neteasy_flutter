@@ -24,6 +24,7 @@ import '../stores/home_store.dart';
 import '../stores/player_store.dart';
 import '../stores/profile_store.dart';
 import '../stores/session_store.dart';
+import '../stores/session_bootstrap.dart';
 import '../stores/search_home_cache.dart';
 import '../theme/app_theme.dart';
 import '../api/cookie_store.dart';
@@ -82,7 +83,8 @@ Widget getRootWidget({
   audioHandler.scrobbler = (int songId, int? sourceId, int seconds) async {
     await repo.scrobble(songId, sourceId: sourceId, seconds: seconds);
   };
-  audioHandler.canScrobble = () => api.loggedIn;
+  // 只有账号身份已确认才上报：恢复失败时本地 cookie 仍在，不能拿它继续写听歌记录
+  audioHandler.canScrobble = () => session.loggedIn;
   final PlayerStore player = PlayerStore(audioHandler);
   player.messages.listen((String message) {
     final ScaffoldMessengerState? messenger = _messengerKey.currentState;
@@ -108,24 +110,17 @@ Widget getRootWidget({
     follow.reset();
     follow.load();
   };
-  // 先恢复登录态拿到 uid，再铺快照：已登录时不能把游客快照先铺上去，
-  // 也不能在 restore 前 load，否则会漏掉「我的歌单」。游客快照可以立即铺，
-  // 不用等网络；restore 若恢复成别的身份，hydrate 会校验 uid 并丢弃它。
-  unawaited(() async {
-    if (!api.loggedIn) {
-      home.hydrate(cached);
-    }
-    try {
-      await session.restore();
-    } catch (error) {
-      // 恢复失败按未登录继续，不能把启动流程卡在这里或留下未处理的异常
-      debugPrint('登录态恢复失败：$error');
-    }
-    home.hydrate(cached);
-    home.load();
-    profile.load();
-    follow.load();
-  }());
+  // 有本地凭证时先把账号快照只读铺上；账号接口失败不能当游客清数据，
+  // 由编排器保留 cookie/快照并退避重试，确认结果后才刷新或清理。
+  unawaited(
+    SessionBootstrap(
+      session: session,
+      home: home,
+      cached: cached,
+      loadProfile: profile.load,
+      loadFollow: follow.load,
+    ).start(),
+  );
 
   return MultiProvider(
     providers: [

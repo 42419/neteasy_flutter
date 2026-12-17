@@ -8,6 +8,8 @@ import '../utils/result.dart';
 import '../viewmodels/login_qr.dart';
 import '../viewmodels/user_profile.dart';
 
+enum SessionRestoreState { restoring, authenticated, guest, failed }
+
 /// 登录会话：扫码流程 + 登录态。
 ///
 /// cookie 的读写由 [ApiClient] 负责（构造时从本地恢复，收到 Set-Cookie 就落盘），
@@ -29,7 +31,12 @@ class SessionStore extends ChangeNotifier {
   final ApiClient _api;
 
   UserProfile? _profile;
-  bool _restoring = true;
+  SessionRestoreState _restoreState = SessionRestoreState.restoring;
+  String? _restoreError;
+  Future<void>? _restoreInFlight;
+
+  /// 只认当前身份：扫码成功或登出后，先前在途的恢复结果必须作废
+  int _authEpoch = 0;
   QrLoginState _qrState = QrLoginState.idle;
   Uint8List? _qrBytes;
   String? _qrError;
@@ -39,7 +46,16 @@ class SessionStore extends ChangeNotifier {
   bool _disposed = false;
 
   UserProfile? get profile => _profile;
-  bool get restoring => _restoring;
+  SessionRestoreState get restoreState => _restoreState;
+  bool get restoring => _restoreState == SessionRestoreState.restoring;
+  bool get restoreFailed => _restoreState == SessionRestoreState.failed;
+  String? get restoreError => _restoreError;
+
+  /// 本地有登录凭证；恢复失败时它仍是该账号，不能按游客处理
+  bool get hasLocalLogin => _api.loggedIn;
+
+  /// 有凭证但没确认成功：网络错误不能当成未登录，更不能清掉账号数据
+  bool get authUncertain => restoreFailed && hasLocalLogin;
   bool get loggedIn => _profile != null;
   int? get uid => _profile?.uid;
 
@@ -52,17 +68,72 @@ class SessionStore extends ChangeNotifier {
   /// 登录/登出后通知外部（首页要重新拉每日推荐）
   VoidCallback? onLoginChanged;
 
+  /// 页面里点重试时优先走启动编排器，让它重新应用快照与刷新页面
+  Future<void> Function()? onRetryRestore;
+
+  Future<void> retryRestore() {
+    final Future<void> Function()? retry = onRetryRestore;
+    return retry != null ? retry() : restore();
+  }
+
   /// 冷启动恢复登录态：cookie 已在 ApiClient 里加载好，这里只确认一次。
   ///
   /// 用 `/user/account` 而不是 `/login/status`：后者登录后返回的 uid
   /// 仍是设备游客 id，拿它查用户详情会 404。
-  Future<void> restore() async {
-    final Result<UserProfile?> result = await _repo.accountProfile();
-    if (_disposed) {
-      return;
+  Future<void> restore() {
+    final Future<void>? pending = _restoreInFlight;
+    if (pending != null) {
+      return pending;
     }
-    _profile = result is Ok<UserProfile?> ? result.value : null;
-    _restoring = false;
+    _restoreState = SessionRestoreState.restoring;
+    _restoreError = null;
+    _safeNotify();
+    // 保存并返回 whenComplete 的派生 Future，失败路径由 _restore 全部兜住
+    late final Future<void> tracked;
+    tracked = _restore().whenComplete(() {
+      if (identical(_restoreInFlight, tracked)) {
+        _restoreInFlight = null;
+      }
+    });
+    _restoreInFlight = tracked;
+    return tracked;
+  }
+
+  Future<void> _restore() async {
+    final int epoch = _authEpoch;
+    try {
+      final Result<UserProfile?> result = await _repo.accountProfile();
+      if (_disposed || epoch != _authEpoch) {
+        return;
+      }
+      switch (result) {
+        case Ok(:final UserProfile? value):
+          if (value != null) {
+            _profile = value;
+            _restoreState = SessionRestoreState.authenticated;
+            _restoreError = null;
+          } else {
+            // 服务端明确否认凭证才是未登录；清掉失效 cookie，避免继续带着它请求
+            _profile = null;
+            _restoreState = SessionRestoreState.guest;
+            _restoreError = null;
+            _safeNotify();
+            try {
+              await _api.clearCookies();
+            } catch (error) {
+              debugPrint('清理失效登录凭证失败：$error');
+            }
+            return;
+          }
+        case Err(:final AppError error):
+          _restoreState = SessionRestoreState.failed;
+          _restoreError = error.message;
+      }
+    } catch (error) {
+      debugPrint('登录态恢复失败：$error');
+      _restoreState = SessionRestoreState.failed;
+      _restoreError = '登录态恢复失败，请检查网络后重试';
+    }
     _safeNotify();
   }
 
@@ -159,6 +230,9 @@ class SessionStore extends ChangeNotifier {
             return;
           }
           _profile = profile;
+          _authEpoch++;
+          _restoreState = SessionRestoreState.authenticated;
+          _restoreError = null;
           _qrState = QrLoginState.success;
           _qrError = null;
           _safeNotify();
@@ -201,6 +275,9 @@ class SessionStore extends ChangeNotifier {
       return;
     }
     _profile = null;
+    _authEpoch++;
+    _restoreState = SessionRestoreState.guest;
+    _restoreError = null;
     _generation++;
     _qrState = QrLoginState.idle;
     _qrBytes = null;

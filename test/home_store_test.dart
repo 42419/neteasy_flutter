@@ -300,4 +300,127 @@ void main() {
       store.dispose();
     });
   });
+
+  group('身份待确认的只读预览', () {
+    test('有凭证但身份未确认：可看旧快照，load 不请求不写盘，确认同账号后恢复正式态', () async {
+      final Directory dir = await Directory.systemTemp.createTemp(
+        'neteasy_home_preview_',
+      );
+      final HomeSnapshotStore snapshots = HomeSnapshotStore(
+        directory: () async => dir,
+      );
+      try {
+        final _FakeRepo repo = _FakeRepo();
+        int blockCalls = 0;
+        repo.onBlocks = () async {
+          blockCalls++;
+          return Ok<List<HomeBlock>>(<HomeBlock>[_block('网络区块')]);
+        };
+        int? uid;
+        final HomeStore store = HomeStore(
+          repo,
+          uidProvider: () => uid,
+          snapshotStore: snapshots,
+        );
+        final HomeSnapshot cached = _snapshot(uid: 1);
+
+        store.preview(cached);
+        expect(store.identityUnverified, isTrue);
+        expect(store.blocks.single.title, '旧区块');
+        expect(store.entries.single.title, '旧入口');
+        expect(store.uid, 1);
+        expect(store.loading, isFalse);
+
+        await store.load();
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(blockCalls, 0, reason: '身份未确认不能发首页请求');
+        expect(repo.mineUids, isEmpty, reason: '更不能按错误的 uid 拉我的歌单');
+        expect(store.blocks.single.title, '旧区块');
+        expect(store.identityUnverified, isTrue);
+        expect(store.loading, isFalse);
+        expect(
+          File(
+            '${dir.path}${Platform.pathSeparator}${HomeSnapshotStore.fileName}',
+          ).existsSync(),
+          isFalse,
+          reason: '预览只读，不应写一份临时游客或旧账号快照',
+        );
+
+        uid = 1;
+        store.hydrate(cached);
+        expect(store.identityUnverified, isFalse);
+        expect(store.blocks.single.title, '旧区块');
+        await store.load();
+        expect(blockCalls, 1);
+        expect(store.blocks.single.title, '网络区块');
+        store.dispose();
+      } finally {
+        // HomeStore 的落盘不阻塞页面，等它排队的写入收尾后再删临时目录。
+        await snapshots.clear();
+        await dir.delete(recursive: true);
+      }
+    });
+
+    test('确认后发现已换号：立即清掉旧账号预览与磁盘快照', () async {
+      final Directory dir = await Directory.systemTemp.createTemp(
+        'neteasy_home_preview_mismatch_',
+      );
+      final HomeSnapshotStore snapshots = HomeSnapshotStore(
+        directory: () async => dir,
+      );
+      try {
+        final _FakeRepo repo = _FakeRepo();
+        int? uid;
+        final HomeStore store = HomeStore(
+          repo,
+          uidProvider: () => uid,
+          snapshotStore: snapshots,
+        );
+        final HomeSnapshot cached = _snapshot(uid: 1);
+        await snapshots.save(cached);
+        final File file = File(
+          '${dir.path}${Platform.pathSeparator}${HomeSnapshotStore.fileName}',
+        );
+        expect(file.existsSync(), isTrue);
+
+        store.preview(cached);
+        expect(store.blocks.single.title, '旧区块');
+        uid = 2;
+        store.hydrate(cached);
+
+        expect(store.identityUnverified, isFalse);
+        expect(store.blocks, isEmpty, reason: '新账号不能继续看到旧账号的预览');
+        expect(store.entries, isEmpty);
+        expect(store.myPlaylists, isEmpty);
+        expect(store.uid, isNull);
+        expect(store.loading, isTrue);
+        await _waitForFile(file, present: false, reason: '身份不匹配应清盘');
+        store.dispose();
+      } finally {
+        await snapshots.clear();
+        await dir.delete(recursive: true);
+      }
+    });
+
+    test('游客或没有 uid 的快照不能当作待确认的登录预览', () async {
+      final _FakeRepo repo = _FakeRepo();
+      final HomeStore store = HomeStore(repo, uidProvider: () => null);
+      final HomeSnapshot guest = HomeSnapshot(
+        loggedIn: false,
+        uid: null,
+        nickname: '',
+        dailyCover: '',
+        entries: const <HomeEntry>[],
+        blocks: <HomeBlock>[_block('游客缓存')],
+        ranks: const <Rank>[],
+        myPlaylists: const <Playlist>[],
+      );
+
+      store.preview(guest);
+      expect(store.blocks, isEmpty);
+      expect(store.identityUnverified, isFalse);
+      expect(store.loading, isTrue);
+      store.dispose();
+    });
+  });
 }

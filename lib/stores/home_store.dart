@@ -55,6 +55,9 @@ class HomeStore extends ChangeNotifier {
   int? _uid;
   String _nickname = '';
 
+  /// 冷启动使用磁盘快照预览、尚未确认账号身份；此时禁止网络加载和写盘
+  bool _identityUnverified = false;
+
   /// 每日推荐第一首的封面，用作首张入口卡的底图
   String _dailyCover = '';
   bool _disposed = false;
@@ -82,6 +85,9 @@ class HomeStore extends ChangeNotifier {
   String get dailyCover => _dailyCover;
   bool get loggedIn => _uid != null;
 
+  /// 首页显示的是待确认的本地快照：只读展示，网络结果不能落地也不能覆盖磁盘
+  bool get identityUnverified => _identityUnverified;
+
   /// 首页排行榜展示的卡片数
   static const int homeRankCount = 6;
 
@@ -97,9 +103,29 @@ class HomeStore extends ChangeNotifier {
     // 快照整体属于一个身份：只比登录态会让换号后的新账号看到旧账号的榜单与入口，
     // 游客之间虽然没有 uid，但同样不能把旧快照留给下一位登录用户。
     if (snapshot.loggedIn != (uid != null) || snapshot.uid != uid) {
+      // 身份已确认不匹配：立即移除待确认预览，不能继续把旧账号内容留在屏幕上
+      _resetContent();
       unawaited(_clearSnapshot());
+      _safeNotify();
       return;
     }
+    _identityUnverified = false;
+    _applySnapshot(snapshot);
+  }
+
+  /// 冷启动先展示本地登录快照，不等账号接口；内容只读，等 [hydrate] 确认后才可刷新写盘。
+  void preview(HomeSnapshot? snapshot) {
+    if (snapshot == null ||
+        snapshot.isEmpty ||
+        !snapshot.loggedIn ||
+        snapshot.uid == null) {
+      return;
+    }
+    _identityUnverified = true;
+    _applySnapshot(snapshot);
+  }
+
+  void _applySnapshot(HomeSnapshot snapshot) {
     _blocks = snapshot.blocks;
     _ranks = snapshot.ranks;
     _entries = snapshot.entries;
@@ -107,6 +133,8 @@ class HomeStore extends ChangeNotifier {
     _dailyCover = snapshot.dailyCover;
     _nickname = snapshot.nickname;
     _uid = snapshot.uid;
+    _error = null;
+    _refreshError = null;
     _loading = false;
     _safeNotify();
   }
@@ -130,6 +158,7 @@ class HomeStore extends ChangeNotifier {
     _error = null;
     _refreshError = null;
     _loading = true;
+    _identityUnverified = false;
   }
 
   /// 登录态变化时同步丢掉上一个身份的全部首页数据与待落盘快照。
@@ -143,7 +172,7 @@ class HomeStore extends ChangeNotifier {
   /// 把这次成功的结果落盘，下次冷启动直接铺。失败不影响当前会话。
   void _persist() {
     final HomeSnapshotStore? store = _snapshotStore;
-    if (store == null || _blocks.isEmpty) {
+    if (store == null || _blocks.isEmpty || _identityUnverified) {
       return;
     }
     unawaited(
@@ -165,6 +194,10 @@ class HomeStore extends ChangeNotifier {
 
   /// 拉首页所需数据。下拉刷新、首次进入、登录状态变化都走这里。
   Future<void> load() async {
+    // 凭证尚未确认时任何网络结果都不能当作当前账号的数据，更不能写快照
+    if (_identityUnverified) {
+      return;
+    }
     final int generation = ++_generation;
     final int? uid = uidProvider?.call();
     final String nickname = nicknameProvider?.call() ?? '';

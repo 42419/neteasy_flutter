@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neteasy_flutter/api/api_client.dart';
 import 'package:neteasy_flutter/api/ncm_repository.dart';
@@ -60,7 +62,7 @@ void main() {
     store.dispose();
   });
 
-  test('恢复失败不抛，按未登录处理', () async {
+  test('没有本地凭证时恢复失败按游客处理，不进入待确认态', () async {
     final _FakeRepo repo = _FakeRepo();
     repo.onAccount = () async => const Err<UserProfile?>(AppError('未登录'));
     final SessionStore store = SessionStore(repo, ApiClient());
@@ -69,6 +71,9 @@ void main() {
 
     expect(store.loggedIn, isFalse);
     expect(store.restoring, isFalse);
+    expect(store.restoreFailed, isTrue);
+    expect(store.authUncertain, isFalse);
+    expect(store.restoreError, '未登录');
 
     store.dispose();
   });
@@ -174,6 +179,103 @@ void main() {
     expect(store.uid, 42);
     expect(store.qrError, isNull);
     expect(loginChanged, 1);
+    store.dispose();
+  });
+
+  test('有本地凭证但接口失败：保留凭证与错误，重试成功后才确认身份', () async {
+    final _FakeRepo repo = _FakeRepo();
+    repo.onAccount = () async => const Err<UserProfile?>(AppError('网络不可用'));
+    final ApiClient api = ApiClient(
+      initialCookies: const <String, String>{'MUSIC_U': 'token'},
+    );
+    final SessionStore store = SessionStore(repo, api);
+
+    await store.restore();
+
+    expect(store.restoreState, SessionRestoreState.failed);
+    expect(store.restoring, isFalse);
+    expect(store.restoreFailed, isTrue);
+    expect(store.authUncertain, isTrue);
+    expect(store.restoreError, '网络不可用');
+    expect(store.loggedIn, isFalse);
+    expect(store.uid, isNull);
+    expect(api.loggedIn, isTrue, reason: '请求失败不能把本地凭证清掉');
+
+    repo.onAccount = () async =>
+        const Ok<UserProfile?>(UserProfile(uid: 42, nickname: '小满'));
+    await store.retryRestore();
+
+    expect(store.restoreState, SessionRestoreState.authenticated);
+    expect(store.restoring, isFalse);
+    expect(store.restoreFailed, isFalse);
+    expect(store.authUncertain, isFalse);
+    expect(store.restoreError, isNull);
+    expect(store.loggedIn, isTrue);
+    expect(store.uid, 42);
+    expect(api.loggedIn, isTrue);
+
+    store.dispose();
+  });
+
+  test('恢复抛异常也归入待确认失败态，不把凭证丢掉', () async {
+    final _FakeRepo repo = _FakeRepo();
+    repo.onAccount = () async => throw StateError('解析异常');
+    final ApiClient api = ApiClient(
+      initialCookies: const <String, String>{'MUSIC_U': 'token'},
+    );
+    final SessionStore store = SessionStore(repo, api);
+
+    await store.restore();
+
+    expect(store.restoreFailed, isTrue);
+    expect(store.authUncertain, isTrue);
+    expect(store.restoreError, contains('检查网络'));
+    expect(api.loggedIn, isTrue);
+
+    store.dispose();
+  });
+
+  test('服务端明确返回未登录：归入游客并清除失效凭证', () async {
+    final _FakeRepo repo = _FakeRepo();
+    repo.onAccount = () async => const Ok<UserProfile?>(null);
+    final ApiClient api = ApiClient(
+      initialCookies: const <String, String>{'MUSIC_U': 'expired'},
+    );
+    final SessionStore store = SessionStore(repo, api);
+
+    await store.restore();
+
+    expect(store.restoreState, SessionRestoreState.guest);
+    expect(store.restoreFailed, isFalse);
+    expect(store.authUncertain, isFalse);
+    expect(store.loggedIn, isFalse);
+    expect(api.loggedIn, isFalse, reason: '服务端否认凭证后不能再携带它请求');
+    expect(api.cookies.containsKey('MUSIC_U'), isFalse);
+
+    store.dispose();
+  });
+
+  test('恢复请求返回前已经登出：迟到结果不能再把会话写成已登录', () async {
+    final _FakeRepo repo = _FakeRepo();
+    final Completer<Result<UserProfile?>> gate =
+        Completer<Result<UserProfile?>>();
+    repo.onAccount = () => gate.future;
+    final ApiClient api = ApiClient(
+      initialCookies: const <String, String>{'MUSIC_U': 'token'},
+    );
+    final SessionStore store = SessionStore(repo, api);
+
+    final Future<void> restoring = store.restore();
+    await Future<void>.microtask(() {});
+    await store.logout();
+    gate.complete(const Ok<UserProfile?>(UserProfile(uid: 42, nickname: '小满')));
+    await restoring;
+
+    expect(store.restoreState, SessionRestoreState.guest);
+    expect(store.loggedIn, isFalse);
+    expect(store.profile, isNull);
+    expect(api.loggedIn, isFalse);
+
     store.dispose();
   });
 }

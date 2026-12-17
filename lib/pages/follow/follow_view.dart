@@ -87,6 +87,14 @@ class _FollowViewState extends State<FollowView> {
       if (session.restoring) {
         return const Center(child: CircularProgressIndicator(strokeWidth: 2.5));
       }
+      if (session.authUncertain) {
+        return ErrorRetry(
+          message: session.restoreError ?? '登录态恢复失败，请重试',
+          onRetry: session.retryRestore,
+          style: AppTheme.caption(colors),
+          spacing: 12,
+        );
+      }
       return SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         child: FollowGuestState(onLogin: _openLogin),

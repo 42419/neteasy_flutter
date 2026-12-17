@@ -99,7 +99,20 @@ class _ProfileViewState extends State<ProfileView> {
     final ProfileStore store = context.watch<ProfileStore>();
     final ProfileSummary? data = store.data;
 
-    if (!session.loggedIn && !session.restoring) {
+    if (!session.loggedIn) {
+      if (session.restoring) {
+        return const Center(child: CircularProgressIndicator(strokeWidth: 2.5));
+      }
+      if (session.authUncertain) {
+        return SafeArea(
+          child: ErrorRetry(
+            message: session.restoreError ?? '登录态恢复失败，请重试',
+            onRetry: session.retryRestore,
+            style: AppTheme.caption(colors),
+            spacing: 12,
+          ),
+        );
+      }
       return SafeArea(child: _buildLoginEntry(context));
     }
     if (data == null) {
