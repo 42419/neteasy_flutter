@@ -29,16 +29,17 @@ class MiniPlayerBodyInset extends StatelessWidget {
     final bool visible = context.select<PlayerStore, bool>(
       (PlayerStore player) => player.current != null,
     );
-    if (!visible) {
-      return child;
-    }
     final MediaQueryData media = MediaQuery.of(context);
+    // 根节点始终是 MediaQuery：首曲出现时若从直接返回 child 改成包一层，
+    // 子树会被整体重建，正在浏览的列表就会丢滚动位置跳回顶部。
     return MediaQuery(
-      data: media.copyWith(
-        padding: media.padding.copyWith(
-          bottom: media.padding.bottom + MiniPlayerBar.scrimFadeHeight,
-        ),
-      ),
+      data: visible
+          ? media.copyWith(
+              padding: media.padding.copyWith(
+                bottom: media.padding.bottom + MiniPlayerBar.scrimFadeHeight,
+              ),
+            )
+          : media,
       child: child,
     );
   }
