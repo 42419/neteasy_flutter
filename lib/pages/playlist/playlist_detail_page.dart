@@ -266,6 +266,7 @@ class _PlaylistDetailViewState extends State<_PlaylistDetailView> {
         pinned: true,
         delegate: PlaylistHeaderDelegate(
           statusBarHeight: MediaQuery.paddingOf(context).top,
+          brightness: Theme.of(context).brightness,
           coverUrl: coverUrl,
           likedMusic: liked,
           subscribed: subscribed,

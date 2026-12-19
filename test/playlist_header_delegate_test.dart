@@ -2,6 +2,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neteasy_flutter/constants/app_constants.dart';
+import 'package:neteasy_flutter/pages/playlist/widgets/playlist_play_all_bar.dart';
 import 'package:neteasy_flutter/pages/playlist/widgets/playlist_header_delegate.dart';
 import 'package:neteasy_flutter/theme/app_theme.dart';
 
@@ -18,6 +19,7 @@ void main() {
     int? commentCount,
     int? subscribedCount,
     TextScaler? textScaler,
+    Brightness brightness = Brightness.light,
   }) async {
     final ValueNotifier<double> pullDown = ValueNotifier<double>(0);
     addTearDown(pullDown.dispose);
@@ -39,6 +41,7 @@ void main() {
                 pinned: true,
                 delegate: PlaylistHeaderDelegate(
                   statusBarHeight: 24,
+                  brightness: brightness,
                   coverUrl: '',
                   likedMusic: likedMusic,
                   subscribed: subscribed,
@@ -172,5 +175,97 @@ void main() {
     await tester.tap(label);
     await tester.pump();
     expect(collects, 0);
+  });
+
+  testWidgets('明暗模式切换时「播放全部」行与底色立即跟随，不用等滑动', (WidgetTester tester) async {
+    final ValueNotifier<double> pullDown = ValueNotifier<double>(0);
+    addTearDown(pullDown.dispose);
+
+    Widget app(ThemeMode mode) {
+      final Brightness brightness = mode == ThemeMode.dark
+          ? Brightness.dark
+          : Brightness.light;
+      return MaterialApp(
+        theme: AppTheme.light(),
+        darkTheme: AppTheme.dark(),
+        themeMode: mode,
+        themeAnimationDuration: Duration.zero,
+        home: Scaffold(
+          body: CustomScrollView(
+            slivers: <Widget>[
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: PlaylistHeaderDelegate(
+                  statusBarHeight: 24,
+                  brightness: brightness,
+                  coverUrl: '',
+                  likedMusic: true,
+                  subscribed: false,
+                  themeColor: null,
+                  title: '我喜欢的音乐',
+                  creatorName: '测试用户',
+                  creatorAvatarUrl: '',
+                  description: '',
+                  playCount: 0,
+                  tag: '',
+                  shareCount: 1,
+                  commentCount: 2,
+                  subscribedCount: 3,
+                  subtitle: '126首',
+                  onBack: () {},
+                  onSearch: () {},
+                  onMore: () {},
+                  onShare: () {},
+                  onComment: () {},
+                  onCollect: () {},
+                  onDescription: () {},
+                  onPlayAll: () {},
+                  onFilter: () {},
+                  onDownload: () {},
+                  onMultiSelect: () {},
+                  pullDown: pullDown,
+                ),
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 400)),
+            ],
+          ),
+        ),
+      );
+    }
+
+    Color? titleColor(WidgetTester tester) =>
+        tester.widget<Text>(find.text('播放全部')).style?.color;
+    Color? sheetColor(WidgetTester tester) {
+      final DecoratedBox box = tester.widget<DecoratedBox>(
+        find
+            .ancestor(
+              of: find.byType(PlaylistPlayAllBar),
+              matching: find.byType(DecoratedBox),
+            )
+            .first,
+      );
+      return (box.decoration as BoxDecoration).color;
+    }
+
+    await tester.pumpWidget(app(ThemeMode.light));
+    expect(titleColor(tester), AppColors.light.textPrimary);
+    expect(sheetColor(tester), PlaylistColors.light.pageBackground);
+
+    // 只切系统主题，不做任何滚动。
+    await tester.pumpWidget(app(ThemeMode.dark));
+    await tester.pump();
+    expect(titleColor(tester), AppColors.dark.textPrimary);
+    expect(
+      sheetColor(tester),
+      PlaylistColors.dark.pageBackground,
+      reason: '播放全部行的底色必须跟着换，不能停在浅色',
+    );
+
+    // 再切回浅色同样立即生效。
+    await tester.pumpWidget(app(ThemeMode.light));
+    await tester.pump();
+    expect(titleColor(tester), AppColors.light.textPrimary);
+    expect(sheetColor(tester), PlaylistColors.light.pageBackground);
+    expect(tester.takeException(), isNull);
   });
 }

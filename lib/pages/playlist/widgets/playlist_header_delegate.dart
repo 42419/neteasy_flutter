@@ -22,6 +22,7 @@ import 'playlist_play_all_bar.dart';
 class PlaylistHeaderDelegate extends SliverPersistentHeaderDelegate {
   PlaylistHeaderDelegate({
     required this.statusBarHeight,
+    required this.brightness,
     required this.coverUrl,
     required this.likedMusic,
     required this.subscribed,
@@ -51,6 +52,12 @@ class PlaylistHeaderDelegate extends SliverPersistentHeaderDelegate {
   });
 
   final double statusBarHeight;
+
+  /// 当前主题明暗。这个 delegate 会缓存整棵头部子树（顶栏、头部信息、
+  /// 「播放全部」行），明暗切换时必须进 [shouldRebuild]，否则只有直接依赖
+  /// Theme 的子组件会换色，外层底色仍停在旧主题，出现白字压浅底的错位，
+  /// 要滚动触发重新 layout 才恢复。
+  final Brightness brightness;
 
   /// 头部封面：普通歌单=歌单封面；我喜欢的音乐=第一首歌封面（再叠白心）
   final String coverUrl;
@@ -263,6 +270,7 @@ class PlaylistHeaderDelegate extends SliverPersistentHeaderDelegate {
   @override
   bool shouldRebuild(covariant PlaylistHeaderDelegate oldDelegate) {
     return oldDelegate.statusBarHeight != statusBarHeight ||
+        oldDelegate.brightness != brightness ||
         oldDelegate.coverUrl != coverUrl ||
         oldDelegate.likedMusic != likedMusic ||
         oldDelegate.subscribed != subscribed ||
