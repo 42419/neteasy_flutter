@@ -26,6 +26,10 @@ class PlaylistDetailStore extends ChangeNotifier {
   /// 与后端 GET 缓存（2 分钟）对齐，重复进出歌单不再重复拉大响应
   static const Duration cacheTtl = Duration(minutes: 2);
 
+  /// 每个详情可能带 1000 首歌，缓存不能只靠 TTL：过期项要清掉，
+  /// 总条数也要有上限，否则连续逛大歌单会把旧详情一直留在内存里。
+  static const int maxCacheEntries = 4;
+
   static final Map<int, _CacheEntry> _cache = <int, _CacheEntry>{};
 
   int? _id;
@@ -117,8 +121,8 @@ class PlaylistDetailStore extends ChangeNotifier {
     _moreFuture = null;
     final int generation = ++_generation;
 
-    final _CacheEntry? cached = refresh ? null : _cache[playlistId];
-    if (cached != null && !cached.isExpired) {
+    final _CacheEntry? cached = refresh ? null : _takeCacheHit(playlistId);
+    if (cached != null) {
       _detail = cached.detail;
       _songs = cached.detail.songs;
       _visible = math.min(pageSize, _songs.length);
@@ -187,7 +191,7 @@ class PlaylistDetailStore extends ChangeNotifier {
           ? math.min(pageSize, _songs.length)
           : math.min(_visible, _songs.length);
     }
-    _cache[playlistId] = _CacheEntry(detail, DateTime.now());
+    _storeCache(playlistId, detail);
     _safeNotify();
     return true;
   }
@@ -367,6 +371,45 @@ class PlaylistDetailStore extends ChangeNotifier {
   /// 登录态变化时清空，单测之间也用它：收藏态与歌曲列表不能跨账号复用。
   static void clearCache() {
     _cache.clear();
+  }
+
+  /// 取命中并把该歌单移到 LRU 队尾；过期的条目顺手清掉，不再等到下次访问。
+  static _CacheEntry? _takeCacheHit(int playlistId) {
+    _removeExpired();
+    final _CacheEntry? entry = _cache.remove(playlistId);
+    if (entry != null) {
+      _cache[playlistId] = entry;
+    }
+    return entry;
+  }
+
+  /// 刚加载的当前歌单放在队尾，超上限时从最旧的其他歌单开始淘汰。
+  static void _storeCache(int playlistId, PlaylistDetail detail) {
+    _removeExpired();
+    _cache.remove(playlistId);
+    _cache[playlistId] = _CacheEntry(detail, DateTime.now());
+    while (_cache.length > maxCacheEntries) {
+      _cache.remove(_cache.keys.first);
+    }
+  }
+
+  static void _removeExpired() {
+    _cache.removeWhere((_, _CacheEntry entry) => entry.isExpired);
+  }
+
+  @visibleForTesting
+  static int get cacheLengthForTesting => _cache.length;
+
+  /// 单测用：把现有缓存全部标记为已过期，避免真的等 2 分钟。
+  @visibleForTesting
+  static void expireCacheForTesting() {
+    final DateTime expiredAt = DateTime.now().subtract(
+      cacheTtl + const Duration(seconds: 1),
+    );
+    for (final int id in _cache.keys.toList()) {
+      final _CacheEntry entry = _cache[id]!;
+      _cache[id] = _CacheEntry(entry.detail, expiredAt);
+    }
   }
 
   void _safeNotify() {

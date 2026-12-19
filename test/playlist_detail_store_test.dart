@@ -60,6 +60,61 @@ void main() {
     expect(server.detailCount, detailCount);
     expect(second.detail, isNotNull);
   });
+
+  test('缓存有 LRU 上限：命中移到队尾，新歌单只淘汰最旧的一条', () async {
+    final _Server server = _Server();
+    for (int id = 1; id <= PlaylistDetailStore.maxCacheEntries; id += 1) {
+      await PlaylistDetailStore(_repo(server)).load(id);
+    }
+    expect(server.detailCount, PlaylistDetailStore.maxCacheEntries);
+    expect(
+      PlaylistDetailStore.cacheLengthForTesting,
+      PlaylistDetailStore.maxCacheEntries,
+    );
+
+    // 1 命中后移到队尾，最旧的变成 2
+    await PlaylistDetailStore(_repo(server)).load(1);
+    expect(server.detailCount, PlaylistDetailStore.maxCacheEntries);
+
+    await PlaylistDetailStore(_repo(server)).load(99);
+    expect(server.detailCount, PlaylistDetailStore.maxCacheEntries + 1);
+    expect(
+      PlaylistDetailStore.cacheLengthForTesting,
+      PlaylistDetailStore.maxCacheEntries,
+    );
+
+    await PlaylistDetailStore(_repo(server)).load(1);
+    expect(
+      server.detailCount,
+      PlaylistDetailStore.maxCacheEntries + 1,
+      reason: '1 刚命中过，不能被新歌单挤掉',
+    );
+    await PlaylistDetailStore(_repo(server)).load(2);
+    expect(
+      server.detailCount,
+      PlaylistDetailStore.maxCacheEntries + 2,
+      reason: '2 是最旧的，已被淘汰',
+    );
+  });
+
+  test('TTL 过期项在访问缓存时清掉，不占 LRU 名额', () async {
+    final _Server server = _Server();
+    await PlaylistDetailStore(_repo(server)).load(1);
+    await PlaylistDetailStore(_repo(server)).load(2);
+    PlaylistDetailStore.expireCacheForTesting();
+    expect(PlaylistDetailStore.cacheLengthForTesting, 2);
+
+    await PlaylistDetailStore(_repo(server)).load(3);
+    expect(
+      PlaylistDetailStore.cacheLengthForTesting,
+      1,
+      reason: '两个过期条目先被清掉，只剩刚加载的 3',
+    );
+    expect(server.detailCount, 3);
+
+    await PlaylistDetailStore(_repo(server)).load(1);
+    expect(server.detailCount, 4, reason: '过期项不会命中');
+  });
   test('refresh 成功后仍停在下拉前滚到的位置，不会缩回第一页', () async {
     final _Server server = _Server();
     final PlaylistDetailStore store = PlaylistDetailStore(_repo(server));
