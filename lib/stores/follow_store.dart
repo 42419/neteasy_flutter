@@ -29,6 +29,7 @@ class FollowStore extends ChangeNotifier {
   List<FeedEvent> _events = const <FeedEvent>[];
   List<FollowContact> _contacts = const <FollowContact>[];
   bool _loading = false;
+  bool _loaded = false;
   String? _error;
   String? _refreshError;
 
@@ -43,6 +44,10 @@ class FollowStore extends ChangeNotifier {
 
   /// 只有首次加载（还没有内容）才置 true，之后刷新保留旧内容
   bool get loading => _loading;
+
+  /// 是否完成过一次登录态下的加载（成功、空列表或失败都算）。
+  /// 页面据此区分「还没拉过 / 首次加载中 → 骨架」与「拉过但确实没有动态 → 空态」。
+  bool get loaded => _loaded;
 
   /// 只在完全没有数据时才有值
   String? get error => _error;
@@ -89,6 +94,7 @@ class FollowStore extends ChangeNotifier {
       _events = const <FeedEvent>[];
       _contacts = const <FollowContact>[];
       _loading = false;
+      _loaded = false;
       _error = null;
       _refreshError = null;
       _safeNotify();
@@ -97,8 +103,12 @@ class FollowStore extends ChangeNotifier {
 
     final int generation = ++_generation;
     _refreshError = null;
-    if (_events.isEmpty) {
+    // 首次加载（以及上次失败后的重试）才回骨架；空列表加载完成后下拉刷新
+    // 要继续显示空态，不能把 loaded 清掉又闪回骨架。
+    final bool firstLoad = !_loaded || _error != null;
+    if (_events.isEmpty && firstLoad) {
       _loading = true;
+      _loaded = false;
       _error = null;
       _safeNotify();
     }
@@ -133,6 +143,7 @@ class FollowStore extends ChangeNotifier {
       _contacts = contacts.value;
     }
     _loading = false;
+    _loaded = true;
     _safeNotify();
   }
 
@@ -142,6 +153,7 @@ class FollowStore extends ChangeNotifier {
     _events = const <FeedEvent>[];
     _contacts = const <FollowContact>[];
     _loading = false;
+    _loaded = false;
     _error = null;
     _refreshError = null;
     _safeNotify();

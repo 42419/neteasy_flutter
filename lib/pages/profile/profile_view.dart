@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../components/app_toast.dart';
+import '../../components/cross_fade_switcher.dart';
 import '../../components/empty_hint.dart';
 import '../../components/error_retry.dart';
 import '../../components/pull_to_refresh.dart';
@@ -18,6 +19,7 @@ import 'widgets/profile_list_tools.dart';
 import 'widgets/profile_login_entry.dart';
 import 'widgets/profile_playlist_list.dart';
 import 'widgets/profile_quick_entries.dart';
+import 'widgets/profile_skeleton.dart';
 import 'widgets/profile_tab_bar.dart';
 import 'widgets/profile_top_bar.dart';
 
@@ -47,10 +49,50 @@ class _ProfileViewState extends State<ProfileView> {
   ///
   /// 「播客 / 笔记」时 PageView 不在树里；回到「音乐」时按当前小标签重建，
   /// 免得选中了「收藏」却因为 PageController 回到初始页而显示「近期」。
-  PageController _listPageController = PageController();
+  /// keepPage 固定 false：页码始终由 _listTab + initialPage 显式决定，
+  /// 不依赖 PageStorage 自动恢复（切账号 / 骨架期点选后它可能还是旧页）。
+  PageController _listPageController = PageController(keepPage: false);
+
+  /// 每次重建 PageController 都 +1，用作 PageView 的 key（PageStorageKey）：
+  /// 强制新 PageView 按 initialPage 重新起步，同时把页码的 PageStorage
+  /// 命名空间换成新的。快速「真实 → 骨架 → 真实」时上一棵 NestedScrollView
+  /// 可能借 GlobalKey 复用，旧 PageView element 会带着旧 position（第 0 页）
+  /// 活下来，只换 controller 的 initialPage 并不生效。
+  int _listPageEpoch = 0;
 
   /// 滚动距离：模糊背景平移、顶部工具栏折叠与变色都看它
-  final ScrollController _scrollController = ScrollController();
+  final _HandoffScrollController _scrollController = _HandoffScrollController();
+
+  /// 骨架页单独用的滚动控制器与吸顶 handle。
+  /// 交叉淡出时骨架和真实页会同时挂载，共用同一个 controller / handle
+  /// 会让一个位置被两个 Viewport 同时占用，直接触发框架断言。
+  final _HandoffScrollController _skeletonScrollController =
+      _HandoffScrollController();
+  final SliverOverlapAbsorberHandle _skeletonPinnedHeaderHandle =
+      SliverOverlapAbsorberHandle();
+
+  /// 两棵 NestedScrollView 的 state：外层偏移走 controller 的 handOff，
+  /// 内层 controller 是它内部创建的，只能等新树挂载后从 state 上取出来交接。
+  final GlobalKey<NestedScrollViewState> _scrollViewKey =
+      GlobalKey<NestedScrollViewState>();
+  final GlobalKey<NestedScrollViewState> _skeletonScrollViewKey =
+      GlobalKey<NestedScrollViewState>();
+
+  /// 当前这一帧显示的是骨架（true）还是真实页（false）。过渡期以新进来的
+  /// 那层为准，顶栏 / 背景的 [_scrollOffset] 据此挑选主 controller，
+  /// 不能固定先读真实页：反方向切换时它会停在旧偏移上。
+  bool _showSkeleton = true;
+
+  /// 滚动手势可能来自真实页或骨架页；顶栏和背景都要跟着当前在滚的那棵
+  late final Listenable _scrollListenable = Listenable.merge(<Listenable>[
+    _scrollController,
+    _skeletonScrollController,
+  ]);
+  late final Listenable _backdropListenable = Listenable.merge(<Listenable>[
+    _scrollController,
+    _skeletonScrollController,
+    _extraTop,
+  ]);
 
   /// 下拉刷新悬停时内容被垫下去的距离。背景是固定在滚动视图后面的，
   /// 要把这段也算进平移量，否则内容被推下去、背景留在原地，头部下沿会露出一条页面底色
@@ -97,8 +139,10 @@ class _ProfileViewState extends State<ProfileView> {
   void dispose() {
     _listPageController.dispose();
     _scrollController.dispose();
+    _skeletonScrollController.dispose();
     _extraTop.dispose();
     _pinnedHeaderHandle.dispose();
+    _skeletonPinnedHeaderHandle.dispose();
     super.dispose();
   }
 
@@ -110,9 +154,6 @@ class _ProfileViewState extends State<ProfileView> {
     final ProfileSummary? data = store.data;
 
     if (!session.loggedIn) {
-      if (session.restoring) {
-        return const Center(child: CircularProgressIndicator(strokeWidth: 2.5));
-      }
       if (session.authUncertain) {
         return SafeArea(
           child: ErrorRetry(
@@ -123,29 +164,34 @@ class _ProfileViewState extends State<ProfileView> {
           ),
         );
       }
-      return SafeArea(child: _buildLoginEntry(context));
-    }
-    if (data == null) {
-      if (store.error != null) {
-        return SafeArea(
-          child: ErrorRetry(
-            message: store.error!,
-            onRetry: store.load,
-            style: AppTheme.caption(colors),
-            spacing: 12,
-          ),
-        );
+      if (!session.restoring) {
+        return SafeArea(child: _buildLoginEntry(context));
       }
-      return const Center(child: CircularProgressIndicator(strokeWidth: 2.5));
+      // 还在恢复登录态：不知道会落到哪个账号，先按骨架页占位，
+      // 不能整页空白 + 转圈；头像、昵称和统计等身份确认后再铺真数据。
+    }
+    if (session.loggedIn && data == null && store.error != null) {
+      return SafeArea(
+        child: ErrorRetry(
+          message: store.error!,
+          onRetry: store.load,
+          style: AppTheme.caption(colors),
+          spacing: 12,
+        ),
+      );
     }
 
-    final UserProfile user = data.user;
+    // 恢复中即使 store 里残留了上一账号的数据也不能铺；等 session 确认后再用。
+    final ProfileSummary? pageData = session.loggedIn ? data : null;
+    _showSkeleton = pageData == null;
+    final UserProfile? user = pageData?.user;
     final ProfileColors profileColors = AppTheme.profileOf(context);
     final bool darkTheme = Theme.of(context).brightness == Brightness.dark;
     // 状态栏 + 工具栏的总高。必须在这里（SafeArea 外面）取：
     // SafeArea 会把里面的 MediaQuery 顶部边距清零
     final double barBottom =
         MediaQuery.paddingOf(context).top + ProfileTopBar.height;
+    final String avatarUrl = user?.avatarUrl ?? '';
 
     final Widget page = Stack(
       children: <Widget>[
@@ -157,13 +203,10 @@ class _ProfileViewState extends State<ProfileView> {
           right: 0,
           height: ProfileBlurBackdrop.height,
           child: AnimatedBuilder(
-            animation: Listenable.merge(<Listenable>[
-              _scrollController,
-              _extraTop,
-            ]),
+            animation: _backdropListenable,
             // RepaintBoundary：模糊只画一次，滚动时只是整层平移
             child: RepaintBoundary(
-              child: ProfileBlurBackdrop(avatarUrl: user.avatarUrl),
+              child: ProfileBlurBackdrop(avatarUrl: avatarUrl),
             ),
             builder: (BuildContext context, Widget? child) =>
                 Transform.translate(
@@ -180,7 +223,7 @@ class _ProfileViewState extends State<ProfileView> {
           right: 0,
           height: barBottom,
           child: AnimatedBuilder(
-            animation: _scrollController,
+            animation: _scrollListenable,
             builder: (BuildContext context, Widget? child) {
               final double p = _barProgress(barBottom);
               // 只变 alpha，不插值 RGB；否则中间会混出偏暗的颜色。
@@ -194,12 +237,12 @@ class _ProfileViewState extends State<ProfileView> {
             children: <Widget>[
               // 工具栏常驻；折叠只看滚动距离，颜色随背景下沿划过工具栏渐变
               AnimatedBuilder(
-                animation: _scrollController,
+                animation: _scrollListenable,
                 builder: (BuildContext context, Widget? child) {
                   final double p = _barProgress(barBottom);
                   return ProfileTopBar(
                     user: user,
-                    collapsed: _scrollOffset > _collapseOffset,
+                    collapsed: user != null && _scrollOffset > _collapseOffset,
                     color: Color.lerp(
                       profileColors.onHeader,
                       colors.textPrimary,
@@ -221,12 +264,14 @@ class _ProfileViewState extends State<ProfileView> {
                   // 在里面几乎看不见，固定用头部的白字色
                   indicatorColor: profileColors.onHeader,
                   builder: (BuildContext context, double extraTop) =>
-                      _buildScrollView(
-                        context,
-                        data: data,
-                        user: user,
-                        extraTop: extraTop,
-                        headerHeight: ProfileBlurBackdrop.sheetTop - barBottom,
+                      CrossFadeSwitcher(
+                        child: _buildScrollView(
+                          context,
+                          data: pageData,
+                          extraTop: extraTop,
+                          headerHeight:
+                              ProfileBlurBackdrop.sheetTop - barBottom,
+                        ),
                       ),
                 ),
               ),
@@ -238,7 +283,7 @@ class _ProfileViewState extends State<ProfileView> {
 
     // 状态栏图标跟着头部走：头部还罩在状态栏上就用白图标，滚走后再按主题换
     return AnimatedBuilder(
-      animation: _scrollController,
+      animation: _scrollListenable,
       child: page,
       builder: (BuildContext context, Widget? child) =>
           AnnotatedRegion<SystemUiOverlayStyle>(
@@ -259,15 +304,59 @@ class _ProfileViewState extends State<ProfileView> {
 
   Widget _buildScrollView(
     BuildContext context, {
-    required ProfileSummary data,
-    required UserProfile user,
+    required ProfileSummary? data,
     required double extraTop,
     required double headerHeight,
   }) {
+    final double bottomPadding = MediaQuery.paddingOf(context).bottom + 16;
+    if (data == null) {
+      // 真实页 → 骨架（切账号恢复中）：把当前真实页的偏移交给骨架，
+      // 让淡出的旧页和淡入的骨架从同一位置开始。
+      if (_scrollController.hasClients &&
+          !_skeletonScrollController.hasClients) {
+        _skeletonScrollController.handOff(_scrollController.offset);
+        _scheduleInnerHandoff(
+          _skeletonScrollViewKey,
+          _innerOffsetOf(_scrollViewKey),
+        );
+      }
+      return ProfileSkeletonScroll(
+        nestedScrollKey: _skeletonScrollViewKey,
+        controller: _skeletonScrollController,
+        extraTop: extraTop,
+        headerHeight: headerHeight,
+        bottomPadding: bottomPadding,
+        overlapHandle: _skeletonPinnedHeaderHandle,
+        selectedTab: _tab,
+        selectedListTab: _listTab,
+        onSelectTab: _selectTab,
+        onSelectListTab: _selectListTab,
+        onQuickEntry: _onQuickEntry,
+      );
+    }
+    // 骨架 → 真实页：骨架已经滚到哪，真实页就从哪开始，避免过渡首帧回顶、
+    // 两层错位淡入（两者用独立 controller，必须显式交接）。
+    if (!_scrollController.hasClients && _skeletonScrollController.hasClients) {
+      _scrollController.handOff(_skeletonScrollController.offset);
+      _scheduleInnerHandoff(
+        _scrollViewKey,
+        _innerOffsetOf(_skeletonScrollViewKey),
+      );
+    }
+    // 真实页滑到别的歌单页（_listTab 跟着变）后进恢复态、期间又没点小标签：
+    // PageView 卸载期间 controller 的 initialPage 还是旧值，重建前要按当前
+    // _listTab 对齐，否则标签显示「收藏」、列表却回到「近期」。
+    if (!_listPageController.hasClients &&
+        _listPageController.initialPage != _listTab) {
+      _listPageController.dispose();
+      _listPageController = PageController(initialPage: _listTab, keepPage: false);
+      _listPageEpoch += 1;
+    }
+    final ProfileSummary summary = data;
+    final UserProfile user = summary.user;
     final bool showListTools = _tab == 0;
     final double pinnedHeaderHeight =
         ProfileTabBar.height + (showListTools ? ProfileListTools.height : 0);
-    final double bottomPadding = MediaQuery.paddingOf(context).bottom + 16;
 
     final Widget body;
     if (_tab == 0) {
@@ -275,6 +364,7 @@ class _ProfileViewState extends State<ProfileView> {
       // CustomScrollView，行用 SliverFixedExtentList 懒构建。外层 NestedScrollView
       // 负责把头部滚走、把吸顶标签栏钉住。
       body = PageView.builder(
+        key: PageStorageKey<String>('profile-list-page-$_listPageEpoch'),
         controller: _listPageController,
         itemCount: 3,
         onPageChanged: _onListPageChanged,
@@ -282,7 +372,7 @@ class _ProfileViewState extends State<ProfileView> {
           storageKey: PageStorageKey<String>(
             'profile-playlist-$_listScrollEpoch-$index',
           ),
-          data: data,
+          data: summary,
           user: user,
           index: index,
           bottomPadding: bottomPadding,
@@ -310,6 +400,7 @@ class _ProfileViewState extends State<ProfileView> {
     }
 
     return NestedScrollView(
+      key: _scrollViewKey,
       controller: _scrollController,
       physics: const BouncingScrollPhysics(
         parent: AlwaysScrollableScrollPhysics(),
@@ -326,7 +417,7 @@ class _ProfileViewState extends State<ProfileView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    ProfileIdentity(user: user, data: data),
+                    ProfileIdentity(user: user, data: summary),
                     const Spacer(),
                     ProfileQuickEntries(onTapEntry: _onQuickEntry),
                     // 快捷入口到面板顶边约 25dp（70px ÷ 2.81）
@@ -351,7 +442,7 @@ class _ProfileViewState extends State<ProfileView> {
                       ProfileTabBar(selected: _tab, onSelect: _selectTab),
                       if (showListTools)
                         ProfileListTools(
-                          data: data,
+                          data: summary,
                           selected: _listTab,
                           onSelect: _selectListTab,
                         ),
@@ -378,7 +469,11 @@ class _ProfileViewState extends State<ProfileView> {
     _listScrollEpoch += 1;
     if (index == 0) {
       _listPageController.dispose();
-      _listPageController = PageController(initialPage: _listTab);
+      _listPageController = PageController(
+        initialPage: _listTab,
+        keepPage: false,
+      );
+      _listPageEpoch += 1;
     }
     setState(() => _tab = index);
   }
@@ -388,13 +483,20 @@ class _ProfileViewState extends State<ProfileView> {
       return;
     }
     setState(() => _listTab = index);
-    if (_listPageController.hasClients) {
+    // 真实页在挂且不在淡出时才让横向 PageView 跟过去；骨架期（或真实页
+    // 正在淡出、旧 PageView 还挂着）不能把动画打到旧 controller 上，
+    // 直接按新选中项重建，等真实页再次挂载时直接落在选中的小标签。
+    if (!_showSkeleton && _listPageController.hasClients) {
       _listPageController.animateToPage(
         index,
         duration: const Duration(milliseconds: 220),
         curve: Curves.easeOutCubic,
       );
+      return;
     }
+    _listPageController.dispose();
+    _listPageController = PageController(initialPage: index, keepPage: false);
+    _listPageEpoch += 1;
   }
 
   void _onListPageChanged(int index) {
@@ -406,14 +508,39 @@ class _ProfileViewState extends State<ProfileView> {
   /// 主标签内容高度不同（音乐有长列表，播客 / 笔记是空态），
   /// 切回时旧的滚动偏移可能失效；先回到顶部。
   void _resetScroll() {
-    if (_scrollController.hasClients) {
-      _scrollController.jumpTo(0);
+    // 过渡期只跳当前这层：把正在淡出的旧层也 jumpTo(0) 会让它在交叉淡化
+    // 过程中突然回顶，像闪了一下。
+    final List<ScrollController> controllers = _showSkeleton
+        ? <ScrollController>[_skeletonScrollController, _scrollController]
+        : <ScrollController>[_scrollController, _skeletonScrollController];
+    for (final ScrollController controller in controllers) {
+      if (controller.hasClients) {
+        controller.jumpTo(0);
+        break;
+      }
     }
   }
 
-  /// 当前滚动偏移；还没挂上 clients 时按 0 算
-  double get _scrollOffset =>
-      _scrollController.hasClients ? _scrollController.offset : 0;
+  /// 当前生效那一层的滚动偏移；还没挂上 clients 时退到另一层，再不行按 0。
+  ///
+  /// 过渡期两棵树同时挂着：骨架 → 真实时以真实页为准（两者已通过 handOff
+  /// 对齐），真实 → 骨架时以骨架为准；只认一个 controller 的话，切换首帧
+  /// 顶栏 / 背景会从旧偏移跳回 0。
+  double get _scrollOffset {
+    final ScrollController primary = _showSkeleton
+        ? _skeletonScrollController
+        : _scrollController;
+    final ScrollController fallback = _showSkeleton
+        ? _scrollController
+        : _skeletonScrollController;
+    if (primary.hasClients) {
+      return primary.offset;
+    }
+    if (fallback.hasClients) {
+      return fallback.offset;
+    }
+    return 0;
+  }
 
   void _onQuickEntry(String label) => _toast('$label暂未支持');
 
@@ -430,4 +557,70 @@ class _ProfileViewState extends State<ProfileView> {
   }
 
   void _toast(String message) => showAppToast(context, message);
+
+  /// 读 NestedScrollView 内层列表的偏移；横向翻页时可能同时挂着两页，
+  /// ScrollController.offset 只允许单个 position，此时放弃交接（回顶）。
+  double _innerOffsetOf(GlobalKey<NestedScrollViewState> key) {
+    final ScrollController? inner = key.currentState?.innerController;
+    if (inner == null || inner.positions.length != 1) {
+      return 0;
+    }
+    return inner.offset;
+  }
+
+  /// 骨架与真实页交接内层滚动位置。外层偏移在 build 里通过 handOff 交给了
+  /// 新 NestedScrollView 的 initialScrollOffset；内层 controller 由
+  /// NestedScrollView 内部持有，只能等新树挂载完的第一帧再跳过去。
+  /// 这一帧新层透明度还是 0，用户看不到跳动。
+  void _scheduleInnerHandoff(
+    GlobalKey<NestedScrollViewState> targetKey,
+    double offset,
+  ) {
+    if (offset <= 0) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final NestedScrollViewState? state = targetKey.currentState;
+      if (state == null || !mounted) {
+        return;
+      }
+      final ScrollController inner = state.innerController;
+      if (inner.positions.length != 1) {
+        return;
+      }
+      final ScrollPosition position = inner.positions.single;
+      if (!position.hasContentDimensions) {
+        return;
+      }
+      // 目标列表比骨架短时不能硬跳到越界偏移，否则整段淡入都在回弹。
+      final double max = position.maxScrollExtent > 0 ? position.maxScrollExtent : 0;
+      final double target = offset.clamp(0.0, max).toDouble();
+      if (position.pixels != target) {
+        inner.jumpTo(target);
+      }
+    });
+  }
+}
+
+/// 骨架与真实页交接时用的滚动控制器：可以先把另一棵树的偏移「交接」进来，
+/// NestedScrollView 初始化外层位置时会读 controller.initialScrollOffset，
+/// 新页第一次挂载就从交接值起步，而不是从 0 开始（顶栏 / 背景不会跳回顶部）。
+/// 内层 controller 由 NestedScrollView 内部持有，只能挂载后另行 jumpTo。
+class _HandoffScrollController extends ScrollController {
+  double _handoffOffset = 0;
+
+  void handOff(double offset) {
+    _handoffOffset = offset;
+  }
+
+  @override
+  double get initialScrollOffset => _handoffOffset;
+
+  @override
+  void attach(ScrollPosition position) {
+    super.attach(position);
+    // 交接值只对这次挂载生效。之后从错误页 / 登录入口等没有显式 handOff
+    // 的路径重新挂载时回到 0，不能沿用上一次交接的旧偏移。
+    _handoffOffset = 0;
+  }
 }

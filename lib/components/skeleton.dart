@@ -56,11 +56,16 @@ class SkeletonBone extends StatelessWidget {
     required this.width,
     required this.height,
     this.radius = 4,
+    this.color,
   });
 
   final double width;
   final double height;
   final double radius;
+
+  /// 覆盖默认的 [AppColors.placeholder]：压在深色头部上时用半透明白，
+  /// 不能用浅色主题的灰块。
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -68,7 +73,7 @@ class SkeletonBone extends StatelessWidget {
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: AppTheme.colorsOf(context).placeholder,
+        color: color ?? AppTheme.colorsOf(context).placeholder,
         borderRadius: BorderRadius.circular(radius),
       ),
     );

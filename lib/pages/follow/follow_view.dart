@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../components/app_toast.dart';
+import '../../components/cross_fade_switcher.dart';
 import '../../components/error_retry.dart';
 import '../../components/pull_to_refresh.dart';
 import '../../routes/app_nav.dart';
@@ -11,6 +12,7 @@ import '../../theme/app_theme.dart';
 import '../../viewmodels/feed_event.dart';
 import '../search/search_page.dart';
 import 'widgets/follow_feed_item.dart';
+import 'widgets/follow_skeleton.dart';
 import 'widgets/follow_states.dart';
 import 'widgets/follow_strip.dart';
 import 'widgets/follow_tabs.dart';
@@ -71,7 +73,13 @@ class _FollowViewState extends State<FollowView> {
             onSearch: () => SearchPage.open(context),
             onCompose: () => _toast('发布动态暂未支持'),
           ),
-          Expanded(child: _buildBody(context, session, store, colors)),
+          // 骨架 → 真实内容、恢复中 → 游客/错误都走交叉淡入淡出，不能硬切。
+          // 标签和顶栏在骨架与真实页里是同一套组件，重叠过渡时不会闪动。
+          Expanded(
+            child: CrossFadeSwitcher(
+              child: _buildBody(context, session, store, colors),
+            ),
+          ),
         ],
       ),
     );
@@ -85,7 +93,8 @@ class _FollowViewState extends State<FollowView> {
   ) {
     if (!session.loggedIn) {
       if (session.restoring) {
-        return const Center(child: CircularProgressIndicator(strokeWidth: 2.5));
+        // 恢复登录态时还不知道会不会登录：先铺骨架，固定标签照常显示。
+        return _buildSkeleton();
       }
       if (session.authUncertain) {
         return ErrorRetry(
@@ -100,9 +109,6 @@ class _FollowViewState extends State<FollowView> {
         child: FollowGuestState(onLogin: _openLogin),
       );
     }
-    if (store.loading) {
-      return const Center(child: CircularProgressIndicator(strokeWidth: 2.5));
-    }
     final String? error = store.error;
     if (error != null && store.events.isEmpty) {
       return ErrorRetry(
@@ -111,6 +117,10 @@ class _FollowViewState extends State<FollowView> {
         style: AppTheme.caption(colors),
         spacing: 12,
       );
+    }
+    // 首次加载（还没完成过一次请求）也走骨架：不能先闪一帧「没有动态」的空态。
+    if (store.loading || !store.loaded) {
+      return _buildSkeleton();
     }
 
     final List<FeedEvent> visible = FollowStore.visibleOf(
@@ -179,6 +189,20 @@ class _FollowViewState extends State<FollowView> {
             child: SizedBox(height: MediaQuery.paddingOf(context).bottom + 8),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildSkeleton() {
+    // 交叉淡出时骨架和真实列表会同时挂载；真实列表没有显式 controller，
+    // 会继承路由级 PrimaryScrollController。骨架若也继承，两个 Scrollable
+    // 会同时挂到同一个 controller 上，任何读 offset 的消费者都会触发断言，
+    // 所以骨架单独禁用继承（真实列表的默认行为保持不变）。
+    return PrimaryScrollController.none(
+      child: FollowSkeleton(
+        onRefresh: _refresh,
+        selectedTab: _tab,
+        onSelectTab: (int index) => setState(() => _tab = index),
       ),
     );
   }

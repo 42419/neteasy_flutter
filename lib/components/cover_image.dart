@@ -19,6 +19,8 @@ class CoverImage extends StatelessWidget {
     required this.url,
     this.logicalWidth = 150,
     this.crop = true,
+    this.placeholderColor,
+    this.fadeInDuration = const Duration(milliseconds: 100),
   });
 
   final String url;
@@ -33,12 +35,21 @@ class CoverImage extends StatelessWidget {
   ///   配合 `BoxFit.contain` **不裁任何边**（动态配图用）
   final bool crop;
 
+  /// 图没到时的底色。默认用主题的 placeholder；压在深色模糊头部上时
+  /// 传头部底色，图片加载前就不会先闪一块浅灰。
+  final Color? placeholderColor;
+
+  /// 图片加载完成后的淡入时长。默认 100ms；大面积模糊背景图可以放慢，
+  /// 避免颜色块一下子出现。
+  final Duration fadeInDuration;
+
   @override
   Widget build(BuildContext context) {
     final AppColors colors = AppTheme.colorsOf(context);
+    final Color placeholder = placeholderColor ?? colors.placeholder;
     final String normalized = normalizeCoverUrl(url);
     if (normalized.isEmpty) {
-      return ColoredBox(color: colors.placeholder);
+      return ColoredBox(color: placeholder);
     }
     final int preset = presets(logicalWidth);
     final String fullUrl = displayUrl(
@@ -51,7 +62,7 @@ class CoverImage extends StatelessWidget {
       fit: StackFit.expand,
       children: <Widget>[
         // 底层灰色：图没到、加载失败时都露这一层
-        ColoredBox(color: colors.placeholder),
+        ColoredBox(color: placeholder),
         CachedNetworkImage(
           imageUrl: fullUrl,
           // 不裁剪时用 contain：等比缩略图装进容器，多出来的地方留底色
@@ -59,7 +70,7 @@ class CoverImage extends StatelessWidget {
           memCacheWidth: preset,
           maxWidthDiskCache: preset,
           httpHeaders: AppConstants.coverHeaders,
-          fadeInDuration: const Duration(milliseconds: 100),
+          fadeInDuration: fadeInDuration,
           placeholder: (BuildContext context, String url) =>
               const SizedBox.shrink(),
           errorWidget: (BuildContext context, String url, Object error) {

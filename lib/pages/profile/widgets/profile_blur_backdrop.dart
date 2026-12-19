@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../components/cover_image.dart';
+import '../../../components/cross_fade_switcher.dart';
 import '../../../theme/app_theme.dart';
 
 /// 「我的」页顶部的模糊头像背景。
@@ -41,6 +42,14 @@ class ProfileBlurBackdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ProfileColors profileColors = AppTheme.profileOf(context);
+    // 只有空白字符的地址也按没有头像处理，别让 opacity=1 配一块浅灰占位。
+    final bool hasAvatar = CoverImage.normalizeCoverUrl(avatarUrl).isNotEmpty;
+    final bool reduceMotion =
+        (MediaQuery.maybeReduceMotionOf(context) ?? false) ||
+        (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+    final Duration avatarFade = reduceMotion
+        ? Duration.zero
+        : CrossFadeSwitcher.defaultDuration;
     const double total = overscrollMargin + height;
     // 渐变铺在「越界余量 + 背景」整段上，所以停靠点要换算成这一整段里的比例
     const double holdStop = (overscrollMargin + sheetTop * _scrimHold) / total;
@@ -65,20 +74,37 @@ class ProfileBlurBackdrop extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: <Widget>[
-                  if (avatarUrl.isEmpty)
-                    ColoredBox(color: profileColors.headerFallback)
-                  else
-                    ImageFiltered(
-                      // mirror：边缘按镜像取样。默认情况下边缘外按透明算，
-                      // 图片靠边的一段会越来越淡，露出页面底色，头部下沿就发白
-                      imageFilter: ui.ImageFilter.blur(
-                        sigmaX: 100,
-                        sigmaY: 100,
-                        tileMode: ui.TileMode.mirror,
-                      ),
-                      // 背景只需要一团颜色，要个小图就够，不必把整张头像下下来
-                      child: CoverImage(url: avatarUrl, logicalWidth: 40),
-                    ),
+                  // 头部底色常驻打底：骨架期还没有头像，数据到达后头像图
+                  // 在里面淡入，加载慢或失败也只是保持这块深色，不会闪灰。
+                  ColoredBox(color: profileColors.headerFallback),
+                  // 骨架 → 真实数据时背景不能直接换色：头像模糊层和内容区的
+                  // 交叉淡入同步（320ms）从透明淡到不透明。头像图还没回来时
+                  // 外层先走完也没关系——CoverImage 的占位色就是这块头部底色，
+                  // 图片到了再按 fadeInDuration 淡入，不会出现硬切。
+                  AnimatedOpacity(
+                    key: const ValueKey<String>('profile-backdrop-avatar'),
+                    opacity: hasAvatar ? 1 : 0,
+                    duration: avatarFade,
+                    curve: Curves.easeOut,
+                    child: !hasAvatar
+                        ? const SizedBox.shrink()
+                        : ImageFiltered(
+                            // mirror：边缘按镜像取样。默认情况下边缘外按透明算，
+                            // 图片靠边的一段会越来越淡，露出页面底色，头部下沿就发白
+                            imageFilter: ui.ImageFilter.blur(
+                              sigmaX: 100,
+                              sigmaY: 100,
+                              tileMode: ui.TileMode.mirror,
+                            ),
+                            // 背景只需要一团颜色，要个小图就够，不必把整张头像下下来
+                            child: CoverImage(
+                              url: avatarUrl,
+                              logicalWidth: 40,
+                              placeholderColor: profileColors.headerFallback,
+                              fadeInDuration: avatarFade,
+                            ),
+                          ),
+                  ),
                   DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(

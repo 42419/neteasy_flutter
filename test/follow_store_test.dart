@@ -193,7 +193,11 @@ void main() {
     expect(store.error, isNotNull);
 
     fail = false;
-    await store.load();
+    final Future<void> retry = store.load();
+    expect(store.loading, isTrue, reason: '失败后重试要回到骨架加载态');
+    expect(store.loaded, isFalse);
+    expect(store.error, isNull, reason: '重试开始就清掉错误页，改由骨架承接');
+    await retry;
     expect(store.error, isNull);
     expect(store.events, hasLength(1));
 
@@ -217,6 +221,54 @@ void main() {
 
     expect(store.events, isEmpty);
     expect(store.contacts, isEmpty);
+    expect(store.loaded, isFalse);
+  });
+
+  test('首次加载前 loaded=false；空结果也置 true；reset 清回 false', () async {
+    final FollowStore store = FollowStore(
+      _repo(
+        onEvent: (String? lasttime) => _page(const <Map<String, dynamic>>[]),
+      ),
+      loggedInProvider: () => true,
+    );
+    expect(store.loaded, isFalse);
+
+    await store.load();
+
+    expect(store.events, isEmpty);
+    expect(store.loaded, isTrue, reason: '空列表也是加载完成，页面不能一直停在骨架');
+
+    store.reset();
+    expect(store.loaded, isFalse);
+  });
+
+  test('空列表加载完成后下拉刷新：保持空态，不回骨架', () async {
+    int calls = 0;
+    final FollowStore store = FollowStore(
+      _repo(
+        onEvent: (String? lasttime) {
+          calls += 1;
+          return _page(const <Map<String, dynamic>>[]);
+        },
+      ),
+      loggedInProvider: () => true,
+    );
+    await store.load();
+    expect(store.loaded, isTrue);
+    expect(store.loading, isFalse);
+
+    // 页面在 loading || !loaded 时显示骨架。空列表下拉刷新刚开始、请求还没
+    // 回来时也必须保持空态，否则每次刷新都会闪回骨架再淡回空态。
+    final Future<void> refresh = store.load();
+    expect(store.loading, isFalse, reason: '空态刷新不应把页面拉回骨架');
+    expect(store.loaded, isTrue);
+    expect(store.error, isNull);
+    await refresh;
+
+    expect(calls, 2);
+    expect(store.events, isEmpty);
+    expect(store.loaded, isTrue);
+    expect(store.loading, isFalse);
   });
 }
 

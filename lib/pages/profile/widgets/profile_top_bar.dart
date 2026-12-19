@@ -16,7 +16,7 @@ import '../../search/search_page.dart';
 ///
 /// 颜色由外面传：工具栏压在深色模糊头部上时是白的，头部滚走后要换回正文色，
 /// 这个渐变取决于滚动距离，页面算好再传进来。
-class ProfileTopBar extends StatelessWidget {
+class ProfileTopBar extends StatefulWidget {
   const ProfileTopBar({
     super.key,
     required this.user,
@@ -25,7 +25,8 @@ class ProfileTopBar extends StatelessWidget {
     required this.mutedColor,
   });
 
-  final UserProfile user;
+  /// 冷启动骨架期还没有用户资料：中间保持「+ 添加状态」，不画折叠后的头像昵称。
+  final UserProfile? user;
 
   /// 头像区已滚出视口：中间换成小头像 + 昵称
   final bool collapsed;
@@ -40,10 +41,42 @@ class ProfileTopBar extends StatelessWidget {
   static const double height = 56;
 
   @override
+  State<ProfileTopBar> createState() => _ProfileTopBarState();
+}
+
+class _ProfileTopBarState extends State<ProfileTopBar> {
+  /// 每翻一次「折叠 / 未折叠」就换一个 key：A→B→A 回切时如果复用旧 key，
+  /// 还没退场的同 key 旧条目会和当前 child 撞 key（Duplicate keys found）。
+  int _toggle = 0;
+  late bool _showCollapsed;
+
+  bool get _collapsedTarget => widget.collapsed && widget.user != null;
+
+  @override
+  void initState() {
+    super.initState();
+    _showCollapsed = _collapsedTarget;
+  }
+
+  @override
+  void didUpdateWidget(covariant ProfileTopBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final bool next = _collapsedTarget;
+    if (next != _showCollapsed) {
+      _showCollapsed = next;
+      _toggle += 1;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final AppColors colors = AppTheme.colorsOf(context);
+    final UserProfile? user = widget.user;
+    final bool collapsed = _showCollapsed;
+    final Color color = widget.color;
+    final Color mutedColor = widget.mutedColor;
     return SizedBox(
-      height: height,
+      height: ProfileTopBar.height,
       child: Stack(
         children: <Widget>[
           Align(
@@ -66,9 +99,9 @@ class ProfileTopBar extends StatelessWidget {
             alignment: Alignment.center,
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 160),
-              child: collapsed
+              child: collapsed && user != null
                   ? Row(
-                      key: const ValueKey<String>('collapsed'),
+                      key: ValueKey<String>('collapsed-$_toggle'),
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
                         ClipOval(
@@ -97,7 +130,7 @@ class ProfileTopBar extends StatelessWidget {
                       ],
                     )
                   : TextButton(
-                      key: const ValueKey<String>('expanded'),
+                      key: ValueKey<String>('expanded-$_toggle'),
                       onPressed: () {},
                       child: Text(
                         '+ 添加状态',

@@ -1,6 +1,7 @@
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../components/skeleton.dart';
 import '../../../constants/app_constants.dart';
 import '../../../theme/app_theme.dart';
 import '../../../viewmodels/profile_summary.dart';
@@ -15,14 +16,23 @@ class ProfileListTools extends StatelessWidget {
     required this.data,
     required this.selected,
     required this.onSelect,
+    this.loading = false,
+    this.animation,
   });
 
-  final ProfileSummary data;
+  /// 首次加载时为 null：标签和图标照常显示，只有计数画骨架。
+  final ProfileSummary? data;
 
   /// 0 近期 / 1 创建 / 2 收藏
   final int selected;
 
   final ValueChanged<int> onSelect;
+
+  /// 计数还没拿到：在「创建 / 收藏」右上角铺 7×8 的骨架块。
+  final bool loading;
+
+  /// 骨架扫光动画；null 时退化成静态灰块。
+  final Animation<double>? animation;
 
   /// 吸顶区域里的固定高度，和 [ProfileTabBar] 一起钉住。
   static const double height = 45;
@@ -66,16 +76,20 @@ class ProfileListTools extends StatelessWidget {
               const SizedBox(width: 22),
               _ListTab(
                 label: '创建',
-                count: data.createdPlaylists,
+                count: data?.createdPlaylists,
                 selected: selected == 1,
                 onTap: () => onSelect(1),
+                loading: loading,
+                animation: animation,
               ),
               const SizedBox(width: 22),
               _ListTab(
                 label: '收藏',
-                count: data.collectedPlaylists,
+                count: data?.collectedPlaylists,
                 selected: selected == 2,
                 onTap: () => onSelect(2),
+                loading: loading,
+                animation: animation,
               ),
               const Spacer(),
               // Icon(Icons.tune_rounded, size: 18, color: colors.textSecondary),
@@ -105,12 +119,16 @@ class _ListTab extends StatelessWidget {
     required this.count,
     required this.selected,
     required this.onTap,
+    this.loading = false,
+    this.animation,
   });
 
   final String label;
   final int? count;
   final bool selected;
   final VoidCallback onTap;
+  final bool loading;
+  final Animation<double>? animation;
 
   @override
   Widget build(BuildContext context) {
@@ -131,7 +149,15 @@ class _ListTab extends StatelessWidget {
               color: selected ? colors.textPrimary : colors.textSecondary,
             ),
           ),
-          if (total != null && total > 0)
+          if (loading)
+            Padding(
+              padding: const EdgeInsets.only(left: 3, top: 1),
+              child: Shimmer(
+                animation: animation,
+                child: const SkeletonBone(width: 7, height: 8, radius: 2),
+              ),
+            )
+          else if (total != null && total > 0)
             Padding(
               padding: const EdgeInsets.only(left: 1),
               child: Text(
