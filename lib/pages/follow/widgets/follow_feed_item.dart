@@ -253,7 +253,6 @@ class FollowFeedItem extends StatelessWidget {
                     event.pics.take(9).length,
                     columns,
                   ),
-                  memCacheWidth: 600,
                 ),
               ),
           ],

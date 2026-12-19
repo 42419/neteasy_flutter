@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:extended_image/extended_image.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -55,6 +57,11 @@ class _ImageViewerPageState extends State<ImageViewerPage>
   /// 每页的失败重试次数：作为图片 key 的一部分，重建状态重新加载
   final Map<int, int> _retries = <int, int>{};
 
+  /// 已创建过的原图 provider：原图还在下载/解码时退出页面，
+  /// ExtendedImage 的 clearMemoryCacheWhenDispose 只看到 pending 不会 evict；
+  /// 这里兜底清掉，避免加载完成后那张大图留在 imageCache 里。
+  final Set<ImageProvider<Object>> _originProviders = <ImageProvider<Object>>{};
+
   late final ExtendedPageController _pageController;
 
   /// 滑动退出时的状态：Hero 退场动画要靠它拿当前拖拽的位移与缩放
@@ -92,6 +99,9 @@ class _ImageViewerPageState extends State<ImageViewerPage>
 
   @override
   void dispose() {
+    for (final ImageProvider<Object> provider in _originProviders) {
+      unawaited(provider.evict());
+    }
     _doubleTapController.dispose();
     _pageController.dispose();
     _chromeOpacity.dispose();
@@ -201,10 +211,25 @@ class _ImageViewerPageState extends State<ImageViewerPage>
     } else {
       // 预览 URL 和列表、详情图集同一个（1080x0，等比原图），磁盘缓存直接命中；
       // 只有点「原图」才取原文件
-      final CachedNetworkImageProvider provider = CachedNetworkImageProvider(
-        url,
-        headers: AppConstants.coverHeaders,
-      );
+      final CachedNetworkImageProvider networkProvider =
+          CachedNetworkImageProvider(url, headers: AppConstants.coverHeaders);
+      // 原图可能是 4000×6000（RGBA 约 96MB），不能整张留在默认 100MB
+      // 的 imageCache 里。按屏宽 2 倍像素解码（保留 4× 手势缩放的一半
+      // 细节），离开页面时再清掉这一份内存缓存；预览图仍由磁盘/列表缓存复用。
+      final int originDecodeWidth =
+          (MediaQuery.sizeOf(context).width *
+                  MediaQuery.devicePixelRatioOf(context) *
+                  2)
+              .round();
+      final ImageProvider<Object> provider = useOrigin
+          ? ResizeImage(
+              networkProvider,
+              width: originDecodeWidth > 0 ? originDecodeWidth : 1,
+            )
+          : networkProvider;
+      if (useOrigin) {
+        _originProviders.add(provider);
+      }
       content = ExtendedImage(
         key: ValueKey<String>(
           '$index-${_retries[index] ?? 0}-${useOrigin ? 'origin' : 'preview'}-$url',
@@ -213,6 +238,7 @@ class _ImageViewerPageState extends State<ImageViewerPage>
         fit: BoxFit.contain,
         mode: ExtendedImageMode.gesture,
         enableSlideOutPage: true,
+        clearMemoryCacheWhenDispose: true,
         loadStateChanged: (ExtendedImageState state) =>
             _onLoadState(state, index: index, pic: pic, useOrigin: useOrigin),
         initGestureConfigHandler: (ExtendedImageState state) => GestureConfig(
