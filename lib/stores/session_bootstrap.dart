@@ -41,6 +41,8 @@ class SessionBootstrap {
   int _retryIndex = 0;
   bool _started = false;
   bool _disposed = false;
+  bool _paused = false;
+  bool _retryPending = false;
   Future<void>? _active;
 
   /// 同步铺好能确定的启动内容，再等一次账号确认；失败会自行退避重试。
@@ -116,6 +118,7 @@ class SessionBootstrap {
       case SessionRestoreState.guest:
         _cancelRetry();
         _retryIndex = 0;
+        _retryPending = false;
         // 已确认身份：把待确认预览转为正式内容，或清掉不匹配/已失效的登录快照。
         home.hydrate(cached);
         home.load();
@@ -128,6 +131,7 @@ class SessionBootstrap {
         } else {
           // 请求没成功但本地本就没有凭证：只是游客数据拉取失败，按游客重试加载即可。
           _cancelRetry();
+          _retryPending = false;
           home.hydrate(cached);
           home.load();
           loadProfile();
@@ -139,7 +143,12 @@ class SessionBootstrap {
   }
 
   void _scheduleRetry() {
-    if (_disposed || _retryTimer != null || retryDelays.isEmpty) {
+    if (_disposed || retryDelays.isEmpty || _retryTimer != null) {
+      return;
+    }
+    if (_paused) {
+      // 后台不建计时器：只记下「回前台要补一次」，避免闹钟按时唤醒。
+      _retryPending = true;
       return;
     }
     final int index = _retryIndex < retryDelays.length
@@ -149,6 +158,10 @@ class SessionBootstrap {
     _retryTimer = Timer(retryDelays[index], () {
       _retryTimer = null;
       if (_disposed) {
+        return;
+      }
+      if (_paused) {
+        _retryPending = true;
         return;
       }
       unawaited(_attemptOnce());
@@ -164,6 +177,32 @@ class SessionBootstrap {
   void _onSessionChanged() {
     if (!_disposed && session.restoreState != SessionRestoreState.failed) {
       _cancelRetry();
+      _retryPending = false;
+    }
+  }
+
+  /// 应用退到后台：取消待发的重试计时器，等回到前台再补。
+  /// 在途的那一次请求不强行打断，回来后看到 authUncertain 再按退避继续。
+  void pauseForBackground() {
+    if (_disposed || _paused) {
+      return;
+    }
+    _paused = true;
+    if (_retryTimer != null) {
+      _cancelRetry();
+      _retryPending = true;
+    }
+  }
+
+  /// 回到前台：后台期间欠下的那次确认立即补一次，避免再等一个 30 秒退避。
+  void resumeFromForeground() {
+    if (_disposed || !_paused) {
+      return;
+    }
+    _paused = false;
+    if (_retryPending) {
+      _retryPending = false;
+      unawaited(_attemptOnce());
     }
   }
 
@@ -173,6 +212,8 @@ class SessionBootstrap {
       return;
     }
     _disposed = true;
+    _paused = false;
+    _retryPending = false;
     _cancelRetry();
     session.removeListener(_onSessionChanged);
     if (identical(session.onRetryRestore, retry)) {

@@ -506,4 +506,38 @@ void main() {
       await h.dispose();
     }
   });
+
+  test('退到后台停掉重试计时，回前台立即补一次，成功就收手', () async {
+    final _Harness h = await _Harness.create(
+      hasCookie: true,
+      cached: _loginSnapshot(),
+      retryDelays: const <Duration>[Duration(milliseconds: 30)],
+    );
+    try {
+      h.sessionRepo.onAccount = () async =>
+          const Err<UserProfile?>(AppError('暂时失败'));
+      await h.bootstrap.start();
+      expect(h.sessionRepo.accountCalls, 1);
+
+      h.bootstrap.pauseForBackground();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(h.sessionRepo.accountCalls, 1, reason: '后台期间不能按退避定时器继续唤醒请求');
+
+      h.sessionRepo.onAccount = () async =>
+          const Ok<UserProfile?>(UserProfile(uid: 1, nickname: '新昵称'));
+      h.bootstrap.resumeFromForeground();
+      await _waitUntil(
+        () =>
+            h.session.restoreState == SessionRestoreState.authenticated &&
+            h.sessionRepo.accountCalls == 2,
+        reason: '回前台立即补一次确认',
+      );
+      expect(h.profileLoads, 1);
+      expect(h.followLoads, 1);
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+      expect(h.sessionRepo.accountCalls, 2, reason: '成功后不再有后台请求');
+    } finally {
+      await h.dispose();
+    }
+  });
 }

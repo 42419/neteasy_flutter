@@ -120,6 +120,37 @@ void main() {
     store.dispose();
   });
 
+  test('二维码轮询退后台暂停请求，回前台继续', () async {
+    final _FakeRepo repo = _FakeRepo();
+    repo.onKey = () async => const Ok<String>('qr-key');
+    repo.onImage = (String key) async =>
+        const Ok<String>('data:image/png;base64,iVBORw0KGgo=');
+    int checks = 0;
+    repo.onQrCheck = (String key) async {
+      checks++;
+      return const Ok<int>(801);
+    };
+    final SessionStore store = SessionStore(
+      repo,
+      ApiClient(),
+      pollInterval: const Duration(milliseconds: 5),
+    );
+    await store.startQrLogin();
+    await _waitUntil(() => checks >= 1, reason: '前台先开始轮询');
+
+    store.pauseBackground();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final int pausedChecks = checks;
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(checks, pausedChecks, reason: '后台期间不应继续请求二维码状态');
+
+    store.resumeForeground();
+    await _waitUntil(() => checks > pausedChecks, reason: '回前台恢复轮询');
+    store.cancelQrLogin();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    store.dispose();
+  });
+
   test('扫码 803 但账号资料失败：进入可重试的失败态，不报成功也不触发登录回调', () async {
     final _FakeRepo repo = _FakeRepo();
     repo.onKey = () async => const Ok<String>('qr-key');

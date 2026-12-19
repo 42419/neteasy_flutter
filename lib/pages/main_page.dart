@@ -8,12 +8,26 @@ import 'follow/follow_view.dart';
 import 'home/home_view.dart';
 import 'profile/profile_view.dart';
 
+/// 主标签访问记录：首页常驻，关注 / 我的在第一次点进去前不挂载、不预拉数据。
+/// 路由层共用它，会话恢复完成后只给已经打开过的标签补发加载。
+class MainTabVisitGate {
+  final Set<int> _visited = <int>{0};
+
+  bool isVisited(int index) => _visited.contains(index);
+
+  bool visit(int index) => _visited.add(index);
+}
+
 /// 主页面壳：底部三个图标 tab + 内容区。
 ///
 /// 导航栏只有图标、没有文字标签，选中态深色、未选中灰色。
 /// 用 IndexedStack 让 tab 切换不重建页面，数据与滚动位置都保留。
 class MainPage extends StatefulWidget {
-  const MainPage({super.key});
+  const MainPage({super.key, this.visitGate});
+
+  /// 由路由层注入，用来在会话恢复后判断「我的 / 关注」是否已经打开过；
+  /// 不传时自己维护一份，离屏标签仍然不会在启动时挂载。
+  final MainTabVisitGate? visitGate;
 
   @override
   State<MainPage> createState() => _MainPageState();
@@ -21,6 +35,8 @@ class MainPage extends StatefulWidget {
 
 class _MainPageState extends State<MainPage> {
   int _index = 0;
+  late final MainTabVisitGate _visitGate =
+      widget.visitGate ?? MainTabVisitGate();
 
   @override
   Widget build(BuildContext context) {
@@ -35,9 +51,9 @@ class _MainPageState extends State<MainPage> {
           // IndexedStack 只隐藏不销毁，切走的页里动画仍会一直跑（「我的」页那颗
           // 会员徽章就是 3.85s 一轮的循环）。TickerMode 关掉才能真的停下来
           children: <Widget>[
-            TickerMode(enabled: _index == 0, child: const HomeView()),
-            TickerMode(enabled: _index == 1, child: const FollowView()),
-            TickerMode(enabled: _index == 2, child: const ProfileView()),
+            _buildTab(0, const HomeView()),
+            _buildTab(1, const FollowView()),
+            _buildTab(2, const ProfileView()),
           ],
         ),
       ),
@@ -52,6 +68,16 @@ class _MainPageState extends State<MainPage> {
         ],
       ),
     );
+  }
+
+  /// 没打开过的标签先放空占位：IndexedStack 不会触发它们的 initState，
+  /// 关注流/我的页那 9 个启动请求就不会在首页首帧时抢带宽。
+  /// 首次打开后一直留在树里，之后切走只关 TickerMode，状态和滚动位置照旧保留。
+  Widget _buildTab(int index, Widget child) {
+    if (!_visitGate.isVisited(index)) {
+      return const SizedBox.shrink();
+    }
+    return TickerMode(enabled: _index == index, child: child);
   }
 
   Widget _buildBottomNav(AppColors colors) {
@@ -104,7 +130,13 @@ class _MainPageState extends State<MainPage> {
         selected: selected,
         button: true,
         child: InkWell(
-          onTap: () => setState(() => _index = index),
+          onTap: () {
+            if (index == _index) {
+              return;
+            }
+            _visitGate.visit(index);
+            setState(() => _index = index);
+          },
           child: Center(
             child: SvgPicture.asset(
               asset,

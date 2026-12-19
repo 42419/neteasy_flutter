@@ -74,6 +74,9 @@ Widget getRootWidget({
     repo,
     loggedInProvider: () => session.profile != null,
   );
+  // 主标签懒挂载：首页之外的「关注 / 我的」在首次点击前不发请求。
+  // 会话恢复回调只在标签已经打开过时补加载；没打开过的等首次挂载再拉。
+  final MainTabVisitGate visitGate = MainTabVisitGate();
 
   // 播放地址要现取：把仓库接给后台音频服务
   audioHandler.urlResolver = repo.songUrl;
@@ -106,23 +109,34 @@ Widget getRootWidget({
     FeedCommentStore.clearCache();
     PlaylistDetailStore.clearCache();
     home.load();
-    profile.load();
     follow.reset();
-    follow.load();
+    if (visitGate.isVisited(2)) {
+      profile.load();
+    }
+    if (visitGate.isVisited(1)) {
+      follow.load();
+    }
   };
   // 有本地凭证时先把账号快照只读铺上；账号接口失败不能当游客清数据，
   // 由编排器保留 cookie/快照并退避重试，确认结果后才刷新或清理。
-  unawaited(
-    SessionBootstrap(
-      session: session,
-      home: home,
-      cached: cached,
-      loadProfile: profile.load,
-      loadFollow: follow.load,
-    ).start(),
+  final SessionBootstrap bootstrap = SessionBootstrap(
+    session: session,
+    home: home,
+    cached: cached,
+    loadProfile: () {
+      if (visitGate.isVisited(2)) {
+        profile.load();
+      }
+    },
+    loadFollow: () {
+      if (visitGate.isVisited(1)) {
+        follow.load();
+      }
+    },
   );
+  unawaited(bootstrap.start());
 
-  return MultiProvider(
+  final Widget providers = MultiProvider(
     providers: [
       // 页面直接要仓库的地方（动态详情拉评论）从这里取
       Provider<NcmRepository>.value(value: repo),
@@ -151,10 +165,71 @@ Widget getRootWidget({
       // 闪屏不在这里做：Android 12+ 的系统启动屏会盖到首帧绘制完成，
       // Dart 动画在这段时间不会显示，改由 MainActivity 的原生覆盖层接管。
       // 根页走 home，命名路由只登记其余页面
-      home: const MainPage(),
+      home: MainPage(visitGate: visitGate),
       routes: getRootRoute(),
     ),
   );
+  // 生命周期挂在 Provider 外层：退后台时停掉账号确认的退避计时器，
+  // 回前台立刻补一次；其余页面状态和 Provider 不动。
+  return _AppLifecycleBridge(
+    onBackground: () {
+      bootstrap.pauseForBackground();
+      session.pauseBackground();
+    },
+    onForeground: () {
+      bootstrap.resumeFromForeground();
+      session.resumeForeground();
+    },
+    child: providers,
+  );
+}
+
+/// 只负责把 `resumed` / 进入后台翻译成回调；不持有业务状态，也不触发重建。
+class _AppLifecycleBridge extends StatefulWidget {
+  const _AppLifecycleBridge({
+    required this.child,
+    required this.onBackground,
+    required this.onForeground,
+  });
+
+  final Widget child;
+  final VoidCallback onBackground;
+  final VoidCallback onForeground;
+
+  @override
+  State<_AppLifecycleBridge> createState() => _AppLifecycleBridgeState();
+}
+
+class _AppLifecycleBridgeState extends State<_AppLifecycleBridge>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    switch (state) {
+      case AppLifecycleState.resumed:
+        widget.onForeground();
+      case AppLifecycleState.paused:
+      case AppLifecycleState.hidden:
+      case AppLifecycleState.detached:
+        widget.onBackground();
+      case AppLifecycleState.inactive:
+        break;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// 命名路由表。根页在 `MaterialApp.home`，这里不登记 '/'。

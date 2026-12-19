@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -44,6 +45,10 @@ class SessionStore extends ChangeNotifier {
   /// 每次刷新 +1，旧的轮询协程靠它自杀，避免两个二维码互相覆盖
   int _generation = 0;
   bool _disposed = false;
+
+  /// 应用在后台时暂停二维码轮询；只停请求，不取消当前二维码。
+  bool _backgroundPaused = false;
+  Completer<void>? _resumeWait;
 
   UserProfile? get profile => _profile;
   SessionRestoreState get restoreState => _restoreState;
@@ -188,6 +193,10 @@ class SessionStore extends ChangeNotifier {
       if (_disposed || generation != _generation) {
         return;
       }
+      await _waitWhilePaused(generation);
+      if (_disposed || generation != _generation) {
+        return;
+      }
 
       final Result<int> result = await _repo.qrCheck(key);
       if (_disposed || generation != _generation) {
@@ -262,6 +271,7 @@ class SessionStore extends ChangeNotifier {
   /// 退出扫码页：停轮询、回到初始态
   void cancelQrLogin() {
     _generation++;
+    _wakePausedPoll();
     _qrState = QrLoginState.idle;
     _qrBytes = null;
     _qrError = null;
@@ -279,6 +289,7 @@ class SessionStore extends ChangeNotifier {
     _restoreState = SessionRestoreState.guest;
     _restoreError = null;
     _generation++;
+    _wakePausedPoll();
     _qrState = QrLoginState.idle;
     _qrBytes = null;
     _qrError = null;
@@ -299,6 +310,39 @@ class SessionStore extends ChangeNotifier {
     }
   }
 
+  /// 应用退到后台：轮询在下次等待处停住，不再每 2 秒发请求。
+  void pauseBackground() {
+    _backgroundPaused = true;
+  }
+
+  /// 回到前台：放行暂停中的轮询；二维码本身仍由原来的 800 过期逻辑管理。
+  void resumeForeground() {
+    _backgroundPaused = false;
+    final Completer<void>? waiter = _resumeWait;
+    _resumeWait = null;
+    if (waiter != null && !waiter.isCompleted) {
+      waiter.complete();
+    }
+  }
+
+  Future<void> _waitWhilePaused(int generation) async {
+    // 用 while 而不是 if：刚唤醒又立刻退后台时，要继续停在暂停点；
+    // cancel/logout 唤醒时代次已变，直接放行让 _poll 走到上面的代次检查退出。
+    while (_backgroundPaused && !_disposed && generation == _generation) {
+      final Completer<void> waiter = _resumeWait ??= Completer<void>();
+      await waiter.future;
+    }
+  }
+
+  /// 取消/登出/销毁时叫醒停在暂停点上的旧轮询，让它看到代次变化后退出。
+  void _wakePausedPoll() {
+    final Completer<void>? waiter = _resumeWait;
+    _resumeWait = null;
+    if (waiter != null && !waiter.isCompleted) {
+      waiter.complete();
+    }
+  }
+
   void _safeNotify() {
     if (!_disposed) {
       notifyListeners();
@@ -309,6 +353,7 @@ class SessionStore extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _generation++;
+    _wakePausedPoll();
     super.dispose();
   }
 }
