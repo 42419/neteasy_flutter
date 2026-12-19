@@ -65,6 +65,11 @@ class SearchSuggestList extends StatelessWidget {
                     CachedNetworkImage(
                       imageUrl: item.tagUrl,
                       height: 16,
+                      // 「词」标签是单色蒙版图（skinType=iconL3），按主题染色后
+                      // 透明字镂空处透出页面底色，浅色蓝底、深色提亮；红心等
+                      // 彩色图片（skinType 为空）保持原色，不能一起染。
+                      color: item.skinType == 'iconL3' ? colors.linkText : null,
+                      colorBlendMode: BlendMode.srcIn,
                       errorWidget: (
                         BuildContext context,
                         String url,
@@ -87,6 +92,9 @@ class SearchSuggestList extends StatelessWidget {
 }
 
 /// 行首图标：服务端给了图片就用图片（历史记录是时钟），拿不到退回放大镜。
+///
+/// 服务端给的是黑色 PNG，深浅色都原样画的话深色主题下几乎看不见，
+/// 所以要按当前主题染色（和正文同一档，和搜索框里的灰图标区分开）。
 class _LeadingIcon extends StatelessWidget {
   const _LeadingIcon({required this.url, required this.colors});
 
@@ -95,10 +103,11 @@ class _LeadingIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final Color color = colors.textPrimary;
     final Widget fallback = Icon(
       Icons.search_rounded,
       size: SearchSuggestList._iconSize,
-      color: colors.textDescription,
+      color: color,
     );
     if (url.isEmpty) {
       return fallback;
@@ -107,6 +116,8 @@ class _LeadingIcon extends StatelessWidget {
       imageUrl: url,
       width: SearchSuggestList._iconSize,
       height: SearchSuggestList._iconSize,
+      color: color,
+      colorBlendMode: BlendMode.srcIn,
       placeholder: (BuildContext context, String url) =>
           const SizedBox.shrink(),
       errorWidget: (BuildContext context, String url, Object error) => fallback,
@@ -114,7 +125,8 @@ class _LeadingIcon extends StatelessWidget {
   }
 }
 
-/// 文字标签：「词」是蓝底白字的小方块，其余（听过、热搜…）是红色描边。
+/// 文字标签：「词」是蓝底白字的小方块（复用歌词区的 LyricMark），
+/// 其余（听过、热搜…）是红色描边。
 class _TextTag extends StatelessWidget {
   const _TextTag({required this.text});
 
