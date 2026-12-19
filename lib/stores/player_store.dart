@@ -29,6 +29,7 @@ class PlayerStore extends ChangeNotifier {
   MediaItem? _current;
   bool _playing = false;
   AudioProcessingState _processing = AudioProcessingState.idle;
+  PlaybackState? _playbackState;
 
   /// 已经 dispose 过：流是音频服务推过来的，取消订阅又是异步的，
   /// 取消完成前可能还有一帧事件到达，这之后再 notify 就是
@@ -57,8 +58,12 @@ class PlayerStore extends ChangeNotifier {
   /// 当前歌曲 id，列表据此高亮正在播放的那一行
   int? get currentSongId => int.tryParse(_current?.id ?? '');
 
-  /// 播放进度，只给进度环这类局部组件用，不要拿它 watch 整页
-  Stream<Duration> get position => AudioService.position;
+  /// 当前播放位置（按最近一次 PlaybackState 的 updateTime 外推）。
+  ///
+  /// 不订阅 `AudioService.position`：audio_service 0.18.19 的静态位置流
+  /// 每次被 listen 都会创建一个 `Timer.periodic`，而 onCancel 不取消它，
+  /// 暂停、退订甚至组件销毁后仍在后台唤醒。进度环自己按帧读这个快照。
+  Duration get position => _playbackState?.position ?? Duration.zero;
 
   /// 要提示用户的话（无法播放、只能试听）
   Stream<String> get messages => _handler.messages;
@@ -67,11 +72,20 @@ class PlayerStore extends ChangeNotifier {
   Stream<List<MediaItem>> get queue => _handler.queue;
 
   void _onPlaybackState(PlaybackState state) {
+    final PlaybackState? previous = _playbackState;
     final bool changed =
         state.playing != _playing || state.processingState != _processing;
+    // 暂停时没有 Ticker，seek 只改 updatePosition；也要通知进度环一次。
+    // 播放中的 updateTime 每次事件都会变，不能据此 notify，否则高频重建。
+    final bool pausedSeek =
+        !changed &&
+        !state.playing &&
+        previous != null &&
+        state.updatePosition != previous.updatePosition;
     _playing = state.playing;
     _processing = state.processingState;
-    if (changed) {
+    _playbackState = state;
+    if (changed || pausedSeek) {
       _safeNotify();
     }
   }

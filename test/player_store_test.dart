@@ -27,11 +27,18 @@ class _FakeFeed implements PlaybackFeed {
 
   void emitItem(MediaItem item) => _items.add(item);
 
-  void emitState({required bool playing, required AudioProcessingState state}) {
+  void emitState({
+    required bool playing,
+    required AudioProcessingState state,
+    Duration updatePosition = Duration.zero,
+    DateTime? updateTime,
+  }) {
     _states.add(
       PlaybackState(
         playing: playing,
         processingState: state,
+        updatePosition: updatePosition,
+        updateTime: updateTime,
         controls: const <MediaControl>[],
       ),
     );
@@ -115,5 +122,51 @@ void main() {
     await pumpEventQueue();
 
     expect(notifications, 0);
+  });
+
+  test('position 由最近一次 PlaybackState 外推；暂停后冻在 updatePosition', () async {
+    feed.emitState(
+      playing: true,
+      state: AudioProcessingState.ready,
+      updatePosition: const Duration(seconds: 10),
+      updateTime: DateTime.now().subtract(const Duration(seconds: 2)),
+    );
+    await pumpEventQueue();
+
+    final int playingMs = store.position.inMilliseconds;
+    // 上界放宽到 14s，只验证“按 elapsed 外推到约 12s”，避免慢机器抖动误报。
+    expect(playingMs, inInclusiveRange(11800, 14000));
+
+    feed.emitState(
+      playing: false,
+      state: AudioProcessingState.ready,
+      updatePosition: const Duration(seconds: 7),
+    );
+    await pumpEventQueue();
+    expect(store.position, const Duration(seconds: 7));
+
+    store.dispose();
+  });
+
+  test('暂停时 seek 改 updatePosition 只通知一次，不靠常驻 Timer 刷新', () async {
+    feed.emitState(
+      playing: false,
+      state: AudioProcessingState.ready,
+      updatePosition: const Duration(seconds: 3),
+    );
+    await pumpEventQueue();
+    int notifications = 0;
+    store.addListener(() => notifications++);
+
+    feed.emitState(
+      playing: false,
+      state: AudioProcessingState.ready,
+      updatePosition: const Duration(seconds: 8),
+    );
+    await pumpEventQueue();
+
+    expect(notifications, 1);
+    expect(store.position, const Duration(seconds: 8));
+    store.dispose();
   });
 }

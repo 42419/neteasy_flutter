@@ -1,13 +1,20 @@
 import 'dart:math' as math;
 
 import 'package:audio_service/audio_service.dart';
+import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:material_ui/material_ui.dart';
 
 import '../../stores/player_store.dart';
 import '../../theme/app_theme.dart';
 
 /// 播放 / 暂停键：外圈是播放进度，取地址或缓冲时换成转圈。
-class MiniPlayerPlayButton extends StatelessWidget {
+///
+/// 进度环以前订阅 `AudioService.position`；该静态流的 `onCancel` 不会取消
+/// 插件内部按 5Hz（最短 16ms）建的常驻 Timer，暂停/退订后仍会唤醒。
+/// 这里改为读取 [PlayerStore] 最近一次 PlaybackState 的外推位置，仅在
+/// 「在播放且未缓冲」时由 Ticker 逐帧刷新；暂停即停，Ticker 随帧调度在后台
+/// 也不会出帧。
+class MiniPlayerPlayButton extends StatefulWidget {
   const MiniPlayerPlayButton({
     super.key,
     required this.player,
@@ -24,8 +31,74 @@ class MiniPlayerPlayButton extends StatelessWidget {
   static const double _stroke = 1.8;
 
   @override
+  State<MiniPlayerPlayButton> createState() => _MiniPlayerPlayButtonState();
+}
+
+class _MiniPlayerPlayButtonState extends State<MiniPlayerPlayButton>
+    with SingleTickerProviderStateMixin {
+  late final Ticker _ticker;
+
+  int get _totalMs => widget.item.duration?.inMilliseconds ?? 0;
+
+  bool get _shouldTick =>
+      widget.player.playing && !widget.player.loading && _totalMs > 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = createTicker(_onTick);
+    widget.player.addListener(_onPlayerChanged);
+    _syncTicker();
+  }
+
+  @override
+  void didUpdateWidget(covariant MiniPlayerPlayButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.player != widget.player) {
+      oldWidget.player.removeListener(_onPlayerChanged);
+      widget.player.addListener(_onPlayerChanged);
+    }
+    _syncTicker();
+  }
+
+  void _onTick(Duration _) {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  void _onPlayerChanged() {
+    if (!mounted) {
+      return;
+    }
+    _syncTicker();
+    setState(() {});
+  }
+
+  void _syncTicker() {
+    if (_shouldTick) {
+      if (!_ticker.isActive) {
+        _ticker.start();
+      }
+    } else if (_ticker.isActive) {
+      _ticker.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.player.removeListener(_onPlayerChanged);
+    _ticker.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final int totalMs = item.duration?.inMilliseconds ?? 0;
+    final PlayerStore player = widget.player;
+    final AppColors colors = widget.colors;
+    final int totalMs = _totalMs;
+    final int posMs = player.position.inMilliseconds;
+    final double progress = totalMs > 0 ? (posMs / totalMs).clamp(0.0, 1.0) : 0;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: player.toggle,
@@ -33,48 +106,39 @@ class MiniPlayerPlayButton extends StatelessWidget {
         width: 40,
         height: 40,
         child: Center(
-          child: SizedBox(
-            width: _ringSize,
-            height: _ringSize,
-            child: player.loading
-                // 不传 value：不定进度的转圈
-                ? Padding(
-                    padding: const EdgeInsets.all(3),
-                    child: CircularProgressIndicator(
-                      strokeWidth: _stroke,
-                      color: colors.textPrimary,
+          // Ticker 每帧改进度会让 CustomPaint 触发重绘；不隔离的话最近的重绘边界
+          // 是整页路由，播放时会把底栏和其他内容一起重录。只把 24dp 进度环隔开。
+          child: RepaintBoundary(
+            child: SizedBox(
+              width: MiniPlayerPlayButton._ringSize,
+              height: MiniPlayerPlayButton._ringSize,
+              child: player.loading
+                  // 不传 value：不定进度的转圈
+                  ? Padding(
+                      padding: const EdgeInsets.all(3),
+                      child: CircularProgressIndicator(
+                        strokeWidth: MiniPlayerPlayButton._stroke,
+                        color: colors.textPrimary,
+                      ),
+                    )
+                  : CustomPaint(
+                      painter: MiniPlayerRingPainter(
+                        progress: progress,
+                        track: colors.progressTrack,
+                        color: colors.textPrimary,
+                        stroke: MiniPlayerPlayButton._stroke,
+                      ),
+                      child: Center(
+                        child: Icon(
+                          player.playing
+                              ? Icons.pause_rounded
+                              : Icons.play_arrow_rounded,
+                          size: 16,
+                          color: colors.textPrimary,
+                        ),
+                      ),
                     ),
-                  )
-                : StreamBuilder<Duration>(
-                    stream: player.position,
-                    builder:
-                        (
-                          BuildContext context,
-                          AsyncSnapshot<Duration> snapshot,
-                        ) {
-                          final int posMs = snapshot.data?.inMilliseconds ?? 0;
-                          final double progress = totalMs > 0
-                              ? (posMs / totalMs).clamp(0.0, 1.0)
-                              : 0;
-                          return CustomPaint(
-                            painter: MiniPlayerRingPainter(
-                              progress: progress,
-                              track: colors.progressTrack,
-                              color: colors.textPrimary,
-                              stroke: _stroke,
-                            ),
-                            child: Center(
-                              child: Icon(
-                                player.playing
-                                    ? Icons.pause_rounded
-                                    : Icons.play_arrow_rounded,
-                                size: 16,
-                                color: colors.textPrimary,
-                              ),
-                            ),
-                          );
-                        },
-                  ),
+            ),
           ),
         ),
       ),

@@ -68,37 +68,41 @@ class _MiniPlayerDiscState extends State<MiniPlayerDisc>
 
   @override
   Widget build(BuildContext context) {
-    return RotationTransition(
-      turns: _spin,
-      child: SizedBox(
-        width: MiniPlayerMetrics.height,
-        height: MiniPlayerMetrics.height,
-        child: Stack(
-          alignment: Alignment.center,
-          // 放大的唱片会超出这 44dp，交给胶囊的圆角去裁，
-          // 不要让 Stack 先按硬边切一刀把唱片边缘切平
-          clipBehavior: Clip.none,
-          children: <Widget>[
-            // 放大到可见直径 44dp，多出来的透明边被胶囊的圆角裁掉
-            Transform.scale(
-              scale: _discScale,
-              child: SvgPicture.asset(
-                AppConstants.vinylDisc,
-                width: MiniPlayerMetrics.height,
-                height: MiniPlayerMetrics.height,
-              ),
-            ),
-            ClipOval(
-              child: SizedBox(
-                width: _coverSize,
-                height: _coverSize,
-                child: CoverImage(
-                  url: widget.item.artUri?.toString() ?? '',
-                  logicalWidth: _coverSize,
+    // 旋转走 canvas 变换；没有孤立层时 markNeedsPaint 会一路向上到 route，
+    // 播放/暂停动画让整块页面内容每帧重录。这里的边界只包住 44dp 唱片。
+    return RepaintBoundary(
+      child: RotationTransition(
+        turns: _spin,
+        child: SizedBox(
+          width: MiniPlayerMetrics.height,
+          height: MiniPlayerMetrics.height,
+          child: Stack(
+            alignment: Alignment.center,
+            // 放大的唱片会超出这 44dp，交给胶囊的圆角去裁，
+            // 不要让 Stack 先按硬边切一刀把唱片边缘切平
+            clipBehavior: Clip.none,
+            children: <Widget>[
+              // 放大到可见直径 44dp，多出来的透明边被胶囊的圆角裁掉
+              Transform.scale(
+                scale: _discScale,
+                child: SvgPicture.asset(
+                  AppConstants.vinylDisc,
+                  width: MiniPlayerMetrics.height,
+                  height: MiniPlayerMetrics.height,
                 ),
               ),
-            ),
-          ],
+              ClipOval(
+                child: SizedBox(
+                  width: _coverSize,
+                  height: _coverSize,
+                  child: CoverImage(
+                    url: widget.item.artUri?.toString() ?? '',
+                    logicalWidth: _coverSize,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
