@@ -7,7 +7,8 @@ import '../../../theme/app_theme.dart';
 import '../../../viewmodels/song.dart';
 import '../../../components/vip_badge.dart';
 
-/// 歌单详情页的歌曲行（62dp）：封面 44 + 歌名 16sp + 角标/歌手 13sp + ⋮。
+/// 歌单详情页的歌曲行（62dp）：封面 44 + 歌名 15sp + 角标/歌手 12sp + ⋮。
+/// 文字字号与每日推荐页的 DailySongRow 保持一致，不单独放大。
 ///
 /// 几何（406.67dp 宽的屏）：封面 (16, +9)；歌名 left 70、+12、行盒 20；
 /// 第二行 +35、行盒 15；VIP 徽章 18×12、音质标签 39×12；⋮ 22×22、右边距 16。
@@ -59,7 +60,7 @@ class PlaylistSongRow extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 16,
+                        fontSize: 15,
                         height: 1.25,
                         color: playing ? AppTheme.brand : colors.textPrimary,
                       ),
@@ -80,11 +81,8 @@ class PlaylistSongRow extends StatelessWidget {
                             _meta,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13,
-                              height: 15 / 13,
-                              color: colors.textSecondary,
-                            ),
+                            style: AppTheme.caption(colors)
+                                .copyWith(fontSize: 12),
                           ),
                         ),
                       ],
