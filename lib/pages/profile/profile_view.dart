@@ -10,17 +10,14 @@ import '../../routes/app_nav.dart';
 import '../../stores/profile_store.dart';
 import '../../stores/session_store.dart';
 import '../../theme/app_theme.dart';
-import '../../viewmodels/playlist.dart';
 import '../../viewmodels/profile_summary.dart';
 import '../../viewmodels/user_profile.dart';
-import 'widgets/profile_action_rows.dart';
 import 'widgets/profile_blur_backdrop.dart';
 import 'widgets/profile_identity.dart';
 import 'widgets/profile_list_tools.dart';
 import 'widgets/profile_login_entry.dart';
-import 'widgets/profile_playlist_row.dart';
+import 'widgets/profile_playlist_list.dart';
 import 'widgets/profile_quick_entries.dart';
-import 'widgets/profile_record_row.dart';
 import 'widgets/profile_tab_bar.dart';
 import 'widgets/profile_top_bar.dart';
 
@@ -47,7 +44,10 @@ class _ProfileViewState extends State<ProfileView> {
   int _listTab = 0;
 
   /// 近期 / 创建 / 收藏三页的横向分页
-  final PageController _listPageController = PageController();
+  ///
+  /// 「播客 / 笔记」时 PageView 不在树里；回到「音乐」时按当前小标签重建，
+  /// 免得选中了「收藏」却因为 PageController 回到初始页而显示「近期」。
+  PageController _listPageController = PageController();
 
   /// 滚动距离：模糊背景平移、顶部工具栏折叠与变色都看它
   final ScrollController _scrollController = ScrollController();
@@ -55,6 +55,15 @@ class _ProfileViewState extends State<ProfileView> {
   /// 下拉刷新悬停时内容被垫下去的距离。背景是固定在滚动视图后面的，
   /// 要把这段也算进平移量，否则内容被推下去、背景留在原地，头部下沿会露出一条页面底色
   final ValueNotifier<double> _extraTop = ValueNotifier<double>(0);
+
+  /// 吸顶标签栏的 overlap handle：外层 NestedScrollView 吸收它占掉的布局高度，
+  /// 三个内层列表用 SliverOverlapInjector 让出这段高度，首行才不会被标签栏盖住。
+  final SliverOverlapAbsorberHandle _pinnedHeaderHandle =
+      SliverOverlapAbsorberHandle();
+
+  /// 从「音乐」切到别的顶栏标签时 +1：PageView 会重建，给内层列表换新的
+  /// PageStorageKey，避免回到音乐时恢复旧滚动位置、头部却已经回到顶部。
+  int _listScrollEpoch = 0;
 
   /// 超过这个偏移，工具栏中间换成「小头像 + 昵称」
   static const double _collapseOffset = 100;
@@ -89,6 +98,7 @@ class _ProfileViewState extends State<ProfileView> {
     _listPageController.dispose();
     _scrollController.dispose();
     _extraTop.dispose();
+    _pinnedHeaderHandle.dispose();
     super.dispose();
   }
 
@@ -204,24 +214,19 @@ class _ProfileViewState extends State<ProfileView> {
                 },
               ),
               Expanded(
-                child: LayoutBuilder(
-                  builder: (BuildContext context, BoxConstraints constraints) =>
-                      PullToRefresh(
-                        onRefresh: _refresh,
-                        extraTop: _extraTop,
-                        // 指示器压在头像模糊出来的深色头部上：浅色主题那圈近黑描边
-                        // 在里面几乎看不见，固定用头部的白字色
-                        indicatorColor: profileColors.onHeader,
-                        builder: (BuildContext context, double extraTop) =>
-                            _buildScrollView(
-                              context,
-                              data: data,
-                              user: user,
-                              extraTop: extraTop,
-                              headerHeight:
-                                  ProfileBlurBackdrop.sheetTop - barBottom,
-                              viewportHeight: constraints.maxHeight,
-                            ),
+                child: PullToRefresh(
+                  onRefresh: _refresh,
+                  extraTop: _extraTop,
+                  // 指示器压在头像模糊出来的深色头部上：浅色主题那圈近黑描边
+                  // 在里面几乎看不见，固定用头部的白字色
+                  indicatorColor: profileColors.onHeader,
+                  builder: (BuildContext context, double extraTop) =>
+                      _buildScrollView(
+                        context,
+                        data: data,
+                        user: user,
+                        extraTop: extraTop,
+                        headerHeight: ProfileBlurBackdrop.sheetTop - barBottom,
                       ),
                 ),
               ),
@@ -258,114 +263,105 @@ class _ProfileViewState extends State<ProfileView> {
     required UserProfile user,
     required double extraTop,
     required double headerHeight,
-    required double viewportHeight,
   }) {
-    // 页面内容高度按「近期」满列表算：所有歌单行 + 听歌排行 + 底部两行操作。
-    final double contentHeight =
-        data.playlists.length * AppTheme.listRowHeight +
-        AppTheme.listRowHeight +
-        ProfileActionRows.height;
     final bool showListTools = _tab == 0;
     final double pinnedHeaderHeight =
         ProfileTabBar.height + (showListTools ? ProfileListTools.height : 0);
     final double bottomPadding = MediaQuery.paddingOf(context).bottom + 16;
-    // 短列表也要至少填满吸顶 header 以下的可视区，这样滚到标签栏吸顶时正好停住；
-    // 长列表则按真实内容高度继续滚。
-    final double fillHeight =
-        viewportHeight - pinnedHeaderHeight - bottomPadding;
-    final double minPageHeight = fillHeight > 0 ? fillHeight : 0;
-    final double pageHeight = contentHeight > minPageHeight
-        ? contentHeight
-        : minPageHeight;
-    return CustomScrollView(
-      controller: _scrollController,
-      // 允许越界：下拉时内容才会真的跟着手指走，
-      // 也才量得到负偏移喂给指示器
-      physics: const BouncingScrollPhysics(
-        parent: AlwaysScrollableScrollPhysics(),
-      ),
-      slivers: <Widget>[
-        // 刷新悬停时撑住位置，松手与否都为 0
-        SliverToBoxAdapter(child: SizedBox(height: extraTop)),
-        // 头部块：高度固定为「面板顶边 - 工具栏底边」，这样它的下沿
-        // 正好落在背景的 sheetTop 上，下面的圆角面板才和背景严丝合缝
-        SliverToBoxAdapter(
-          child: SizedBox(
-            height: headerHeight,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                ProfileIdentity(user: user, data: data),
-                const Spacer(),
-                ProfileQuickEntries(onTapEntry: _onQuickEntry),
-                // 快捷入口到面板顶边约 25dp（70px ÷ 2.81）
-                const SizedBox(height: 25),
-              ],
-            ),
+
+    final Widget body;
+    if (_tab == 0) {
+      // 横向三页仍是 PageView，手指左右滑照旧；每页各自是独立的纵向
+      // CustomScrollView，行用 SliverFixedExtentList 懒构建。外层 NestedScrollView
+      // 负责把头部滚走、把吸顶标签栏钉住。
+      body = PageView.builder(
+        controller: _listPageController,
+        itemCount: 3,
+        onPageChanged: _onListPageChanged,
+        itemBuilder: (BuildContext context, int index) => ProfilePlaylistList(
+          storageKey: PageStorageKey<String>(
+            'profile-playlist-$_listScrollEpoch-$index',
           ),
+          data: data,
+          user: user,
+          index: index,
+          bottomPadding: bottomPadding,
+          overlapHandle: _pinnedHeaderHandle,
+          onHeartMode: () => _toast('心动模式暂未支持'),
         ),
-        // 白色圆角面板的顶边，盖在背景最下面一个圆角高度上
-        const SliverToBoxAdapter(child: ProfileSheetCap()),
-        // 标签栏 + “近期 / 创建 / 收藏”一起吸顶，滚过头部后固定在工具栏下面
-        SliverPersistentHeader(
-          pinned: true,
-          delegate: ProfilePinnedHeader(
-            height: pinnedHeaderHeight,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                ProfileTabBar(selected: _tab, onSelect: _selectTab),
-                if (showListTools)
-                  ProfileListTools(
-                    data: data,
-                    selected: _listTab,
-                    onSelect: _selectListTab,
-                  ),
-              ],
-            ),
-          ),
+      );
+    } else {
+      body = CustomScrollView(
+        // 同 ProfilePlaylistList：内层 clamping，下拉的越界交给外层 Bouncing。
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: ClampingScrollPhysics(),
         ),
-        if (_tab == 0) ...<Widget>[
-          SliverToBoxAdapter(
-            child: SizedBox(
-              height: pageHeight,
-              child: PageView.builder(
-                controller: _listPageController,
-                itemCount: 3,
-                onPageChanged: _onListPageChanged,
-                itemBuilder: (BuildContext context, int index) =>
-                    _buildPlaylistPage(data, user, index),
-              ),
-            ),
-          ),
-        ] else
-          const SliverToBoxAdapter(
+        slivers: <Widget>[
+          SliverOverlapInjector(handle: _pinnedHeaderHandle),
+          const SliverFillRemaining(
+            hasScrollBody: false,
             child: EmptyHint(
               text: '播客 / 笔记暂未支持',
               padding: EdgeInsets.symmetric(vertical: 80),
             ),
           ),
-        // extendBody 下 Scaffold 把底栏总高写进 MediaQuery 的 padding，
-        // 用它留白，最后一行才不会被迷你播放器压住
-        SliverToBoxAdapter(child: SizedBox(height: bottomPadding)),
-      ],
-    );
-  }
+        ],
+      );
+    }
 
-  /// 一页歌单：内容自然排在顶部，页面高度由「近期」决定，短列表下方留白。
-  Widget _buildPlaylistPage(ProfileSummary data, UserProfile user, int index) {
-    final List<Playlist> playlists = data.playlistsFor(index);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        for (final Playlist playlist in playlists)
-          ProfilePlaylistRow(
-            playlist: playlist,
-            onHeartMode: () => _toast('心动模式暂未支持'),
-          ),
-        if (index == 0) ProfileRecordRow(user: user, data: data),
-        const ProfileActionRows(),
-      ],
+    return NestedScrollView(
+      controller: _scrollController,
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
+      headerSliverBuilder: (BuildContext context, bool innerBoxIsScrolled) =>
+          <Widget>[
+            // 刷新悬停时撑住位置，松手与否都为 0
+            SliverToBoxAdapter(child: SizedBox(height: extraTop)),
+            // 头部块：高度固定为「面板顶边 - 工具栏底边」，这样它的下沿
+            // 正好落在背景的 sheetTop 上，下面的圆角面板才和背景严丝合缝
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: headerHeight,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    ProfileIdentity(user: user, data: data),
+                    const Spacer(),
+                    ProfileQuickEntries(onTapEntry: _onQuickEntry),
+                    // 快捷入口到面板顶边约 25dp（70px ÷ 2.81）
+                    const SizedBox(height: 25),
+                  ],
+                ),
+              ),
+            ),
+            // 白色圆角面板的顶边，盖在背景最下面一个圆角高度上
+            const SliverToBoxAdapter(child: ProfileSheetCap()),
+            // 标签栏 + “近期 / 创建 / 收藏”一起吸顶，滚过头部后固定在工具栏下面；
+            // 用 absorber 把它的遮挡高度告诉内层三个列表的 injector。
+            SliverOverlapAbsorber(
+              handle: _pinnedHeaderHandle,
+              sliver: SliverPersistentHeader(
+                pinned: true,
+                delegate: ProfilePinnedHeader(
+                  height: pinnedHeaderHeight,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      ProfileTabBar(selected: _tab, onSelect: _selectTab),
+                      if (showListTools)
+                        ProfileListTools(
+                          data: data,
+                          selected: _listTab,
+                          onSelect: _selectListTab,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+      body: body,
     );
   }
 
@@ -379,6 +375,11 @@ class _ProfileViewState extends State<ProfileView> {
       return;
     }
     _resetScroll();
+    _listScrollEpoch += 1;
+    if (index == 0) {
+      _listPageController.dispose();
+      _listPageController = PageController(initialPage: _listTab);
+    }
     setState(() => _tab = index);
   }
 

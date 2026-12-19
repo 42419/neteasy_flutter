@@ -110,6 +110,10 @@ class _PullToRefreshState extends State<PullToRefresh>
   /// 手指还按在屏幕上
   bool _dragging = false;
 
+  /// 当前下拉距离是否来自 NestedScrollView 内层的 OverscrollNotification；
+  /// 这种模式下内层 pixels 始终是 0，不能用它来清零/计算 _over。
+  bool _nestedPull = false;
+
   /// 这一轮手势已经判过松手了，不要重复触发
   bool _decided = false;
 
@@ -168,9 +172,19 @@ class _PullToRefreshState extends State<PullToRefresh>
   /// 或一样快——物理回弹本来就快，正常情况下一直是留白在主导。
   void _syncOffset() {
     final double target = _targetOffset;
-    final double pad = (target - _over).clamp(0.0, double.infinity);
+    final double pad;
+    final double visual;
+    if (_nestedPull) {
+      // NestedScrollView 的内层被 clamp 住，没有负 pixels 可跟手；
+      // 直接把累计的嵌套越界当成留白把内容撑下去，视觉位移才跟手指一致。
+      pad = target;
+      visual = target;
+    } else {
+      pad = (target - _over).clamp(0.0, double.infinity);
+      visual = pad + _over;
+    }
     _pad.value = pad;
-    _visual = pad + _over;
+    _visual = visual;
     _pull.value = _visual;
     widget.pullValue?.value = _visual;
     // 刷新中描边自己在呼吸，不要被这里覆盖
@@ -180,7 +194,19 @@ class _PullToRefreshState extends State<PullToRefresh>
   }
 
   bool _onScroll(ScrollNotification notification) {
-    _over = notification.metrics.pixels < 0 ? -notification.metrics.pixels : 0;
+    // 横向翻页、横向列表的滚动不参与下拉。
+    if (notification.metrics.axis != Axis.vertical) {
+      return false;
+    }
+    if (notification.depth != 0) {
+      return _onNestedScroll(notification);
+    }
+    // 本组件自己的滚动视图；嵌套下拉期间它的 pixels 恒为 0，不能覆盖刚累计的 _over。
+    if (!_nestedPull) {
+      _over = notification.metrics.pixels < 0
+          ? -notification.metrics.pixels
+          : 0;
+    }
 
     if (notification is ScrollUpdateNotification) {
       if (notification.dragDetails != null) {
@@ -188,6 +214,12 @@ class _PullToRefreshState extends State<PullToRefresh>
         _dragging = true;
         // 只要还有拖拽帧就说明手指没松，上一轮的判定作废
         _decided = false;
+        if (_nestedPull) {
+          // 嵌套下拉后又拖着外层往上走（回拉），这次下拉作废，
+          // 否则 _lastDragPull 会停在旧的最大拉距，松手误触发刷新。
+          _nestedPull = false;
+          _over = 0;
+        }
         _lastDragPull = _over;
         _syncOffset();
       } else if (_dragging) {
@@ -203,12 +235,47 @@ class _PullToRefreshState extends State<PullToRefresh>
     return false;
   }
 
+  /// NestedScrollView 的内层列表（clamping）被顶住时 pixels 还是 0，只抛
+  /// [OverscrollNotification]；把负向 over 累计成下拉距离，松手仍由外层
+  /// [ScrollEndNotification] 走 _release。其他深度 >0 的纵向列表通知不参与。
+  bool _onNestedScroll(ScrollNotification notification) {
+    if (notification is OverscrollNotification) {
+      if (notification.dragDetails != null && notification.overscroll < 0) {
+        _nestedPull = true;
+        _dragging = true;
+        _decided = false;
+        _over += -notification.overscroll;
+        _lastDragPull = _over;
+        _syncOffset();
+      } else if (_nestedPull) {
+        // 回拉越过原位后改成内层正常滚动，之前的拉距不能再拿来刷新。
+        _over = 0;
+        _nestedPull = false;
+        _lastDragPull = 0;
+        _syncOffset();
+      }
+    } else if (notification is ScrollUpdateNotification &&
+        notification.dragDetails != null &&
+        _nestedPull) {
+      _over = 0;
+      _nestedPull = false;
+      _lastDragPull = 0;
+      _syncOffset();
+    }
+    return false;
+  }
+
   void _release() {
     _dragging = false;
     if (_decided) {
       return;
     }
     _decided = true;
+    if (_nestedPull) {
+      // 内层 pixels 不会回弹；把它交回给留白曲线，从当前视觉位置收拢。
+      _nestedPull = false;
+      _over = 0;
+    }
     if (_lastDragPull >= widget.threshold) {
       _startRefresh();
     } else {
